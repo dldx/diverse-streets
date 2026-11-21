@@ -5,6 +5,7 @@ API notes (verified 2026-11-21):
 - Establishments endpoint supports longitude/latitude/maxDistanceLimit search.
 - Distance appears to be in miles; we use 2 (~3.2 km) and bbox-filter locally.
 """
+import argparse
 import json
 import time
 from pathlib import Path
@@ -18,20 +19,27 @@ BASE = "https://api.ratings.food.gov.uk/Establishments"
 HEADERS = {"x-api-version": "2", "User-Agent": "diverse-streets-poc/0.1"}
 
 
-def fetch_page(page: int) -> dict:
+def fetch_page(page: int, authority: int | None) -> dict:
     params = {
-        "longitude": CENTRE_LON,
-        "latitude": CENTRE_LAT,
-        "maxDistanceLimit": 2,
         "pageNumber": page,
         "pageSize": 5000,
     }
+    if authority:
+        params["localAuthorityId"] = authority
+    else:
+        params["longitude"] = CENTRE_LON
+        params["latitude"] = CENTRE_LAT
+        params["maxDistanceLimit"] = 2
     resp = requests.get(BASE, params=params, headers=HEADERS, timeout=60)
     resp.raise_for_status()
     return resp.json()
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--authority", type=int, default=None, help="FHRS LocalAuthorityId")
+    ap.add_argument("--tag", default="finsbury_park", help="output filename tag")
+    args = ap.parse_args()
     out = Path("data")
     out.mkdir(exist_ok=True)
 
@@ -39,7 +47,7 @@ def main() -> None:
     page = 1
     total = None
     while True:
-        data = fetch_page(page)
+        data = fetch_page(page, args.authority)
         meta = data.get("meta", {})
         total = meta.get("totalCount", total)
         batch = data.get("establishments", [])
@@ -50,7 +58,7 @@ def main() -> None:
         page += 1
         time.sleep(1)
 
-    (out / "fhrs_finsbury_park.json").write_text(json.dumps(establishments))
+    (out / f"fhrs_{args.tag}.json").write_text(json.dumps(establishments))
     print(f"Fetched {len(establishments)} FHRS establishments")
 
 

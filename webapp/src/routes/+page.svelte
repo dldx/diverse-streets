@@ -4,7 +4,7 @@
 	import { interpolateViridis } from 'd3-scale-chromatic';
 	import type { Feature, FeatureCollection } from 'geojson';
 
-	import raw from '#lib/data/streets.json';
+	import raw from '#lib/data/streets_islington.json';
 
 	type PolyProps = {
 		name: string;
@@ -18,8 +18,16 @@
 	};
 	type Street = Feature<{ type: 'Polygon'; coordinates: number[][][] }, PolyProps>;
 
-	const allStreets = (raw as { families: string[]; features: Street[] }).features;
-	const families = (raw as { families: string[] }).families;
+	const bundle = raw as {
+		area: string;
+		stats: { venuesTotal: number; venuesScored: number; coverage: number };
+		families: string[];
+		features: Street[];
+	};
+	const allStreets = bundle.features;
+	const families = bundle.families;
+	const area = bundle.area;
+	const dataStats = bundle.stats;
 
 	// ------------------------------------------------------------------ score
 
@@ -189,7 +197,7 @@
 </script>
 
 <svelte:head>
-	<title>diverse-streets — which London street has the most diverse food scene?</title>
+	<title>diverse-streets — which Islington street has the most diverse food scene?</title>
 	<meta
 		name="description"
 		content="Measuring cuisine diversity on London streets with the Simpson index. Data: FSA FHRS open data + OpenStreetMap. Finsbury Park proof of concept."
@@ -200,7 +208,7 @@
 <div class="page">
 	<!-- ============================== hero -->
 	<header class="hero">
-		<p class="kicker">a diverse-streets study · Finsbury Park, London</p>
+		<p class="kicker">a diverse-streets study · {area}</p>
 		<h1>Which street has the most <em>diverse</em> food scene?</h1>
 		<p class="lede">
 			Not the most restaurants — the most <strong>varied</strong>. We scored every
@@ -447,7 +455,7 @@
 		<ul>
 			<li><strong>Venues</strong> come from the Food Standards Agency's FHRS open data (hygiene-rated food businesses), enriched with OpenStreetMap cuisine tags where venues match.</li>
 			<li><strong>Cuisines</strong> are grouped into {families.length} broad families; streets need at least {MIN_N} venues to be scored.</li>
-			<li><strong>Coverage:</strong> 58% of venues in the area could be assigned a cuisine — the map's main limitation, and the next thing to improve (Foursquare/Overture backfill).</li>
+			<li><strong>Coverage:</strong> {Math.round(dataStats.coverage * 100)}% of {dataStats.venuesTotal} venues in {area} could be assigned a cuisine ({dataStats.venuesScored} scored) — the map's main limitation, and the next thing to improve (Foursquare/Overture backfill).</li>
 			<li><strong>Strengths of the index:</strong> it captures variety <em>and</em> balance — a street of 37 Italians + 3 others scores 0.14, an even six-way mix scores 0.83.</li>
 		</ul>
 		<p class="footnote">

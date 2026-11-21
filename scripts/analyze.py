@@ -12,6 +12,7 @@ PoC decisions (documented in openwiki):
   - Pubs/bars without an explicit cuisine tag are excluded from the index
   - Index computed over venues with a known cuisine; coverage is reported
 """
+import argparse
 import difflib
 import json
 import math
@@ -21,8 +22,10 @@ from pathlib import Path
 
 import pandas as pd
 from shapely.geometry import LineString, Point
+from shapely.ops import linemerge, polygonize, unary_union
 
-BBOX = (51.5560, -0.1160, 51.5730, -0.0980)  # S, W, N, E
+BBOX = (51.5560, -0.1160, 51.5730, -0.0980)  # S, W, N, E (overridden by --bbox)
+TAG = "finsbury_park"  # overridden by --tag
 DATA = Path("data")
 RESULTS = Path("results")
 
@@ -132,8 +135,35 @@ def name_family(name: str) -> str | None:
 # ------------------------------------------------------------- loading ----
 
 
+def load_boundary():
+    """Optional admin-boundary polygons from Overpass (`out geom`), merged."""
+    path = DATA / f"osm_boundary_{TAG}.json"
+    if not path.exists():
+        return None
+    data = json.loads(path.read_text())
+    lines = []
+    for el in data.get("elements", []):
+        for member in el.get("members", []):
+            if member.get("type") == "way" and member.get("geometry"):
+                pts = [(g["lon"], g["lat"]) for g in member["geometry"]]
+                if len(pts) >= 2:
+                    lines.append(LineString(pts))
+    if not lines:
+        return None
+    merged = linemerge(unary_union(lines))
+    polys = [p.buffer(0) for p in polygonize(merged)]
+    return unary_union(polys) if polys else None
+
+
+def inside(lat: float, lon: float, boundary) -> bool:
+    if boundary is None:
+        s, w, n, e = BBOX
+        return s <= lat <= n and w <= lon <= e
+    return boundary.contains(Point(lon, lat))
+
+
 def load_osm_pois():
-    data = json.loads((DATA / "osm_food_pois.json").read_text())
+    data = json.loads((DATA / f"osm_food_pois_{TAG}.json").read_text())
     pois = []
     for el in data["elements"]:
         tags = el.get("tags", {})
@@ -155,7 +185,7 @@ def load_osm_pois():
 
 
 def load_osm_streets():
-    data = json.loads((DATA / "osm_streets.json").read_text())
+    data = json.loads((DATA / f"osm_streets_{TAG}.json").read_text())
     streets = []
     for el in data["elements"]:
         name = el.get("tags", {}).get("name")
@@ -166,9 +196,8 @@ def load_osm_streets():
     return streets
 
 
-def load_fhrs():
-    raw = json.loads((DATA / "fhrs_fhrs.json").read_text()) if (DATA / "fhrs_fhrs.json").exists() else json.loads((DATA / "fhrs_finsbury_park.json").read_text())
-    s, w, n, e = BBOX
+def load_fhrs(boundary=None):
+    raw = json.loads((DATA / f"fhrs_{TAG}.json").read_text())
     rows = []
     for est in raw:
         geo = est.get("geocode") or {}
@@ -177,7 +206,7 @@ def load_fhrs():
             lon = float(geo.get("longitude"))
         except (TypeError, ValueError):
             lat = lon = None
-        if lat is None or not (s <= lat <= n and w <= lon <= e):
+        if lat is None or not inside(lat, lon, boundary):
             continue
         rows.append({
             "source": "fhrs",
@@ -272,10 +301,20 @@ def shannon(counts: dict[str, int]) -> float:
 
 
 def main() -> None:
+    global BBOX, TAG
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tag", default="finsbury_park")
+    ap.add_argument("--bbox", default=None, help="south,west,north,east (fallback filter)")
+    args = ap.parse_args()
+    TAG = args.tag
+    if args.bbox:
+        BBOX = tuple(float(v) for v in args.bbox.split(","))
+
     RESULTS.mkdir(exist_ok=True)
-    pois = load_osm_pois()
+    boundary = load_boundary()
+    pois = [p for p in load_osm_pois() if inside(p["lat"], p["lon"], boundary)]
     streets = load_osm_streets()
-    fhrs = load_fhrs()
+    fhrs = load_fhrs(boundary)
     street_lookup = {norm(s["name"]): s["name"] for s in streets}
 
     print(f"OSM POIs: {len(pois)} | OSM streets: {len(streets)} | FHRS in bbox: {len(fhrs)}")
@@ -363,15 +402,15 @@ def main() -> None:
         })
 
     out = pd.DataFrame(rows).sort_values("simpson", ascending=False)
-    out.to_csv(RESULTS / "finsbury_park_streets.csv", index=False)
+    out.to_csv(RESULTS / f"{TAG}_streets.csv", index=False)
 
     print(f"\nStreets with >= 6 venues: {len(out)}")
-    print("\nTop 15 most cuisine-diverse streets (Finsbury Park PoC):")
+    print(f"\nTop 15 most cuisine-diverse streets ({TAG}):")
     print(out.head(15).to_string(index=False))
     print("\nMost monotone 5:")
     print(out.tail(5).to_string(index=False))
 
-    df.to_csv(RESULTS / "finsbury_park_venues.csv", index=False)
+    df.to_csv(RESULTS / f"{TAG}_venues.csv", index=False)
 
 
 if __name__ == "__main__":

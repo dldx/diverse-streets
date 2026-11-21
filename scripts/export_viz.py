@@ -6,6 +6,7 @@ GeoPath can extrude them as 3D ribbons.
 
 Output: webapp/src/lib/data/streets.json (FeatureCollection).
 """
+import argparse
 import json
 import math
 from collections import Counter
@@ -13,21 +14,47 @@ from pathlib import Path
 
 import pandas as pd
 from shapely.geometry import LineString, Polygon
-from shapely.ops import orient
+from shapely.ops import linemerge, orient, polygonize, unary_union
 
-BBOX = (51.5560, -0.1160, 51.5730, -0.0980)
+BBOX = (51.5560, -0.1160, 51.5730, -0.0980)  # overridden by --bbox
+TAG = "finsbury_park"  # overridden by --tag
+AREA_NAME = "Finsbury Park"
 DATA = Path("data")
 OUT = Path("webapp/src/lib/data/streets.json")
 
-# metres -> degrees at Finsbury Park's latitude
+# metres -> degrees at roughly Islington's latitude
 M_PER_DEG_LAT = 111_320.0
-M_PER_DEG_LON = M_PER_DEG_LAT * math.cos(math.radians(51.5641))
+M_PER_DEG_LON = M_PER_DEG_LAT * math.cos(math.radians(51.545))
 BUFFER_M = 9.0
 
 
-def stats_by_street() -> dict[str, dict]:
-    df = pd.read_csv("results/finsbury_park_venues.csv")
+def load_boundary():
+    path = DATA / f"osm_boundary_{TAG}.json"
+    if not path.exists():
+        return None
+    data = json.loads(path.read_text())
+    lines = []
+    for el in data.get("elements", []):
+        for member in el.get("members", []):
+            if member.get("type") == "way" and member.get("geometry"):
+                pts = [(g["lon"], g["lat"]) for g in member["geometry"]]
+                if len(pts) >= 2:
+                    lines.append(LineString(pts))
+    if not lines:
+        return None
+    merged = linemerge(unary_union(lines))
+    polys = [p.buffer(0) for p in polygonize(merged)]
+    return unary_union(polys) if polys else None
+
+
+def stats_by_street() -> tuple[dict[str, dict], dict]:
+    df = pd.read_csv(f"results/{TAG}_venues.csv")
     known = df[df["family"].notna() & (df["family"] != "pub_bar")]
+    totals = {
+        "venuesTotal": int(len(df)),
+        "venuesScored": int(len(known)),
+        "coverage": round(len(known) / max(len(df), 1), 2),
+    }
 
     # per-street venue sample: round-robin across cuisine families so a small
     # list showcases the street's variety, then fill the rest alphabetically
@@ -71,7 +98,7 @@ def stats_by_street() -> dict[str, dict]:
     )
     for rank, (street, v) in enumerate(ranked, start=1):
         stats[street]["rank"] = rank
-    return stats
+    return stats, totals
 
 
 def ribbon(line_coords: list[tuple[float, float]]) -> list[list[tuple[float, float]]] | None:
@@ -91,8 +118,19 @@ def ribbon(line_coords: list[tuple[float, float]]) -> list[list[tuple[float, flo
 
 
 def main() -> None:
-    streets = json.loads((DATA / "osm_streets.json").read_text())["elements"]
-    stats = stats_by_street()
+    global TAG, AREA_NAME, OUT
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tag", default="finsbury_park")
+    ap.add_argument("--area", default=None, help="display name of the area")
+    args = ap.parse_args()
+    TAG = args.tag
+    if args.area:
+        AREA_NAME = args.area
+    OUT = Path(f"webapp/src/lib/data/streets_{TAG}.json")
+
+    streets = json.loads((DATA / f"osm_streets_{TAG}.json").read_text())["elements"]
+    stats, totals = stats_by_street()
+    boundary = load_boundary()
 
     features = []
     for el in streets:
@@ -101,12 +139,17 @@ def main() -> None:
         ring = ribbon(coords)
         if not name or ring is None:
             continue
-        s, w, n, e = BBOX
-        # skip ways entirely outside the PoC bbox
-        lats = [c[1] for c in coords]
-        lons = [c[0] for c in coords]
-        if max(lats) < s or min(lats) > n or max(lons) < w or min(lons) > e:
-            continue
+        # keep only ways inside the area (boundary if available, else bbox)
+        line = LineString(coords)
+        if boundary is not None:
+            if not line.intersects(boundary):
+                continue
+        else:
+            s, w, n, e = BBOX
+            lats = [c[1] for c in coords]
+            lons = [c[0] for c in coords]
+            if max(lats) < s or min(lats) > n or max(lons) < w or min(lons) > e:
+                continue
         st = stats.get(name, {})
         features.append({
             "type": "Feature",
@@ -124,7 +167,12 @@ def main() -> None:
         })
 
     families = sorted({k for f in features for k in f["properties"]["mix"]})
-    payload = {"families": families, "features": features}
+    payload = {
+        "area": AREA_NAME,
+        "families": families,
+        "stats": totals,
+        "features": features,
+    }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(payload, separators=(",", ":")))
     print(f"Exported {len(features)} street ribbons ({len(stats)} streets with stats) -> {OUT}")
