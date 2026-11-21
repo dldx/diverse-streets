@@ -197,13 +197,16 @@
 		t.trials += 1;
 		if (a !== b) t.diff += 1;
 	}
-	let lastPair = $state<[string, string] | null>(null);
+	let lastPair = $state<{ a: string; b: string; same: boolean } | null>(null);
 	function drawPair() {
-		samplePair();
-		const t = toyTrials[toyKey];
-		// re-render the pair consistent with the tally (approximation for display)
-		lastPair = null;
-		void t;
+		const pick = () => toyMenu[Math.floor(Math.random() * toyMenu.length)];
+		const a = pick();
+		const b = pick();
+		const t = (toyTrials[toyKey] ??= { trials: 0, diff: 0 });
+		t.trials += 1;
+		const same = a === b;
+		if (!same) t.diff += 1;
+		lastPair = { a, b, same };
 	}
 	const WORDS = ['one kind of place', 'very mixed'];
 
@@ -267,9 +270,16 @@
 				{/each}
 			</div>
 			<div class="toy-play">
-				<button class="primary" onclick={() => { drawPair(); }}>
+				<button class="primary" onclick={() => drawPair()}>
 					Sample two random venues
 				</button>
+				{#if lastPair}
+					<div class="pair" class:same={lastPair.same}>
+						<span class="pair-chip" style="background: {famColor(lastPair.a)}">{famLabel(lastPair.a)}</span>
+						<span class="pair-vs">{lastPair.same ? 'same' : 'different!'}</span>
+						<span class="pair-chip" style="background: {famColor(lastPair.b)}">{famLabel(lastPair.b)}</span>
+					</div>
+				{/if}
 				<p class="toy-tally">
 					{#if toyStats.trials === 0}
 						Draw a pair to start sampling…
@@ -628,6 +638,32 @@
 		margin: 10px 0 0;
 		font-size: 0.85rem;
 		color: #aab2c5;
+	}
+	.pair {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		margin-top: 12px;
+		flex-wrap: wrap;
+	}
+	.pair-chip {
+		color: #0b0e14;
+		font-weight: 700;
+		font-size: 0.8rem;
+		padding: 4px 12px;
+		border-radius: 999px;
+	}
+	.pair-vs {
+		font-size: 0.85rem;
+		color: #aab2c5;
+		font-style: italic;
+		min-width: 72px;
+		text-align: center;
+	}
+	.pair.same .pair-vs {
+		color: #f25f5c;
+		font-style: normal;
+		font-weight: 600;
 	}
 	button.primary {
 		font: inherit;
