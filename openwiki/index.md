@@ -11,5 +11,6 @@ rules this bundle follows. Spec version: 0.2.
 - [OSM Food POIs](./data/osm-food-pois.md) - OpenStreetMap restaurant/café data, the cuisine tag, and its coverage limits
 - [Supplementary Datasets](./data/supplementary-datasets.md) - Reviewed extras: FSQ OS Places, Overture, GLA high-street boundaries, ONSPD, OS OpenData, Companies House
 - [Finsbury Park PoC](./results/finsbury-park-poc.md) - First end-to-end run: Stroud Green Road wins (Simpson 0.893), plus API/engineering learnings
+- [LayerChart WebGL Plan](./results/layerchart-webgl-plan.md) - Plan for the SvelteKit 3D "diversity skyline" visualisation
 
 Change history: [log.md](./log.md)
