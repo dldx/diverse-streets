@@ -2,6 +2,31 @@
 
 Geospatial analysis to find the most cuisine-diverse street in London.
 
+## Knowledge log — `openwiki/`
+
+**All knowledge and learning produced in this project must be recorded in
+`openwiki/`**, an [Open Knowledge Format (OKF) v0.2](https://github.com/GoogleCloudPlatform/open-knowledge-format)
+bundle. Whenever you learn something durable — a data-source gotcha, a
+decision, a method, a dead end — add or update a concept there instead of
+leaving it only in chat history:
+
+- **One `.md` file = one concept**, with YAML frontmatter. Only `type` is
+  required; also set `title`, `description`, `tags`, `status`, `generated`
+  (`{ by: coding-agent/pi, at: <ISO8601> }`), `stale_after` for
+  time-sensitive facts, and `sources` + footnote citations for claims.
+- **Reserved files**: `index.md` (directory listing, *no frontmatter*) and
+  `log.md` (change history, newest first, ISO 8601 date headings). Update
+  both on every change.
+- **Cross-link** concepts with bundle-relative links (`/methods/...`).
+- **Validate** after changes: `bash skills/okf-open-knowledge-format/scripts/validate.sh openwiki/`
+  (must pass the 3 conformance rules). The bundled validator rejects *any*
+  frontmatter on `index.md`, including `okf_version`.
+- Prefer `okflint` (`uv tool install okflint`) if available — see the skill
+  for usage.
+
+Structure: `openwiki/methods/` (metrics, playbooks), `openwiki/data/`
+(dataset concepts). Extend as the project grows.
+
 ## Project goal
 
 Identify which street in London has the highest diversity of cuisines, using:

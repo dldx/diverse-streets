@@ -1,0 +1,13 @@
+# diverse-streets Open Wiki
+
+Knowledge and learnings for the project *identifying London's most
+cuisine-diverse street*. Written to the [Open Knowledge Format v0.2](https://github.com/GoogleCloudPlatform/open-knowledge-format)
+spec — see [the OKF skill](../skills/okf-open-knowledge-format/SKILL.md) for the
+rules this bundle follows. Spec version: 0.2.
+
+- [Simpson Diversity Index](./methods/simpson-diversity-index.md) - The "how mixed" metric: 1 − Σ share², plus Shannon and kind-count cross-checks
+- [Street Assignment](./methods/street-assignment.md) - Playbook for placing venues on streets despite postcode-centroid geocodes
+- [FHRS Open Data](./data/fhrs-open-data.md) - Food Standards Agency hygiene-rating dataset: bulk CSV, API, fields, and gotchas
+- [OSM Food POIs](./data/osm-food-pois.md) - OpenStreetMap restaurant/café data, the cuisine tag, and its coverage limits
+
+Change history: [log.md](./log.md)

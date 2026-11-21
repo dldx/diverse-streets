@@ -1,0 +1,8 @@
+# Update Log
+
+## 2026-11-21
+- **Creation**: Bundle created with four concepts: Simpson diversity index method, street-assignment playbook, FHRS open data, OSM food POIs.
+- **Learning**: FSA now offers a single bulk CSV of all ~615k businesses (`FHRS_All_en-GB.csv`), not just per-authority XML.
+- **Learning**: FHRS geocodes are postcode centroids — multiple businesses share identical coordinates; unusable for street placement.
+- **Learning**: FHRS has no cuisine field; cuisine must come from OSM `cuisine=*` tags and/or business-name heuristics.
+- **Learning**: MapBees' London cuisine run maxes at Simpson 0.82; a good calibration bound for our per-street results.
