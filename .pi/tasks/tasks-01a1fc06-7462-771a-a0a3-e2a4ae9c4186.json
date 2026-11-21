@@ -1,0 +1,65 @@
+{
+  "nextId": 6,
+  "tasks": [
+    {
+      "id": "1",
+      "subject": "Set up uv/Python environment and verify network access",
+      "description": "Check uv availability, network access to Overpass and FHRS API from sandbox; init uv project or script deps.",
+      "status": "completed",
+      "activeForm": "Setting up environment",
+      "metadata": {},
+      "blocks": [],
+      "blockedBy": [],
+      "createdAt": 1795230959778,
+      "updatedAt": 1795231002657
+    },
+    {
+      "id": "2",
+      "subject": "Fetch OSM food POIs and street network for Finsbury Park bbox",
+      "description": "Overpass query for amenity restaurant/fast_food/cafe/pub with cuisine tags + named highways in the Finsbury Park area.",
+      "status": "completed",
+      "activeForm": "Fetching OSM data",
+      "metadata": {},
+      "blocks": [],
+      "blockedBy": [],
+      "createdAt": 1795230959780,
+      "updatedAt": 1795231300371
+    },
+    {
+      "id": "3",
+      "subject": "Fetch FHRS establishments for Finsbury Park area",
+      "description": "Use FHRS API v2 ( Establishments endpoint, bbox/radius or Islington+Haringey LA filter) to get venue inventory with addresses.",
+      "status": "completed",
+      "activeForm": "Fetching FHRS data",
+      "metadata": {},
+      "blocks": [],
+      "blockedBy": [],
+      "createdAt": 1795230959781,
+      "updatedAt": 1795231300372
+    },
+    {
+      "id": "4",
+      "subject": "Assign venues to streets and compute Simpson index",
+      "description": "Match FHRS↔OSM, normalise cuisines, assign to streets, compute Simpson/Shannon/kind-count per street with min-N filter, rank.",
+      "status": "completed",
+      "activeForm": "Computing diversity index",
+      "metadata": {},
+      "blocks": [],
+      "blockedBy": [],
+      "createdAt": 1795230959781,
+      "updatedAt": 1795231373308
+    },
+    {
+      "id": "5",
+      "subject": "Record PoC learnings in openwiki and commit",
+      "description": "Add findings/gotchas from the Finsbury Park PoC to openwiki bundle, update log.md, validate, commit.",
+      "status": "in_progress",
+      "activeForm": "Updating openwiki",
+      "metadata": {},
+      "blocks": [],
+      "blockedBy": [],
+      "createdAt": 1795230959782,
+      "updatedAt": 1795231373309
+    }
+  ]
+}

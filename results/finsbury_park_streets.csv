@@ -1,0 +1,9 @@
+street,n,kinds,simpson,shannon,effective_kinds,top_mix
+Stroud Green Road,47,13,0.893,2.352,10.5,"cafe_dessert:8, italian:6, african_caribbean:5, east_asian:5, chicken_burgers:5, turkish_middle_eastern:5"
+Blackstock Road,33,11,0.858,2.122,8.4,"cafe_dessert:7, african_caribbean:6, east_asian:6, italian:4, chicken_burgers:3, turkish_middle_eastern:2"
+Seven Sisters Road,8,6,0.812,1.733,5.7,"turkish_middle_eastern:2, mediterranean:2, chicken_burgers:1, african_caribbean:1, east_asian:1, indian_south_asian:1"
+Wells Terrace,8,6,0.812,1.733,5.7,"chicken_burgers:2, southeast_asian:2, other:1, east_asian:1, turkish_middle_eastern:1, cafe_dessert:1"
+Fonthill Road,6,5,0.778,1.561,4.8,"east_asian:2, cafe_dessert:1, italian:1, turkish_middle_eastern:1, african_caribbean:1"
+Saint Thomas's Road,6,5,0.778,1.561,4.8,"cafe_dessert:2, african_caribbean:1, latin_american:1, chicken_burgers:1, italian:1"
+Hornsey Road,15,7,0.764,1.679,5.4,"cafe_dessert:6, african_caribbean:3, turkish_middle_eastern:2, italian:1, mediterranean:1, southeast_asian:1"
+Clifton Terrace,6,4,0.722,1.33,3.8,"turkish_middle_eastern:2, italian:2, east_asian:1, cafe_dessert:1"

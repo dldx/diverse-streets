@@ -1,6 +1,10 @@
 # Update Log
 
 ## 2026-11-21
+- **Creation**: Finsbury Park PoC run — Stroud Green Road most diverse (N=47, 13 kinds, Simpson 0.893), then Blackstock Road (0.858). Coverage 58%, 82 FHRS↔OSM matches, 0 unassigned streets.
+- **Learning**: FHRS API v2 requires `x-api-version: 2` header; totals under `meta.totalCount`; radius search works with longitude/latitude/maxDistanceLimit (miles).
+- **Learning**: Overpass bulk geometry export is `out geom;` (`out geometry;` → HTTP 400).
+- **Learning**: FHRS address lines can contain the business name; street extraction must search text for known OSM street names instead of positional parsing.
 - **Creation**: Added Supplementary Datasets review — FSQ OS Places and Overture (POI/cuisine backfill), GLA High Street Boundaries (analysis unit), ONSPD/postcodes.io (postcode plumbing), OS OpenData (street naming), Companies House (coverage audit); delivery-platform data noted as ToS-restricted.
 - **Decision**: Recommended adoption order — GLA boundaries → ONSPD → FSQ/Overture backfill → OS Open Names if needed.
 - **Creation**: Bundle created with four concepts: Simpson diversity index method, street-assignment playbook, FHRS open data, OSM food POIs.
