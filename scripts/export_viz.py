@@ -47,7 +47,7 @@ def load_boundary():
     return unary_union(polys) if polys else None
 
 
-def stats_by_street() -> tuple[dict[str, dict], dict]:
+def stats_by_street() -> tuple[dict[str, dict], dict, dict[str, str]]:
     df = pd.read_csv(f"results/{TAG}_venues.csv")
     known = df[df["family"].notna() & (df["family"] != "pub_bar")]
     totals = {
@@ -55,6 +55,17 @@ def stats_by_street() -> tuple[dict[str, dict], dict]:
         "venuesScored": int(len(known)),
         "coverage": round(len(known) / max(len(df), 1), 2),
     }
+    # finest cuisine label per venue: the specific when we know it, else its family
+    known = known.copy()
+    known["label"] = known["specific"].fillna(known["family"])
+    # specific -> family lookup for the webapp (to colour/filter fine labels)
+    families_fine: dict[str, str] = {}
+    for spec, fam in (
+        known[known["specific"].notna()][["specific", "family"]]
+        .drop_duplicates()
+        .itertuples(index=False)
+    ):
+        families_fine.setdefault(spec, fam)
 
     # per-street venue sample: round-robin across cuisine families so a small
     # list showcases the street's variety, then fill the rest alphabetically
@@ -73,7 +84,8 @@ def stats_by_street() -> tuple[dict[str, dict], dict]:
             if by_fam[fam]:
                 sample.append(by_fam[fam].pop(0))
         venues_by_street[street] = [
-            {"name": r["name"], "family": r["family"], "source": r["source"]} for r in sample
+            {"name": r["name"], "family": r["family"], "specific": r["specific"], "source": r["source"]}
+            for r in sample
         ]
 
     stats = {}
@@ -90,6 +102,7 @@ def stats_by_street() -> tuple[dict[str, dict], dict]:
             "simpson": round(simpson, 3),
             "shannon": round(shannon, 3),
             "mix": {k: int(v) for k, v in counts.most_common()},
+            "mix_fine": {k: int(v) for k, v in Counter(g["label"]).most_common()},
             "sample": venues_by_street.get(street, []),
         }
     ranked = sorted(
@@ -98,7 +111,7 @@ def stats_by_street() -> tuple[dict[str, dict], dict]:
     )
     for rank, (street, v) in enumerate(ranked, start=1):
         stats[street]["rank"] = rank
-    return stats, totals
+    return stats, totals, families_fine
 
 
 def ribbon(line_coords: list[tuple[float, float]]) -> list[list[tuple[float, float]]] | None:
@@ -129,7 +142,7 @@ def main() -> None:
     OUT = Path(f"webapp/src/lib/data/streets_{TAG}.json")
 
     streets = json.loads((DATA / f"osm_streets_{TAG}.json").read_text())["elements"]
-    stats, totals = stats_by_street()
+    stats, totals, families_fine = stats_by_street()
     boundary = load_boundary()
 
     features = []
@@ -161,6 +174,7 @@ def main() -> None:
                 "simpson": st.get("simpson", 0),
                 "shannon": st.get("shannon", 0),
                 "mix": st.get("mix", {}),
+                "mix_fine": st.get("mix_fine", {}),
                 "rank": st.get("rank", 0),
                 "sample": st.get("sample", []),
             },
@@ -170,6 +184,7 @@ def main() -> None:
     payload = {
         "area": AREA_NAME,
         "families": families,
+        "familiesFine": families_fine,
         "stats": totals,
         "features": features,
     }

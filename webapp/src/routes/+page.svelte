@@ -13,19 +13,27 @@
 		simpson: number;
 		shannon: number;
 		mix: Record<string, number>;
+		mix_fine: Record<string, number>;
 		rank: number;
-		sample: { name: string; family: string; source: string }[];
+		sample: { name: string; family: string; specific: string | null; source: string }[];
 	};
 	type Street = Feature<{ type: 'Polygon'; coordinates: number[][][] }, PolyProps>;
 
-	const bundle = raw as {
+	const bundle = raw as unknown as {
 		area: string;
 		stats: { venuesTotal: number; venuesScored: number; coverage: number };
 		families: string[];
+		familiesFine: Record<string, string>;
 		features: Street[];
 	};
 	const allStreets = bundle.features;
 	const families = bundle.families;
+	const familiesFine = bundle.familiesFine;
+	/** which family a fine label rolls up into (family-level labels map to themselves) */
+	const famOf = (label: string) => familiesFine[label] ?? label;
+
+	// granularity: score against broad families or finest known cuisines
+	let fine = $state(false);
 	const area = bundle.area;
 	const dataStats = bundle.stats;
 
@@ -55,8 +63,12 @@
 		.filter((p) => p.n >= 6 && p.mix)
 		.sort((a, b) => b.simpson - a.simpson);
 
+	function countsFor(p: PolyProps): [string, number][] {
+		const mix = fine ? p.mix_fine : p.mix;
+		return Object.entries(mix).filter(([label]) => active.includes(famOf(label)));
+	}
 	function recompute(p: PolyProps): PolyProps {
-		const counts = Object.entries(p.mix).filter(([k]) => active.includes(k));
+		const counts = countsFor(p);
 		const { d, n } = simpsonOf(counts);
 		return { ...p, n, simpson: Math.max(0, d), kinds: counts.length };
 	}
@@ -71,7 +83,9 @@
 		const base = byName.get(name);
 		return base ? recompute(base) : null;
 	});
-	const selectedRawMix = $derived(selected ? (byName.get(selected)?.mix ?? {}) : (byName.get(leaderboard[0]?.name ?? '')?.mix ?? {}));
+	const selectedStreetBase = $derived(
+		selected ? byName.get(selected) : byName.get(leaderboard[0]?.name ?? '')
+	);
 
 	const cScale = scaleSequential(interpolateViridis).domain([0, 1]);
 
@@ -269,6 +283,33 @@
 		</div>
 	</section>
 
+	<!-- ============================== lenses -->
+	<section class="card" aria-labelledby="lens-title">
+		<h2 id="lens-title">Cuisine lenses</h2>
+		<p class="hint" style="margin: 0 0 12px">
+			Score against broad families or the finest cuisines we can name — and untick
+			families to ask “how diverse is this street <em>without them</em>?” The map,
+			leaderboard and detail card all follow.
+		</p>
+		<div class="gran" role="group" aria-label="cuisine granularity">
+			<button class="chip" class:sel={!fine} onclick={() => (fine = false)}>broad families</button>
+			<button class="chip" class:sel={fine} onclick={() => (fine = true)}>specific cuisines</button>
+		</div>
+		<div class="toggles">
+			{#each families as f (f)}
+				<button
+					class="chip"
+					class:off={!active.includes(f)}
+					onclick={() => {
+						active = active.includes(f) ? active.filter((x) => x !== f) : [...active, f];
+					}}
+				>
+					{famLabel(f)}
+				</button>
+			{/each}
+		</div>
+	</section>
+
 	<!-- ============================== map -->
 	<section class="card" aria-labelledby="map-title">
 		<div class="sec-head">
@@ -348,11 +389,10 @@
 	<!-- ============================== selected street detail -->
 	{#if selectedStreet}
 		{@const s = selectedStreet}
-		{@const counts = Object.entries(selectedRawMix).filter(([k]) => active.includes(k))}
+		{@const counts = countsFor(selectedStreetBase as PolyProps).sort((a, b) => b[1] - a[1])}
 		{@const total = counts.reduce((x, [, v]) => x + v, 0)}
-		{@const sorted = counts.sort((a, b) => b[1] - a[1])}
-		{@const shown = sorted.slice(0, 8)}
-		{@const restSum = sorted.slice(8).reduce((x, [, v]) => x + v, 0)}
+		{@const shown = counts.slice(0, fine ? 10 : 8)}
+		{@const restSum = counts.slice(fine ? 10 : 8).reduce((x, [, v]) => x + v, 0)}
 		{@const eff = Math.exp(shannonOf(counts))}
 		{@const sumSq = 1 - s.simpson}
 		{@const sample = byName.get(s.name)?.sample ?? []}
@@ -384,12 +424,12 @@
 
 			<h3>The mix</h3>
 			<div class="bars">
-				{#each shown as [fam, cnt] (fam)}
+				{#each shown as [label, cnt] (label)}
 					{@const pct = cnt / Math.max(total, 1)}
 					<div class="bar-row">
-						<span class="bar-label">{famLabel(fam)}</span>
+						<span class="bar-label">{famLabel(label)}</span>
 						<div class="bar-track">
-							<div class="bar" style="width: {pct * 100}%; background: {famColor(fam)}"></div>
+							<div class="bar" style="width: {pct * 100}%; background: {famColor(famOf(label))}"></div>
 						</div>
 						<span class="bar-val">{cnt}</span>
 					</div>
@@ -414,7 +454,7 @@
 					<li>
 						<span class="dot" style="background: {famColor(v.family)}"></span>
 						<span class="vname">{v.name}</span>
-						<span class="vfam">{famLabel(v.family)}</span>
+						<span class="vfam">{famLabel(v.specific || v.family)}</span>
 					</li>
 				{/each}
 			</ul>
@@ -601,6 +641,20 @@
 	}
 	button.primary:active {
 		transform: translateY(1px);
+	}
+	.gran {
+		display: flex;
+		gap: 6px;
+		margin-bottom: 10px;
+	}
+	.toggles {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+	}
+	.chip.off {
+		opacity: 0.35;
+		text-decoration: line-through;
 	}
 	/* map */
 	.legend {

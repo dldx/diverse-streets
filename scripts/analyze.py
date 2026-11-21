@@ -31,6 +31,63 @@ RESULTS = Path("results")
 
 # ---------------------------------------------------------------- cuisine ---
 
+# OSM raw cuisine value -> specific label (the finest cuisine we can name).
+# Every specific rolls up into one of the broad families via FAMILY_MAP below;
+# raw tags missing here fall back to their family as the specific label.
+SPECIFIC_MAP = {
+    "italian": "italian", "pizza": "pizza", "pasta": "pasta",
+    "pizzeria": "pizza", "sicilian": "sicilian", "neapolitan": "neapolitan",
+    "roman": "roman", "sardinian": "sardinian", "tuscan": "tuscan",
+    "indian": "indian", "curry": "indian", "bangladeshi": "bangladeshi",
+    "pakistani": "pakistani", "tandoori": "tandoori", "nepalese": "nepalese",
+    "sri_lankan": "sri lankan", "bengali": "bengali",
+    "chinese": "chinese", "japanese": "japanese", "sushi": "sushi",
+    "ramen": "ramen", "korean": "korean", "cantonese": "cantonese",
+    "sichuan": "sichuan", "dumplings": "dumplings", "hotpot": "hotpot",
+    "taiwanese": "taiwanese", "dimsum": "dim sum", "noodles": "noodles",
+    "uyghur": "uyghur", "xinjiang": "uyghur", "dolan": "uyghur",
+    "thai": "thai", "vietnamese": "vietnamese",
+    "malaysian": "malaysian", "indonesian": "indonesian",
+    "singaporean": "singaporean", "filipino": "filipino", "pho": "vietnamese",
+    "turkish": "turkish", "kebab": "kebab",
+    "lebanese": "lebanese", "syrian": "syrian",
+    "persian": "persian", "iranian": "persian",
+    "moroccan": "moroccan", "arab": "arab",
+    "yemeni": "yemeni", "israeli": "israeli",
+    "falafel": "falafel", "shawarma": "shawarma",
+    "greek": "greek", "spanish": "spanish", "tapas": "tapas",
+    "mediterranean": "mediterranean",
+    "burger": "burger", "american": "american",
+    "fried_chicken": "fried chicken", "chicken": "fried chicken",
+    "wings": "wings", "hot_dog": "hot dog",
+    "barbecue": "barbecue", "steak_house": "steakhouse",
+    "french": "french", "german": "german", "polish": "polish",
+    "portuguese": "portuguese", "russian": "russian",
+    "ukrainian": "ukrainian", "georgian": "georgian",
+    "balkan": "balkan", "romanian": "romanian",
+    "hungarian": "hungarian", "czech": "czech",
+    "belgian": "belgian", "dutch": "dutch",
+    "austrian": "austrian", "basque": "basque",
+    "catalan": "catalan", "european": "european",
+    "british": "british", "irish": "irish",
+    "fish_and_chips": "fish & chips", "english": "british",
+    "seafood": "seafood", "scottish": "scottish",
+    "mexican": "mexican", "tex-mex": "tex-mex",
+    "taco": "mexican", "latin_american": "latin american",
+    "brazilian": "brazilian", "colombian": "colombian",
+    "peruvian": "peruvian", "venezuelan": "venezuelan",
+    "argentinian": "argentinian", "arepas": "arepas",
+    "african": "african", "ethiopian": "ethiopian",
+    "somali": "somali", "nigerian": "nigerian",
+    "ghanaian": "ghanaian", "caribbean": "caribbean",
+    "jamaican": "jamaican", "eritrean": "eritrean",
+    "sudanese": "sudanese", "west_african": "west african",
+    "coffee_shop": "coffee", "tea": "tea",
+    "ice_cream": "ice cream", "cake_shop": "cake",
+    "donut": "doughnuts", "dessert": "dessert",
+    "bakery": "bakery", "crepe": "crepes",
+}
+
 # OSM raw cuisine value -> family
 FAMILY_MAP = {
     "italian": "italian", "pizza": "italian", "pasta": "italian",
@@ -41,6 +98,7 @@ FAMILY_MAP = {
     "tandoori": "indian_south_asian", "nepalese": "indian_south_asian",
     "sri_lankan": "indian_south_asian", "bengali": "indian_south_asian",
     "chinese": "east_asian", "japanese": "east_asian", "sushi": "east_asian",
+    "uyghur": "east_asian", "xinjiang": "east_asian", "dolan": "east_asian",
     "ramen": "east_asian", "korean": "east_asian", "cantonese": "east_asian",
     "sichuan": "east_asian", "dumplings": "east_asian", "hotpot": "east_asian",
     "taiwanese": "east_asian", "dimsum": "east_asian", "noodles": "east_asian",
@@ -92,44 +150,94 @@ FAMILY_MAP = {
     "sandwich": "other", "salmon": "other",
 }
 
-# business-name keyword -> family (used for FHRS venues without OSM match)
+# business-name keyword -> (family, specific|None) (used for FHRS venues without OSM match)
 NAME_HINTS = [
-    (r"pizza|pizzeria|pasta|trattoria|osteria|italian", "italian"),
-    (r"kebab|kebabish", "turkish_middle_eastern"),
-    (r"chinese|wok|peking|szechuan|sichuan|canton|noodle bar|chop suey", "east_asian"),
-    (r"sushi|japanese|ramen|korean|katsu|bento|izakaya", "east_asian"),
-    (r"indian|curry|tandoori|bangla|pakistan|sri lanka|nepal|masala|balti|desi", "indian_south_asian"),
-    (r"thai|vietna|pho|malaysia|indonesia|filipino|saigon|banh mi", "southeast_asian"),
-    (r"turkish|lebanese|syrian|persian|moro|yemeni|falafel|shawarma|mezze|oven fresh|kitchen turkish", "turkish_middle_eastern"),
-    (r"greek|cypriot", "mediterranean"),
-    (r"fish ?&? ?chips|chippy|fish bar", "british_irish"),
-    (r"caribbean|jamaic|ethiop|somal|nigerian|sudan|eritre|african|afro", "african_caribbean"),
-    (r"mexic|taco|burrito|latin|brazil|colomb|peru|venezuel|arepa|argentin", "latin_american"),
-    (r"burger|fried chicken|chicken ?&? ?(ribs|pizza|sizzler)|wings|dixy|kfc|broasted|peri ?peri|periperi", "chicken_burgers"),
-    (r"cafe|café|coffee|espresso|gelato|dessert|bakery|patisserie|cake|ice cream|bubble ?tea|crepe", "cafe_dessert"),
-    (r"french|bistro|polish|georgian|tapas|russian|ukrain|hungarian", "european_other"),
+    (r"pizza|pizzeria", "italian", "pizza"),
+    (r"pasta|trattoria|osteria|italian", "italian", "italian"),
+    (r"kebab|kebabish", "turkish_middle_eastern", "kebab"),
+    (r"uyghur|dolan|xinjiang", "east_asian", "uyghur"),
+    (r"chinese|wok|peking|chop suey", "east_asian", "chinese"),
+    (r"sichuan|szechuan", "east_asian", "sichuan"),
+    (r"canton|dim sum|dimsum", "east_asian", "cantonese"),
+    (r"noodle bar", "east_asian", "noodles"),
+    (r"sushi|sashimi", "east_asian", "sushi"),
+    (r"ramen", "east_asian", "ramen"),
+    (r"japanese|katsu|bento|izakaya", "east_asian", "japanese"),
+    (r"korean", "east_asian", "korean"),
+    (r"indian|curry|tandoori|masala|balti|desi", "indian_south_asian", "indian"),
+    (r"bangla", "indian_south_asian", "bangladeshi"),
+    (r"pakistan", "indian_south_asian", "pakistani"),
+    (r"sri lanka", "indian_south_asian", "sri lankan"),
+    (r"nepal", "indian_south_asian", "nepalese"),
+    (r"thai", "southeast_asian", "thai"),
+    (r"vietna|pho|saigon|banh mi", "southeast_asian", "vietnamese"),
+    (r"malaysia", "southeast_asian", "malaysian"),
+    (r"indonesia", "southeast_asian", "indonesian"),
+    (r"filipino", "southeast_asian", "filipino"),
+    (r"turkish|kitchen turkish|oven fresh", "turkish_middle_eastern", "turkish"),
+    (r"lebanese|mezze", "turkish_middle_eastern", "lebanese"),
+    (r"syrian", "turkish_middle_eastern", "syrian"),
+    (r"persian", "turkish_middle_eastern", "persian"),
+    (r"moro", "turkish_middle_eastern", "moroccan"),
+    (r"yemeni", "turkish_middle_eastern", "yemeni"),
+    (r"falafel", "turkish_middle_eastern", "falafel"),
+    (r"shawarma", "turkish_middle_eastern", "shawarma"),
+    (r"greek|cypriot", "mediterranean", "greek"),
+    (r"fish ?&? ?chips|chippy|fish bar", "british_irish", "fish & chips"),
+    (r"caribbean|jamaic", "african_caribbean", "caribbean"),
+    (r"ethiop", "african_caribbean", "ethiopian"),
+    (r"somal", "african_caribbean", "somali"),
+    (r"nigerian", "african_caribbean", "nigerian"),
+    (r"sudan", "african_caribbean", "sudanese"),
+    (r"eritre", "african_caribbean", "eritrean"),
+    (r"african|afro", "african_caribbean", "african"),
+    (r"mexic|taco|burrito", "latin_american", "mexican"),
+    (r"brazil", "latin_american", "brazilian"),
+    (r"colomb", "latin_american", "colombian"),
+    (r"peru", "latin_american", "peruvian"),
+    (r"venezuel|arepa", "latin_american", "venezuelan"),
+    (r"argentin", "latin_american", "argentinian"),
+    (r"latin", "latin_american", "latin american"),
+    (r"burger", "chicken_burgers", "burger"),
+    (r"fried chicken|dixy|kfc|broasted|chicken ?&? ?(ribs|pizza|sizzler)", "chicken_burgers", "fried chicken"),
+    (r"peri ?peri|periperi", "chicken_burgers", "peri peri"),
+    (r"wings", "chicken_burgers", "wings"),
+    (r"gelato|ice cream", "cafe_dessert", "ice cream"),
+    (r"bubble ?tea", "cafe_dessert", "bubble tea"),
+    (r"bakery|patisserie", "cafe_dessert", "bakery"),
+    (r"dessert|cake", "cafe_dessert", "dessert"),
+    (r"coffee|espresso", "cafe_dessert", "coffee"),
+    (r"cafe|café", "cafe_dessert", "cafe"),
+    (r"crepe", "cafe_dessert", "crepes"),
+    (r"french|bistro", "european_other", "french"),
+    (r"polish", "european_other", "polish"),
+    (r"georgian", "european_other", "georgian"),
+    (r"russian", "european_other", "russian"),
+    (r"ukrain", "european_other", "ukrainian"),
+    (r"hungarian", "european_other", "hungarian"),
 ]
 
 
-def cuisine_family(raw: str | None) -> str | None:
+def cuisine_of(raw: str | None) -> tuple[str, str] | None:
+    """Map a raw OSM cuisine tag to (family, specific)."""
     if not raw:
         return None
     for part in raw.split(";"):
         part = part.strip().lower().replace("-", "_").replace(" ", "_")
         if part in FAMILY_MAP:
-            return FAMILY_MAP[part]
+            return FAMILY_MAP[part], SPECIFIC_MAP.get(part, part)
         # substring fallback (e.g. "kebab_chicken")
-        for key, fam in FAMILY_MAP.items():
+        for key in FAMILY_MAP:
             if key in part:
-                return fam
+                return FAMILY_MAP[key], SPECIFIC_MAP.get(key, key)
     return None
 
 
-def name_family(name: str) -> str | None:
+def name_cuisine(name: str) -> tuple[str, str] | None:
     n = name.lower()
-    for pattern, fam in NAME_HINTS:
+    for pattern, fam, spec in NAME_HINTS:
         if re.search(pattern, n):
-            return fam
+            return fam, spec
     return None
 
 # ------------------------------------------------------------- loading ----
@@ -319,11 +427,12 @@ def main() -> None:
 
     print(f"OSM POIs: {len(pois)} | OSM streets: {len(streets)} | FHRS in bbox: {len(fhrs)}")
 
-    # enrich OSM POIs with family
+    # enrich OSM POIs with (family, specific)
     for p in pois:
-        p["family"] = cuisine_family(p["cuisine_raw"]) or (
-            name_family(p["name"]) if p["amenity"] in ("restaurant", "fast_food") else None
+        fam_spec = cuisine_of(p["cuisine_raw"]) or (
+            name_cuisine(p["name"]) if p["amenity"] in ("restaurant", "fast_food") else None
         )
+        p["family"], p["specific"] = (fam_spec if fam_spec else (None, None))
 
     # exclude pubs/bars without cuisine tags
     pois = [p for p in pois if not (
@@ -353,15 +462,18 @@ def main() -> None:
         m = f["osm_match"]
         if m:
             matched_osm_ids.add(m["osm_id"])
-            fam = m["family"] or name_family(f["name"])
+            fam, spec = (m["family"], m.get("specific")) if m["family"] else (None, None)
+            if fam is None:
+                fam, spec = name_cuisine(f["name"]) or (None, None)
         else:
-            fam = name_family(f["name"])
+            fam, spec = name_cuisine(f["name"]) or (None, None)
         street = street_from_address(f["address_lines"], street_lookup)
         geocode_street = snap_to_street(f["lat"], f["lon"], streets, max_m=100)
         venues.append({
             "source": "fhrs", "name": f["name"],
             "lat": f["lat"], "lon": f["lon"],
             "family": fam or ("pub_bar" if bt == "Pub/bar/nightclub" else None),
+            "specific": spec if fam else None,
             "street": street or geocode_street,
             "street_source": "address" if street else ("geocode-snap" if geocode_street else "none"),
             "matched": bool(m),
@@ -373,6 +485,7 @@ def main() -> None:
             "source": "osm", "name": p["name"],
             "lat": p["lat"], "lon": p["lon"],
             "family": p["family"],
+            "specific": p.get("specific"),
             "street": p["street"],
             "street_source": "addr" if p["addr_street"] else "snap",
             "matched": False,
