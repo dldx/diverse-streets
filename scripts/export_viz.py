@@ -28,6 +28,27 @@ BUFFER_M = 9.0
 def stats_by_street() -> dict[str, dict]:
     df = pd.read_csv("results/finsbury_park_venues.csv")
     known = df[df["family"].notna() & (df["family"] != "pub_bar")]
+
+    # per-street venue sample: round-robin across cuisine families so a small
+    # list showcases the street's variety, then fill the rest alphabetically
+    MAX_SAMPLE = 12
+    venues_by_street: dict[str, list[dict]] = {}
+    for street, g in known.groupby("street"):
+        rows = g.sort_values("name").to_dict("records")
+        by_fam: dict[str, list[dict]] = {}
+        for r in rows:
+            by_fam.setdefault(r["family"], []).append(r)
+        fams = sorted(by_fam)
+        sample, cursor = [], 0
+        while len(sample) < MAX_SAMPLE and any(by_fam[f] for f in fams):
+            fam = fams[cursor % len(fams)]
+            cursor += 1
+            if by_fam[fam]:
+                sample.append(by_fam[fam].pop(0))
+        venues_by_street[street] = [
+            {"name": r["name"], "family": r["family"], "source": r["source"]} for r in sample
+        ]
+
     stats = {}
     for street, g in known.groupby("street"):
         counts = Counter(g["family"])
@@ -42,6 +63,7 @@ def stats_by_street() -> dict[str, dict]:
             "simpson": round(simpson, 3),
             "shannon": round(shannon, 3),
             "mix": {k: int(v) for k, v in counts.most_common()},
+            "sample": venues_by_street.get(street, []),
         }
     ranked = sorted(
         [(s, v) for s, v in stats.items() if v["n"] >= 6],
@@ -97,6 +119,7 @@ def main() -> None:
                 "shannon": st.get("shannon", 0),
                 "mix": st.get("mix", {}),
                 "rank": st.get("rank", 0),
+                "sample": st.get("sample", []),
             },
         })
 

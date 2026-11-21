@@ -20,7 +20,7 @@ out center tags;
 QUERY_STREETS = f"""
 [out:json][timeout:60];
 (
-  way["highway"~"^(primary|secondary|tertiary|residential|pedestrian|unclassified|living_street)$"]["name"]({BB});
+  way["highway"~"^(trunk|primary|secondary|tertiary|residential|pedestrian|unclassified|living_street|trunk_link|primary_link|secondary_link|tertiary_link)$"]["name"]({BB});
 );
 out geom;
 """

@@ -1,18 +1,11 @@
 <script lang="ts">
-	import { geoMercator } from 'd3-geo';
+	import { geoMercator, geoPath as d3GeoPath } from 'd3-geo';
 	import { scaleSequential } from 'd3-scale';
 	import { interpolateViridis } from 'd3-scale-chromatic';
-	import {
-		Chart,
-		GeoPath,
-		Light,
-		Tooltip,
-		WebGL,
-		perspective
-	} from '@layerchart/webgl';
+	import type { Feature, FeatureCollection } from 'geojson';
 
 	import raw from '#lib/data/streets.json';
-	import type { Feature, FeatureCollection } from 'geojson';
+
 	type PolyProps = {
 		name: string;
 		n: number;
@@ -21,261 +14,781 @@
 		shannon: number;
 		mix: Record<string, number>;
 		rank: number;
+		sample: { name: string; family: string; source: string }[];
 	};
 	type Street = Feature<{ type: 'Polygon'; coordinates: number[][][] }, PolyProps>;
-	type Streets = FeatureCollection<{ type: 'Polygon'; coordinates: number[][][] }, PolyProps>;
+
 	const allStreets = (raw as { families: string[]; features: Street[] }).features;
 	const families = (raw as { families: string[] }).families;
 
-	// --- cuisine toggles: recompute Simpson client-side, heights/fills animate via `motion`
+	// ------------------------------------------------------------------ score
+
+	function simpsonOf(counts: [string, number][]): { d: number; n: number } {
+		const n = counts.reduce((s, [, v]) => s + v, 0);
+		if (n < 2) return { d: 0, n };
+		return { d: 1 - counts.reduce((s, [, v]) => s + (v / n) ** 2, 0), n };
+	}
+	function shannonOf(counts: [string, number][]): number {
+		const n = counts.reduce((s, [, v]) => s + v, 0);
+		if (n < 2) return 0;
+		return -counts.reduce((s, [, v]) => s + (v / n) * Math.log(v / n), 0);
+	}
+
+	// --- cuisine toggles: recompute every street's index client-side (what-if lens)
 	let active = $state<string[]>([...families]);
-	// multiple OSM ways share a street name — dedupe to one leaderboard entry per street
-	const byName = new Map(allStreets.map((f) => [f.properties.name, f.properties]));
+
+	// multiple OSM ways share a street name — one stats entry per street
+	const byName = new Map<string, PolyProps>();
+	for (const f of allStreets) {
+		const p = f.properties;
+		if (!byName.has(p.name) || p.n > (byName.get(p.name) as PolyProps).n) byName.set(p.name, p);
+	}
 	const ranked = [...byName.values()]
 		.filter((p) => p.n >= 6 && p.mix)
 		.sort((a, b) => b.simpson - a.simpson);
 
 	function recompute(p: PolyProps): PolyProps {
 		const counts = Object.entries(p.mix).filter(([k]) => active.includes(k));
-		const n = counts.reduce((s, [, v]) => s + v, 0);
-		if (n < 2) return { ...p, n, simpson: 0 };
-		const simpson = 1 - counts.reduce((s, [, v]) => s + (v / n) ** 2, 0);
-		return { ...p, n, simpson: Math.max(0, simpson) };
+		const { d, n } = simpsonOf(counts);
+		return { ...p, n, simpson: Math.max(0, d), kinds: counts.length };
 	}
-	// features with recomputed stats (viewed through the active-families lens)
-	// NOTE: GeoPath/fitGeojson need a FeatureCollection, not a bare array of features
-	const streets = $derived({
-		type: 'FeatureCollection' as const,
-		features: allStreets.map((f) => ({ ...f, properties: recompute(f.properties) }))
-	} as Streets);
+
 	const leaderboard = $derived(
-		ranked
-			.map((p) => recompute(p))
-			.sort((a, b) => b.simpson - a.simpson)
-			.slice(0, 10)
+		ranked.map(recompute).sort((a, b) => b.simpson - a.simpson).slice(0, 10)
 	);
 	let selected = $state<string | null>(null);
-	const selectedFeature = $derived(
-		selected ? streets.features.find((f) => f.properties.name === selected) : null
-	);
+	const selectedStreet = $derived.by(() => {
+		const name = selected ?? leaderboard[0]?.name;
+		if (!name) return null;
+		const base = byName.get(name);
+		return base ? recompute(base) : null;
+	});
+	const selectedRawMix = $derived(selected ? (byName.get(selected)?.mix ?? {}) : (byName.get(leaderboard[0]?.name ?? '')?.mix ?? {}));
 
 	const cScale = scaleSequential(interpolateViridis).domain([0, 1]);
 
-	// camera state kept in step with drags (per the WebGL guide)
-	let rotate = $state(-42);
-	let tilt = $state(55);
-	let dragging = $state(false);
+	// stable per-family colours for the mix breakdown
+	const FAMILY_COLORS: Record<string, string> = {
+		italian: '#e4572e',
+		indian_south_asian: '#f3a712',
+		east_asian: '#e4569b',
+		southeast_asian: '#17bebb',
+		turkish_middle_eastern: '#a26ea1',
+		mediterranean: '#4c9f70',
+		chicken_burgers: '#c1292e',
+		british_irish: '#5c80bc',
+		latin_american: '#f25f5c',
+		african_caribbean: '#8ac926',
+		european_other: '#9d8df1',
+		cafe_dessert: '#c9ada7',
+		other: '#7a8290'
+	};
+	const famColor = (f: string) => FAMILY_COLORS[f] ?? '#7a8290';
+	const famLabel = (f: string) => f.replaceAll('_', ' ');
 
+	// -------------------------------------------------------------------- map
+
+	let mapEl = $state<HTMLDivElement | null>(null);
+	let mapW = $state(0);
+	let mapH = $state(0);
+
+	const mapFC = $derived({
+		type: 'FeatureCollection' as const,
+		features: allStreets.map((f) => ({ ...f, properties: recompute(f.properties) }))
+	});
+
+	const projection = $derived.by(() => {
+		if (!mapW || !mapH || !mapFC.features.length) return null;
+		return geoMercator().fitExtent(
+			[
+				[10, 10],
+				[mapW - 10, mapH - 10]
+			],
+			mapFC
+		);
+	});
+	const pathGen = $derived(projection ? d3GeoPath(projection) : null);
+	const mapPaths = $derived.by(() => {
+		if (!pathGen) return [];
+		return mapFC.features.map((f) => ({
+			d: pathGen(f) ?? '',
+			p: f.properties,
+			centroid: pathGen.centroid(f)
+		}));
+	});
+
+	let hovered = $state<string | null>(null);
+	let tooltipPos = $state<{ x: number; y: number } | null>(null);
+
+	function tap(e: PointerEvent, name: string) {
+		if (e.pointerType === 'mouse') return; // mouse uses hover; tap for touch
+		selected = selected === name ? null : name;
+	}
+	function hover(e: PointerEvent, name: string) {
+		if (e.pointerType !== 'mouse') return;
+		hovered = name;
+		const svg = (e.currentTarget as SVGPathElement).ownerSVGElement;
+		if (!svg) return;
+		const r = svg.getBoundingClientRect();
+		tooltipPos = { x: e.clientX - r.left, y: e.clientY - r.top };
+	}
+
+	const MIN_N = 6;
+	const areaMedian = $derived.by(() => {
+		const ds = ranked.map((p) => recompute(p).simpson).sort((a, b) => a - b);
+		return ds.length ? ds[Math.floor(ds.length / 2)] : 0;
+	});
+
+	// --------------------------------------------------------------- explainer
+
+	type Toy = { key: string; name: string; blurb: string; counts: Record<string, number> };
+	const toys: Toy[] = [
+		{
+			key: 'monoculture',
+			name: 'Italian Row',
+			blurb: '40 venues, but 37 of them Italian',
+			counts: { italian: 37, indian: 1, chinese: 1, thai: 1 }
+		},
+		{
+			key: 'mixed',
+			name: 'Mixed Lane',
+			blurb: '40 venues, split evenly across six cuisines',
+			counts: { italian: 7, indian: 7, chinese: 7, thai: 6, mexican: 7, lebanese: 6 }
+		}
+	];
+	let toyKey = $state('monoculture');
+	const toy = $derived(toys.find((t) => t.key === toyKey) as Toy);
+	const toyTrials = $state<Record<string, { trials: number; diff: number }>>({});
+	const toyStats = $derived(toyTrials[toyKey] ?? { trials: 0, diff: 0 });
+	const toySimpson = $derived(simpsonOf(Object.entries(toy.counts)).d);
+
+	const toyMenu = $derived.by(() => {
+		const menu: string[] = [];
+		for (const [k, v] of Object.entries(toy.counts)) for (let i = 0; i < v; i++) menu.push(k);
+		return menu;
+	});
+	function samplePair() {
+		const pick = () => toyMenu[Math.floor(Math.random() * toyMenu.length)];
+		const a = pick();
+		const b = pick();
+		const t = (toyTrials[toyKey] ??= { trials: 0, diff: 0 });
+		t.trials += 1;
+		if (a !== b) t.diff += 1;
+	}
+	let lastPair = $state<[string, string] | null>(null);
+	function drawPair() {
+		samplePair();
+		const t = toyTrials[toyKey];
+		// re-render the pair consistent with the tally (approximation for display)
+		lastPair = null;
+		void t;
+	}
 	const WORDS = ['one kind of place', 'very mixed'];
+
+	const fmtPct = (v: number) => `${Math.round(v * 100)}%`;
 </script>
 
 <svelte:head>
-	<title>diverse-streets — the diversity skyline</title>
+	<title>diverse-streets — which London street has the most diverse food scene?</title>
 	<meta
 		name="description"
-		content="London's streets as a 3D skyline of cuisine diversity (Simpson index). Data: FSA FHRS + OpenStreetMap."
+		content="Measuring cuisine diversity on London streets with the Simpson index. Data: FSA FHRS open data + OpenStreetMap. Finsbury Park proof of concept."
 	/>
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
 </svelte:head>
 
-<div class="app">
-	<aside class="panel">
-		<h1>the diversity skyline</h1>
-		<p class="tagline">
-			Height &amp; colour = <strong>Simpson index</strong> — the chance two venues
-			picked at random on a street serve different cuisines.
+<div class="page">
+	<!-- ============================== hero -->
+	<header class="hero">
+		<p class="kicker">a diverse-streets study · Finsbury Park, London</p>
+		<h1>Which street has the most <em>diverse</em> food scene?</h1>
+		<p class="lede">
+			Not the most restaurants — the most <strong>varied</strong>. We scored every
+			street with the <strong>Simpson diversity index</strong>: the chance that two
+			venues picked at random serve different cuisines.
 		</p>
-
-		<div class="legend">
-			<span class="word">{WORDS[0]}</span>
-			<div
-				class="ramp"
-				style="background: linear-gradient(to right, #440154, #3b528b, #21918c, #5ec962, #fde725)"
-			></div>
-			<span class="word">{WORDS[1]}</span>
+		<div class="hero-chips">
+			<span class="chip big">{ranked.length} streets scored</span>
+			<span class="chip big">{ranked.reduce((s, p) => s + p.n, 0)} venues</span>
+			<span class="chip big">best: {leaderboard[0]?.name ?? '—'} ({leaderboard[0]?.simpson.toFixed(2) ?? '—'})</span>
 		</div>
+	</header>
 
-		<h2>cuisines in the mix</h2>
-		<div class="toggles">
-			{#each families as f (f)}
+	<!-- ============================== explainer -->
+	<section class="card" aria-labelledby="why-title">
+		<h2 id="why-title">Why not just count restaurants?</h2>
+		<p>
+			Two streets can each have 40 venues and feel nothing alike. Counting can't tell
+			them apart — diversity can. Pick a street and draw random pairs; the share of
+			pairs that come back <em>different</em> converges to its Simpson index — the same
+			number the map shows.
+		</p>
+		<div class="toy-picker" role="tablist" aria-label="example streets">
+			{#each toys as t (t.key)}
 				<button
 					class="chip"
-					class:off={!active.includes(f)}
-					onclick={() => {
-						active = active.includes(f) ? active.filter((x) => x !== f) : [...active, f];
-					}}
+					class:sel={toyKey === t.key}
+					onclick={() => (toyKey = t.key)}
+					aria-pressed={toyKey === t.key}
 				>
-					{f.replaceAll('_', ' ')}
+					<strong>{t.name}</strong> — {t.blurb}
 				</button>
 			{/each}
 		</div>
 
-		<h2>most diverse streets</h2>
+		<div class="toy-grid">
+			<div class="toy-dots" aria-hidden="true">
+				{#each Object.entries(toy.counts) as [fam, count] (fam)}
+					{#each Array(count) as _, i (i)}
+						<span class="dot" style="background: {famColor(fam)}" title={famLabel(fam)}></span>
+					{/each}
+				{/each}
+			</div>
+			<div class="toy-play">
+				<button class="primary" onclick={() => { drawPair(); }}>
+					Sample two random venues
+				</button>
+				<p class="toy-tally">
+					{#if toyStats.trials === 0}
+						Draw a pair to start sampling…
+					{:else}
+						<strong>{toyStats.diff} of {toyStats.trials}</strong> pairs were different
+						({fmtPct(toyStats.diff / toyStats.trials)}) — the street's true index is
+						<strong>{toySimpson.toFixed(2)}</strong>
+					{/if}
+				</p>
+			</div>
+		</div>
+	</section>
+
+	<!-- ============================== map -->
+	<section class="card" aria-labelledby="map-title">
+		<div class="sec-head">
+			<h2 id="map-title">The map</h2>
+			<p class="hint">tap a street for its full breakdown{active.length < families.length ? ' · scores reflect your active cuisines' : ''}</p>
+		</div>
+		<div class="legend" aria-hidden="true">
+			<span class="word">one kind of place</span>
+			<div
+				class="ramp"
+				style="background: linear-gradient(to right, #440154, #3b528b, #21918c, #5ec962, #fde725)"
+			></div>
+			<span class="word">very mixed</span>
+		</div>
+		<div class="map" bind:this={mapEl} bind:clientWidth={mapW} bind:clientHeight={mapH}>
+			{#if pathGen}
+				<svg
+					width={mapW}
+					height={mapH}
+					viewBox="0 0 {mapW} {mapH}"
+					role="img"
+					aria-label="Map of streets coloured by cuisine diversity"
+				>
+					{#each mapPaths as m, i (i)}
+						<path
+							d={m.d}
+							fill={m.p.n >= MIN_N ? cScale(m.p.simpson) : '#20293a'}
+							fill-opacity={m.p.n >= MIN_N ? 0.95 : 0.5}
+							stroke={m.p.name === selected ? '#ffd166' : '#0b0e14'}
+							stroke-width={m.p.name === selected ? 2 : 0.4}
+							class="street"
+							class:live={m.p.n >= MIN_N}
+							role="button"
+							tabindex="-1"
+							aria-label="{m.p.name}: {m.p.n >= MIN_N ? `diversity ${m.p.simpson.toFixed(2)} from ${m.p.n} venues` : 'not enough venues scored'}"
+							onpointerenter={(e) => hover(e, m.p.name)}
+							onpointerleave={() => { hovered = null; tooltipPos = null; }}
+							onpointerdown={(e) => tap(e, m.p.name)}
+							onclick={() => { if (matchMedia('(pointer: fine)').matches) selected = m.p.name; }}
+							onkeydown={(e) => {
+								if (e.key === 'Enter' || e.key === ' ') {
+									e.preventDefault();
+									selected = selected === m.p.name ? null : m.p.name;
+								}
+							}}
+						/>
+					{/each}
+					{#each leaderboard.slice(0, 3) as p (p.name)}
+						{@const c = mapPaths.find((m) => m.p.name === p.name)?.centroid}
+						{#if c}
+							<text x={c[0]} y={c[1] - 6} class="map-label">{p.name}</text>
+						{/if}
+					{/each}
+				</svg>
+				{#if hovered && tooltipPos}
+					{@const p = byName.get(hovered)}
+					{#if p}
+						<div class="tip" style="left: {tooltipPos.x}px; top: {tooltipPos.y}px">
+							<strong>{p.name}</strong>
+							{#if p.n >= MIN_N}
+								{p.simpson.toFixed(2)} · {p.n} venues · {p.kinds} kinds
+							{:else}
+								only {p.n} venues — below the {MIN_N}-venue threshold
+							{/if}
+						</div>
+					{/if}
+				{/if}
+			{:else}
+				<p class="hint">measuring the map…</p>
+			{/if}
+		</div>
+		<p class="hint">
+			Dimmed streets have fewer than {MIN_N} venues — too small a sample to score honestly.
+		</p>
+	</section>
+
+	<!-- ============================== selected street detail -->
+	{#if selectedStreet}
+		{@const s = selectedStreet}
+		{@const counts = Object.entries(selectedRawMix).filter(([k]) => active.includes(k))}
+		{@const total = counts.reduce((x, [, v]) => x + v, 0)}
+		{@const sorted = counts.sort((a, b) => b[1] - a[1])}
+		{@const shown = sorted.slice(0, 8)}
+		{@const restSum = sorted.slice(8).reduce((x, [, v]) => x + v, 0)}
+		{@const eff = Math.exp(shannonOf(counts))}
+		{@const sumSq = 1 - s.simpson}
+		{@const sample = byName.get(s.name)?.sample ?? []}
+		<section class="card detail" aria-labelledby="detail-title">
+			<h2 id="detail-title">
+				<span class="rank-badge">#{s.rank || '—'}</span>
+				{s.name}
+			</h2>
+			<div class="score-row">
+				<div class="score-big">
+					<span class="num">{s.simpson.toFixed(2)}</span>
+					<span class="of">/ 1.00 Simpson index</span>
+				</div>
+				<p class="plain">
+					Pick two venues at random on {s.name}: about
+					<strong>{fmtPct(s.simpson)}</strong> of the time they serve
+					<strong>different</strong> cuisines. That's{' '}
+					{s.simpson > areaMedian ? 'well above' : 'around'} the area's median street
+					({areaMedian.toFixed(2)}).
+				</p>
+			</div>
+
+			<div class="stat-grid">
+				<div class="stat"><span class="v">{s.n}</span><span class="k">venues scored</span></div>
+				<div class="stat"><span class="v">{s.kinds}</span><span class="k">cuisine kinds</span></div>
+				<div class="stat"><span class="v">{eff.toFixed(1)}</span><span class="k">effective kinds*</span></div>
+				<div class="stat"><span class="v">#{s.rank || '—'}</span><span class="k">rank in area</span></div>
+			</div>
+
+			<h3>The mix</h3>
+			<div class="bars">
+				{#each shown as [fam, cnt] (fam)}
+					{@const pct = cnt / Math.max(total, 1)}
+					<div class="bar-row">
+						<span class="bar-label">{famLabel(fam)}</span>
+						<div class="bar-track">
+							<div class="bar" style="width: {pct * 100}%; background: {famColor(fam)}"></div>
+						</div>
+						<span class="bar-val">{cnt}</span>
+					</div>
+				{/each}
+				{#if restSum > 0}
+					<div class="bar-row">
+						<span class="bar-label">other kinds</span>
+						<div class="bar-track">
+							<div class="bar" style="width: {(restSum / Math.max(total, 1)) * 100}%; background: #7a8290"></div>
+						</div>
+						<span class="bar-val">{restSum}</span>
+					</div>
+				{/if}
+			</div>
+
+			<h3>A taste of the street</h3>
+			<p class="hint" style="margin: 0 0 8px">
+				{sample.length} of {s.n} venues, picked to show the range
+			</p>
+			<ul class="venues">
+				{#each sample as v (v.name)}
+					<li>
+						<span class="dot" style="background: {famColor(v.family)}"></span>
+						<span class="vname">{v.name}</span>
+						<span class="vfam">{famLabel(v.family)}</span>
+					</li>
+				{/each}
+			</ul>
+
+			<details class="math">
+				<summary>where the number comes from</summary>
+				<p>
+					<code>D = 1 − Σ (share)²</code> — for {s.name}, the squared shares sum to
+					<strong>{sumSq.toFixed(3)}</strong>, so D = 1 − {sumSq.toFixed(3)} = <strong>{s.simpson.toFixed(3)}</strong>.
+					Squaring is what makes one dominant cuisine weigh so heavily.
+				</p>
+				<p class="footnote">* effective kinds = e<sup>Shannon</sup>: how many
+					equal-sized cuisines would give the same diversity ({s.shannon.toFixed(2)}).</p>
+			</details>
+		</section>
+	{/if}
+
+	<!-- ============================== leaderboard -->
+	<section class="card" aria-labelledby="board-title">
+		<h2 id="board-title">Most diverse streets</h2>
 		<ol class="board">
-			{#each leaderboard as p, i (p.name)}
+			{#each leaderboard as p (p.name)}
 				<li>
-					<button
-						class="row"
-						class:sel={selected === p.name}
-						onclick={() => (selected = selected === p.name ? null : p.name)}
-					>
-						<span class="rank">{i + 1}</span>
+					<button class="row" class:sel={selected === p.name} onclick={() => { selected = p.name; document.getElementById('detail-title')?.scrollIntoView({ behavior: 'smooth' }); }}>
+						<span class="rank">{leaderboard.indexOf(p) + 1}</span>
 						<span class="name">{p.name}</span>
+						<span class="mini-track"><span class="mini-bar" style="width: {p.simpson * 100}%; background: {cScale(p.simpson)}"></span></span>
 						<span class="d">{p.simpson.toFixed(2)}</span>
 					</button>
 				</li>
 			{/each}
 		</ol>
+	</section>
 
-		<p class="credits">
-			Data: © FSA FHRS open data · © OpenStreetMap contributors · Finsbury Park PoC
-			(· drag to orbit · shift-scroll to zoom ·)
+	<!-- ============================== method -->
+	<section class="card method">
+		<h2>How this was measured</h2>
+		<ul>
+			<li><strong>Venues</strong> come from the Food Standards Agency's FHRS open data (hygiene-rated food businesses), enriched with OpenStreetMap cuisine tags where venues match.</li>
+			<li><strong>Cuisines</strong> are grouped into {families.length} broad families; streets need at least {MIN_N} venues to be scored.</li>
+			<li><strong>Coverage:</strong> 58% of venues in the area could be assigned a cuisine — the map's main limitation, and the next thing to improve (Foursquare/Overture backfill).</li>
+			<li><strong>Strengths of the index:</strong> it captures variety <em>and</em> balance — a street of 37 Italians + 3 others scores 0.14, an even six-way mix scores 0.83.</li>
+		</ul>
+		<p class="footnote">
+			Data: © Food Standards Agency (OGL) · © OpenStreetMap contributors (ODbL).
+			Full methodology in the project's <code>openwiki/</code> knowledge bundle.
 		</p>
-	</aside>
-
-	<main class="scene">
-		<Chart
-			geo={{ projection: geoMercator, fitGeojson: streets }}
-			z="simpson"
-			zDomain={[0, 1]}
-			zRange={[0, 120]}
-			c="simpson"
-			cDomain={[0, 1]}
-			{cScale}
-			view={perspective({ rotate, tilt })}
-			transform={{
-				mode: 'canvas',
-				drag: 'rotate',
-				scrollMode: 'scale',
-				scrollActivationKey: 'shift'
-			}}
-			onTransform={({ rotation }) => {
-				if (dragging && rotation) [rotate, tilt] = [rotation.x, rotation.y];
-			}}
-			ondragstart={() => (dragging = true)}
-			ondragend={() => (dragging = false)}
-			tooltipContext
-			padding={24}
-		>
-			<WebGL>
-				<Light azimuth={315} altitude={40} shadow />
-				<Light type="ambient" intensity={0.5} />
-				<GeoPath
-					geojson={streets}
-					z="simpson"
-					fill={(f) => cScale(f.properties.simpson)}
-					stroke="#10141d"
-					strokeWidth={0.5}
-					motion={{ type: 'tween', duration: 900 }}
-				/>
-				{#if selectedFeature}
-					<GeoPath
-						geojson={selectedFeature}
-						z="simpson"
-						fill={(f) => cScale(f.properties.simpson)}
-						stroke="#ffd166"
-						strokeWidth={2.5}
-						motion={{ type: 'tween', duration: 900 }}
-					/>
-				{/if}
-			</WebGL>
-			<Tooltip.Root>
-				{#snippet children({ data })}
-					<Tooltip.List>
-						<Tooltip.Item label={data.properties.name} value={data.properties.simpson.toFixed(3)} />
-						<Tooltip.Item label="venues" value={data.properties.n} />
-						<Tooltip.Item label="kinds" value={data.properties.kinds} />
-					</Tooltip.List>
-				{/snippet}
-			</Tooltip.Root>
-		</Chart>
-	</main>
+	</section>
 </div>
 
 <style>
-	:global(html, body) {
-		height: 100%;
+	:global(html) {
+		background: #0b0e14;
+	}
+	:global(body) {
 		margin: 0;
 		background: #0b0e14;
 		color: #e8eaf0;
-		font-family: ui-sans-serif, system-ui, sans-serif;
-		overflow: hidden;
+		font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+		line-height: 1.5;
 	}
-	.app {
-		display: flex;
-		height: 100vh;
+	.page {
+		max-width: 1100px;
+		margin: 0 auto;
+		padding: 16px;
+		display: grid;
+		gap: 16px;
 	}
-	.panel {
-		width: 320px;
-		flex: none;
-		padding: 20px;
-		box-sizing: border-box;
-		background: #0e121b;
-		border-right: 1px solid #232936;
-		overflow-y: auto;
-		z-index: 2;
+	.hero {
+		padding: 28px 4px 6px;
+	}
+	.kicker {
+		text-transform: uppercase;
+		letter-spacing: 0.16em;
+		font-size: 0.68rem;
+		color: #fde725;
+		margin: 0 0 10px;
 	}
 	h1 {
-		font-size: 1.25rem;
-		margin: 0 0 6px;
-		letter-spacing: 0.02em;
+		font-size: clamp(1.7rem, 5.5vw, 2.8rem);
+		line-height: 1.12;
+		margin: 0 0 12px;
+		max-width: 20ch;
 	}
-	h2 {
-		font-size: 0.72rem;
-		text-transform: uppercase;
-		letter-spacing: 0.14em;
-		color: #8b93a7;
-		margin: 18px 0 8px;
+	h1 em {
+		font-style: normal;
+		color: #fde725;
 	}
-	.tagline {
-		font-size: 0.8rem;
+	.lede {
 		color: #aab2c5;
-		margin: 0 0 14px;
-		line-height: 1.45;
+		max-width: 56ch;
+		margin: 0 0 16px;
 	}
-	.legend {
-		display: grid;
-		gap: 4px;
-		margin-bottom: 6px;
-	}
-	.ramp {
-		height: 10px;
-		border-radius: 5px;
-	}
-	.word {
-		font-size: 0.7rem;
-		color: #8b93a7;
-		font-style: italic;
-	}
-	.word:first-child {
-		text-align: left;
-	}
-	.word:last-child {
-		text-align: right;
-	}
-	.legend {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		gap: 8px;
-	}
-	.toggles {
+	.hero-chips {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 6px;
+		gap: 8px;
 	}
 	.chip {
-		font-size: 0.72rem;
-		padding: 3px 9px;
+		font: inherit;
+		font-size: 0.78rem;
+		padding: 6px 12px;
 		border-radius: 999px;
 		border: 1px solid #2c3444;
 		background: #131826;
 		color: #cdd4e4;
 		cursor: pointer;
 	}
-	.chip.off {
-		opacity: 0.35;
-		text-decoration: line-through;
+	.chip.big {
+		cursor: default;
 	}
+	.chip.sel {
+		border-color: #fde725;
+		color: #fde725;
+	}
+	.card {
+		background: #0e121b;
+		border: 1px solid #232936;
+		border-radius: 16px;
+		padding: 20px;
+	}
+	h2 {
+		font-size: 1.05rem;
+		margin: 0 0 10px;
+	}
+	.sec-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 8px;
+	}
+	.hint {
+		font-size: 0.78rem;
+		color: #8b93a7;
+		margin: 6px 0 0;
+	}
+	/* toy explainer */
+	.toy-picker {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin: 14px 0;
+	}
+	.toy-picker .chip {
+		line-height: 1.35;
+		text-align: left;
+	}
+	.toy-picker .chip strong {
+		color: inherit;
+	}
+	.toy-grid {
+		display: grid;
+		gap: 14px;
+	}
+	.toy-dots {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 5px;
+		padding: 12px;
+		background: #131826;
+		border-radius: 12px;
+	}
+	.dot {
+		width: 14px;
+		height: 14px;
+		border-radius: 50%;
+		display: inline-block;
+	}
+	.toy-tally {
+		margin: 10px 0 0;
+		font-size: 0.85rem;
+		color: #aab2c5;
+	}
+	button.primary {
+		font: inherit;
+		font-weight: 600;
+		color: #0b0e14;
+		background: #fde725;
+		border: 0;
+		border-radius: 10px;
+		padding: 10px 16px;
+		cursor: pointer;
+	}
+	button.primary:active {
+		transform: translateY(1px);
+	}
+	/* map */
+	.legend {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		margin-bottom: 8px;
+	}
+	.ramp {
+		flex: 1;
+		height: 10px;
+		border-radius: 5px;
+		max-width: 380px;
+	}
+	.word {
+		font-size: 0.72rem;
+		color: #8b93a7;
+		font-style: italic;
+	}
+	.map {
+		position: relative;
+		min-height: 380px;
+		height: 62vh;
+		max-height: 640px;
+		border-radius: 12px;
+		background: #0d1119;
+		overflow: hidden;
+	}
+	.street {
+		cursor: pointer;
+		transition: fill-opacity 120ms;
+	}
+	.street:hover {
+		stroke-width: 1.4;
+	}
+	.map-label {
+		fill: #e8eaf0;
+		font-size: 11px;
+		paint-order: stroke;
+		stroke: #0b0e14;
+		stroke-width: 3px;
+		pointer-events: none;
+	}
+	.tip {
+		position: absolute;
+		transform: translate(12px, -110%);
+		background: #1a2030;
+		border: 1px solid #2c3444;
+		border-radius: 10px;
+		padding: 8px 10px;
+		font-size: 0.8rem;
+		pointer-events: none;
+		white-space: nowrap;
+		z-index: 3;
+	}
+	/* detail */
+	.rank-badge {
+		display: inline-grid;
+		place-items: center;
+		background: #fde725;
+		color: #0b0e14;
+		border-radius: 8px;
+		font-size: 0.8rem;
+		padding: 2px 8px;
+		margin-right: 8px;
+		vertical-align: middle;
+	}
+	.score-row {
+		display: flex;
+		gap: 20px;
+		align-items: center;
+		flex-wrap: wrap;
+		margin: 12px 0;
+	}
+	.score-big .num {
+		font-size: 3.4rem;
+		font-weight: 800;
+		color: #fde725;
+		line-height: 1;
+	}
+	.score-big .of {
+		display: block;
+		font-size: 0.75rem;
+		color: #8b93a7;
+	}
+	.plain {
+		flex: 1;
+		min-width: 240px;
+		margin: 0;
+		color: #cdd4e4;
+	}
+	.stat-grid {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 8px;
+		margin: 10px 0 18px;
+	}
+	.stat {
+		background: #131826;
+		border-radius: 10px;
+		padding: 10px;
+		text-align: center;
+	}
+	.stat .v {
+		display: block;
+		font-weight: 700;
+		font-size: 1.15rem;
+	}
+	.stat .k {
+		font-size: 0.68rem;
+		color: #8b93a7;
+	}
+	h3 {
+		font-size: 0.72rem;
+		text-transform: uppercase;
+		letter-spacing: 0.14em;
+		color: #8b93a7;
+		margin: 16px 0 8px;
+	}
+	.bars {
+		display: grid;
+		gap: 6px;
+	}
+	.bar-row {
+		display: grid;
+		grid-template-columns: minmax(110px, 170px) 1fr 34px;
+		gap: 10px;
+		align-items: center;
+		font-size: 0.8rem;
+	}
+	.bar-track {
+		background: #131826;
+		border-radius: 4px;
+		height: 14px;
+		overflow: hidden;
+	}
+	.bar {
+		height: 100%;
+		border-radius: 4px;
+	}
+	.bar-val {
+		text-align: right;
+		font-variant-numeric: tabular-nums;
+		color: #aab2c5;
+	}
+	.venues {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+		gap: 6px 14px;
+	}
+	.venues li {
+		display: flex;
+		align-items: baseline;
+		gap: 8px;
+		padding: 5px 8px;
+		background: #131826;
+		border-radius: 8px;
+		font-size: 0.82rem;
+	}
+	.venues .dot {
+		flex: none;
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		align-self: center;
+	}
+	.vname {
+		flex: 1;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.vfam {
+		flex: none;
+		color: #8b93a7;
+		font-size: 0.7rem;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+	}
+	.math {
+		margin-top: 14px;
+		font-size: 0.85rem;
+		color: #aab2c5;
+	}
+	.math summary {
+		cursor: pointer;
+		color: #cdd4e4;
+	}
+	.footnote {
+		font-size: 0.75rem;
+		color: #8b93a7;
+	}
+	/* leaderboard */
 	.board {
 		list-style: none;
 		margin: 0;
@@ -285,13 +798,13 @@
 	}
 	.row {
 		display: flex;
-		gap: 8px;
-		align-items: baseline;
+		gap: 10px;
+		align-items: center;
 		width: 100%;
-		padding: 6px 8px;
+		padding: 8px 10px;
 		background: transparent;
 		border: 1px solid transparent;
-		border-radius: 8px;
+		border-radius: 10px;
 		color: inherit;
 		font: inherit;
 		cursor: pointer;
@@ -301,29 +814,65 @@
 		background: #151b29;
 	}
 	.row.sel {
-		border-color: #ffd166;
+		border-color: #fde725;
 	}
 	.rank {
-		width: 18px;
+		width: 20px;
 		color: #8b93a7;
-		font-size: 0.75rem;
+		font-size: 0.8rem;
 	}
 	.name {
+		flex: none;
+		width: 150px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.mini-track {
 		flex: 1;
+		height: 8px;
+		background: #131826;
+		border-radius: 4px;
+		overflow: hidden;
+	}
+	.mini-bar {
+		display: block;
+		height: 100%;
 	}
 	.d {
+		width: 44px;
+		text-align: right;
 		font-variant-numeric: tabular-nums;
 		color: #fde725;
-		font-weight: 600;
+		font-weight: 700;
 	}
-	.credits {
-		margin-top: 20px;
-		font-size: 0.68rem;
-		color: #5d6577;
-		line-height: 1.5;
+	.method ul {
+		margin: 0;
+		padding-left: 18px;
+		color: #aab2c5;
+		font-size: 0.88rem;
+		display: grid;
+		gap: 8px;
 	}
-	.scene {
-		flex: 1;
-		min-width: 0;
+	@media (max-width: 640px) {
+		.page {
+			padding: 12px;
+		}
+		.card {
+			padding: 16px;
+		}
+		.map {
+			height: 58vh;
+			min-height: 320px;
+		}
+		.stat-grid {
+			grid-template-columns: repeat(2, 1fr);
+		}
+		.name {
+			width: 110px;
+		}
+		.bar-row {
+			grid-template-columns: minmax(90px, 120px) 1fr 30px;
+		}
 	}
 </style>
