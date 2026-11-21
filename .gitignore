@@ -1,1 +1,5 @@
-.opencode/
+# Data downloads (large, re-fetchable)
+data/
+__pycache__/
+*.pyc
+.venv/

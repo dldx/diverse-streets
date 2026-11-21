@@ -20,16 +20,13 @@ Identify which street in London has the highest diversity of cuisines, using:
   - Consider also Shannon entropy `H = -Σ (n_i/N) ln(n_i/N)` and effective
     number of cuisines (`exp(H)` or `1/(1-D)`) as complementary/sanity checks.
 
-## Skills available in this repo (.opencode/skills/)
+## Skills available in this repo (skills/)
 
 Reference these before doing related work — they encode reusable knowledge:
 
 | Skill | Location | Use when |
 |---|---|---|
-| `od_expert` (Anomaly detection / PyOD ADEngine) | `.opencode/skills/od_expert/SKILL.md` (+ `references/`) | Profiling data, outlier/quality checks on venue datasets, comparing detection methods |
-| `marimo-notebook` | `.opencode/skills/marimo-notebook/SKILL.md` (+ `references/`) | Writing analysis notebooks — marimo uses **Python files, not Jupyter JSON**; include the PEP 723 `# /// script` dependency block |
-| Scraper skills: `shopify-scraper`, `non-shopify-scraper`, `squarespace-scraper` (Kissaten) | `.opencode/skills/*/SKILL.md` | Any scraping work (primarily coffee-roaster specific, but patterns apply) |
-| `typesafe-ai` | `.opencode/skills/typesafe-ai/SKILL.md` | Typed AI integration work |
+| `okf-open-knowledge-format` (Open Knowledge Format, v0.2) | `skills/okf-open-knowledge-format/SKILL.md` (+ `references/`, `scripts/validate.sh`) | Structuring this repo's knowledge (AGENTS.md, docs/) as an OKF-conformant bundle — markdown files with YAML frontmatter, provenance (`sources`), trust/lifecycle fields (`status`, `stale_after`), and Attested Computations. Source: [fabricioctelles/skills](https://github.com/fabricioctelles/skills) (Apache-2.0, upstream [GoogleCloudPlatform/open-knowledge-format](https://github.com/GoogleCloudPlatform/open-knowledge-format)) |
 
 ## Environment notes
 
