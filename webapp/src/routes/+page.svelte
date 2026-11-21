@@ -5,7 +5,6 @@
 	import {
 		Chart,
 		GeoPath,
-		GeoTile,
 		Light,
 		Tooltip,
 		WebGL,
@@ -13,30 +12,30 @@
 	} from '@layerchart/webgl';
 
 	import raw from '#lib/data/streets.json';
-	type Street = {
-		type: 'Feature';
-		geometry: { type: 'Polygon'; coordinates: number[][][] };
-		properties: {
-			name: string;
-			n: number;
-			kinds: number;
-			simpson: number;
-			shannon: number;
-			mix: Record<string, number>;
-			rank: number;
-		};
+	import type { Feature, FeatureCollection } from 'geojson';
+	type PolyProps = {
+		name: string;
+		n: number;
+		kinds: number;
+		simpson: number;
+		shannon: number;
+		mix: Record<string, number>;
+		rank: number;
 	};
+	type Street = Feature<{ type: 'Polygon'; coordinates: number[][][] }, PolyProps>;
+	type Streets = FeatureCollection<{ type: 'Polygon'; coordinates: number[][][] }, PolyProps>;
 	const allStreets = (raw as { families: string[]; features: Street[] }).features;
 	const families = (raw as { families: string[] }).families;
 
 	// --- cuisine toggles: recompute Simpson client-side, heights/fills animate via `motion`
 	let active = $state<string[]>([...families]);
-	const ranked = allStreets
-		.map((f) => f.properties)
+	// multiple OSM ways share a street name — dedupe to one leaderboard entry per street
+	const byName = new Map(allStreets.map((f) => [f.properties.name, f.properties]));
+	const ranked = [...byName.values()]
 		.filter((p) => p.n >= 6 && p.mix)
 		.sort((a, b) => b.simpson - a.simpson);
 
-	function recompute(p: Street['properties']) {
+	function recompute(p: PolyProps): PolyProps {
 		const counts = Object.entries(p.mix).filter(([k]) => active.includes(k));
 		const n = counts.reduce((s, [, v]) => s + v, 0);
 		if (n < 2) return { ...p, n, simpson: 0 };
@@ -44,9 +43,11 @@
 		return { ...p, n, simpson: Math.max(0, simpson) };
 	}
 	// features with recomputed stats (viewed through the active-families lens)
-	const streets = $derived(
-		allStreets.map((f) => ({ ...f, properties: recompute(f.properties) }))
-	);
+	// NOTE: GeoPath/fitGeojson need a FeatureCollection, not a bare array of features
+	const streets = $derived({
+		type: 'FeatureCollection' as const,
+		features: allStreets.map((f) => ({ ...f, properties: recompute(f.properties) }))
+	} as Streets);
 	const leaderboard = $derived(
 		ranked
 			.map((p) => recompute(p))
@@ -55,11 +56,10 @@
 	);
 	let selected = $state<string | null>(null);
 	const selectedFeature = $derived(
-		selected ? streets.find((f) => f.properties.name === selected) : null
+		selected ? streets.features.find((f) => f.properties.name === selected) : null
 	);
 
 	const cScale = scaleSequential(interpolateViridis).domain([0, 1]);
-	const projection = geoMercator();
 
 	// camera state kept in step with drags (per the WebGL guide)
 	let rotate = $state(-42);
@@ -134,7 +134,7 @@
 
 	<main class="scene">
 		<Chart
-			geo={{ projection, fitGeojson: streets }}
+			geo={{ projection: geoMercator, fitGeojson: streets }}
 			z="simpson"
 			zDomain={[0, 1]}
 			zRange={[0, 120]}
@@ -159,16 +159,11 @@
 			<WebGL>
 				<Light azimuth={315} altitude={40} shadow />
 				<Light type="ambient" intensity={0.5} />
-				<GeoTile
-					url={(x: number, y: number, z: number) =>
-						`https://a.basemaps.cartocdn.com/dark_all/${z}/${x}/${y}.png`}
-					maxZoom={16}
-				/>
 				<GeoPath
 					geojson={streets}
 					z="simpson"
-					fill="simpson"
-					stroke="#1a1d26"
+					fill={(f) => cScale(f.properties.simpson)}
+					stroke="#10141d"
 					strokeWidth={0.5}
 					motion={{ type: 'tween', duration: 900 }}
 				/>
@@ -176,7 +171,7 @@
 					<GeoPath
 						geojson={selectedFeature}
 						z="simpson"
-						fill="simpson"
+						fill={(f) => cScale(f.properties.simpson)}
 						stroke="#ffd166"
 						strokeWidth={2.5}
 						motion={{ type: 'tween', duration: 900 }}

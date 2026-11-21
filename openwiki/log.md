@@ -1,6 +1,8 @@
 # Update Log
 
 ## 2026-11-21
+ - **Fix**: Webapp 500 fixed — (1) GeoPath requires Feature/Feature/Geometry, not a bare array of features (bare array was read as one malformed geometry → d3-geo throw); (2) duplicate keys in the leaderboard each block (multiple OSM ways share one street name → dedupe by name); (3) d3-geo wants CLOCKWISE exterior rings — verified a CCW ring reads as the polygon complement (geoPath.area = whole viewport); shapely orient(sign=-1.0) is correct, the OSM wiki RFC-7946 note misleads for d3-geo. Carto dark_all tiles now demand an API key ("API KEY REQUIRED" watermark) → basemap dropped for now.
+ - **Tooling**: headless verification via playwright-core + chromium_headless_shell (system chromium crashes on crashpad in sandbox); webapp/debug.mjs captures console/page/http errors + screenshot.
  - **Creation**: SvelteKit webapp built — LayerChart WebGL 3D diversity skyline (GeoPath ribbon extrusion, GeoTile dark basemap, tooltips, cuisine toggles with animated recompute, leaderboard). Bun cache must point to a writable dir (BUN_INSTALL_CACHE_DIR) in this sandbox; SvelteKit now uses #lib alias instead of $lib; WebGL pages need ssr=false.
  - **Planning**: LayerChart WebGL visualisation plan recorded (see results/layerchart-webgl-plan.md) — SvelteKit + @layerchart/webgl v2.11, 3D extruded streets (GeoPath z=simpson), GeoTile dark basemap, animated cuisine filters.
 - **Creation**: Finsbury Park PoC run — Stroud Green Road most diverse (N=47, 13 kinds, Simpson 0.893), then Blackstock Road (0.858). Coverage 58%, 82 FHRS↔OSM matches, 0 unassigned streets.

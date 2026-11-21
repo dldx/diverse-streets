@@ -58,7 +58,11 @@ def ribbon(line_coords: list[tuple[float, float]]) -> list[list[tuple[float, flo
         return None
     line = LineString(line_coords)
     poly = line.buffer(BUFFER_M / M_PER_DEG_LAT, cap_style=2)  # metres approx in lat-degrees
-    poly = orient(poly, sign=-1.0)  # d3-geo wants the outside ring clockwise
+    # d3-geo wants CLOCKWISE exterior rings (spherical convention; verified:
+    # a CCW ring reads as the complement of the polygon — geoPath.area became
+    # the whole projected viewport). The OSM wiki's RFC-7946 note is misleading
+    # for d3-geo consumers.
+    poly = orient(poly, sign=-1.0)
     if not isinstance(poly, Polygon):
         return None
     return [list(poly.exterior.coords)]

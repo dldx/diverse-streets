@@ -12,6 +12,6 @@ rules this bundle follows. Spec version: 0.2.
 - [Supplementary Datasets](./data/supplementary-datasets.md) - Reviewed extras: FSQ OS Places, Overture, GLA high-street boundaries, ONSPD, OS OpenData, Companies House
 - [Finsbury Park PoC](./results/finsbury-park-poc.md) - First end-to-end run: Stroud Green Road wins (Simpson 0.893), plus API/engineering learnings
 - [LayerChart WebGL Plan](./results/layerchart-webgl-plan.md) - Plan for the SvelteKit 3D "diversity skyline" visualisation
-- [Webapp Implementation](./results/webapp-layerchart-implementation.md) - What was built + bun/SvelteKit/LayerChart gotchas
+- [Webapp Implementation](./results/webapp-layerchart-implementation.md) - What was built + bun/SvelteKit/LayerChart gotchas (incl. winding + GeoPath input fixes)
 
 Change history: [log.md](./log.md)
