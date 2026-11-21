@@ -3,3 +3,7 @@ data/
 __pycache__/
 *.pyc
 .venv/
+.tmp/
+webapp/node_modules/
+webapp/.svelte-kit/
+webapp/build/

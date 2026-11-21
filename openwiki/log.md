@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-11-21
+ - **Creation**: SvelteKit webapp built — LayerChart WebGL 3D diversity skyline (GeoPath ribbon extrusion, GeoTile dark basemap, tooltips, cuisine toggles with animated recompute, leaderboard). Bun cache must point to a writable dir (BUN_INSTALL_CACHE_DIR) in this sandbox; SvelteKit now uses #lib alias instead of $lib; WebGL pages need ssr=false.
  - **Planning**: LayerChart WebGL visualisation plan recorded (see results/layerchart-webgl-plan.md) — SvelteKit + @layerchart/webgl v2.11, 3D extruded streets (GeoPath z=simpson), GeoTile dark basemap, animated cuisine filters.
 - **Creation**: Finsbury Park PoC run — Stroud Green Road most diverse (N=47, 13 kinds, Simpson 0.893), then Blackstock Road (0.858). Coverage 58%, 82 FHRS↔OSM matches, 0 unassigned streets.
 - **Learning**: FHRS API v2 requires `x-api-version: 2` header; totals under `meta.totalCount`; radius search works with longitude/latitude/maxDistanceLimit (miles).
