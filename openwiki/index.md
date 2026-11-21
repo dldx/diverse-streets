@@ -9,5 +9,6 @@ rules this bundle follows. Spec version: 0.2.
 - [Street Assignment](./methods/street-assignment.md) - Playbook for placing venues on streets despite postcode-centroid geocodes
 - [FHRS Open Data](./data/fhrs-open-data.md) - Food Standards Agency hygiene-rating dataset: bulk CSV, API, fields, and gotchas
 - [OSM Food POIs](./data/osm-food-pois.md) - OpenStreetMap restaurant/café data, the cuisine tag, and its coverage limits
+- [Supplementary Datasets](./data/supplementary-datasets.md) - Reviewed extras: FSQ OS Places, Overture, GLA high-street boundaries, ONSPD, OS OpenData, Companies House
 
 Change history: [log.md](./log.md)
