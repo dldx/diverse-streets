@@ -240,6 +240,44 @@ def name_cuisine(name: str) -> tuple[str, str] | None:
             return fam, spec
     return None
 
+# --------------------------------------------------------------- chains ---
+
+# UK multi-site brands — flagged even if only one branch sits inside the
+# analysis area (in-area duplicate counting alone misses these).
+KNOWN_CHAINS = {
+    "pret a manger", "costa coffee", "starbucks", "caffe nero", "greggs",
+    "mcdonalds", "burger king", "kfc", "nandos", "subway", "dominos",
+    "pizza express", "pizza hut", "papa johns", "wagamama", "itsu", "wasabi",
+    "leon", "gails bakery", "german doner kebab", "morleys", "honest burgers",
+    "yard sale pizza", "franco manca", "rosas thai", "black sheep coffee",
+    "chicken cottage", "dixy chicken", "five guys", "taco bell", "tortilla",
+    "chipotle", "jollibee", "popeyes", "shake shack", "wingstop", "dunkin",
+    "sushi daily", "cinnabon", "krispy kreme", "insomnia cookies",
+    "deliveroo", "uber eats", "just eat",
+}
+
+def chain_key(name: str) -> str:
+    """Aggressive normalization for grouping same-brand venues."""
+    s = name.lower().replace("'", "").replace("\u2019", "")
+    s = re.sub(r"[^a-z0-9]+", " ", s)
+    s = re.sub(
+        r"\b(the|and|ltd|limited|restaurant|cafe|takeaway|kitchens?|food|bar|"
+        r"brasserie|grill|house|of|at|no)\b", " ", s)
+    return " ".join(t for t in s.split() if len(t) > 1)
+
+def flag_chains(df: pd.DataFrame) -> pd.DataFrame:
+    """Add a `chain` boolean column — excluded from the diversity index."""
+    keys = [chain_key(n) for n in df["name"]]
+    counts = Counter(keys)
+    def is_chain(k: str) -> bool:
+        if not k:
+            return False
+        if counts[k] >= 3:  # same name >=3 venues in area
+            return True
+        return any(k == c or k.startswith(c + " ") for c in KNOWN_CHAINS)
+    df["chain"] = [is_chain(k) for k in keys]
+    return df
+
 # ------------------------------------------------------------- loading ----
 
 
@@ -492,9 +530,17 @@ def main() -> None:
         })
 
     df = pd.DataFrame(venues)
-    known = df[df["family"].notna() & (df["family"] != "pub_bar")].copy()
-    print(f"Venues included: {len(known)} with known cuisine "
-          f"(of {len(df)} total; coverage {len(known)/max(len(df),1):.0%})")
+    df = flag_chains(df)
+    n_chains = int(df["chain"].sum())
+    known = df[df["family"].notna() & (df["family"] != "pub_bar")
+               & ~df["chain"]].copy()
+    print(f"Venues included: {len(known)} independent venues with known cuisine "
+          f"(of {len(df)} total; {n_chains} chains excluded; "
+          f"coverage {len(known)/max(len(df),1):.0%})")
+    top_chains = df[df["chain"]].groupby(df["name"].map(chain_key)).size()
+    if not top_chains.empty:
+        print("Chains removed (top 10):",
+              ", ".join(f"{k} x{v}" for k, v in top_chains.sort_values(ascending=False).head(10).items()))
 
     # per-street index over streets grouped by name
     rows = []

@@ -1,0 +1,30 @@
+# Third-party notices
+
+This project's own code is MIT-licensed (see `LICENSE`). The built site
+bundles third-party JavaScript libraries, which remain under their own
+licences. When redistributing the built output (including the static bundle on
+GitHub Pages), these notices must be preserved.
+
+## Bundled JavaScript
+
+- **MapLibre GL JS** (`maplibre-gl`) — BSD 3-Clause. The upstream licence and
+  notices are distributed with the package (`node_modules/maplibre-gl/LICENSE`)
+  and are reproduced in the built site's bundled assets. See
+  <https://github.com/maplibre/maplibre-gl-js/blob/main/LICENSE.txt>.
+- **Svelte** and **SvelteKit** — MIT. See
+  <https://github.com/sveltejs/svelte/blob/main/LICENSE.md> and
+  <https://github.com/sveltejs/kit/blob/main/LICENSE>.
+- **D3** (`d3-scale`, `d3-scale-chromatic`, `d3-geo`) — ISC. See
+  <https://github.com/d3/d3/blob/main/LICENSE>.
+- **LayerChart** (`layerchart`) — MIT. See
+  <https://github.com/techniq/layerchart/blob/main/LICENSE>.
+- Transitive build/runtime dependencies are permissively licensed (MIT, ISC,
+  BSD, Apache-2.0). Their licence files ship with the packages.
+
+Bundled JavaScript redistributes the above libraries; their copyright notices
+and licence terms must be retained in any redistribution.
+
+## Data
+
+Map and business data have their own licences and are **not** covered by the
+MIT licence. See `DATA-LICENSES.md`.

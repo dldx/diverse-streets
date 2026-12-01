@@ -1,10 +1,11 @@
 """Export street-diversity GeoJSON for the LayerChart WebGL visualisation.
 
-Joins per-street diversity stats (from results/finsbury_park_venues.csv) to
-OSM street geometries (data/osm_streets.json), buffered into thin polygons so
-GeoPath can extrude them as 3D ribbons.
+Joins per-street diversity stats to OSM street geometries, buffered into thin
+polygons so GeoPath can draw them as ribbons. By default it uses the enriched
+venues file (results/{tag}_venues_merged.csv) when present, falling back to the
+raw FHRS+OSM file.
 
-Output: webapp/src/lib/data/streets.json (FeatureCollection).
+Output: webapp/src/lib/data/streets_{tag}.json (FeatureCollection).
 """
 import argparse
 import json
@@ -28,8 +29,8 @@ M_PER_DEG_LON = M_PER_DEG_LAT * math.cos(math.radians(51.545))
 BUFFER_M = 9.0
 
 
-def load_boundary():
-    path = DATA / f"osm_boundary_{TAG}.json"
+def load_boundary(tag: str | None = None):
+    path = DATA / f"osm_boundary_{tag or TAG}.json"
     if not path.exists():
         return None
     data = json.loads(path.read_text())
@@ -47,13 +48,27 @@ def load_boundary():
     return unary_union(polys) if polys else None
 
 
-def stats_by_street() -> tuple[dict[str, dict], dict, dict[str, str]]:
-    df = pd.read_csv(f"results/{TAG}_venues.csv")
+def stats_from_df(df: pd.DataFrame,
+                  group_col: str = "street") -> tuple[dict[str, dict], dict, dict[str, str]]:
+    """Per-street diversity stats, grouped by `group_col`.
+
+    `group_col` defaults to the raw street name, preserving the original
+    per-borough export behaviour. `combine_boroughs.py` passes `street_id` so
+    same-named but spatially distinct streets (e.g. every "High Street") get
+    their own stats instead of being merged.
+    """
+    n_chains = int(df["chain"].fillna(False).sum()) if "chain" in df.columns else 0
+    if "chain" in df.columns:
+        df = df[~df["chain"].fillna(False)]
     known = df[df["family"].notna() & (df["family"] != "pub_bar")]
+    provenance = (known["cuisine_source"].fillna("").astype(str)
+                  if "cuisine_source" in known.columns else pd.Series([], dtype=str))
     totals = {
         "venuesTotal": int(len(df)),
+        "venuesChains": n_chains,
         "venuesScored": int(len(known)),
         "coverage": round(len(known) / max(len(df), 1), 2),
+        "cuisineFromFsq": int((provenance == "fsq").sum()),
     }
     # finest cuisine label per venue: the specific when we know it, else its family
     known = known.copy()
@@ -71,7 +86,7 @@ def stats_by_street() -> tuple[dict[str, dict], dict, dict[str, str]]:
     # list showcases the street's variety, then fill the rest alphabetically
     MAX_SAMPLE = 12
     venues_by_street: dict[str, list[dict]] = {}
-    for street, g in known.groupby("street"):
+    for street, g in known.groupby(group_col):
         rows = g.sort_values("name").to_dict("records")
         by_fam: dict[str, list[dict]] = {}
         for r in rows:
@@ -84,12 +99,14 @@ def stats_by_street() -> tuple[dict[str, dict], dict, dict[str, str]]:
             if by_fam[fam]:
                 sample.append(by_fam[fam].pop(0))
         venues_by_street[street] = [
-            {"name": r["name"], "family": r["family"], "specific": r["specific"], "source": r["source"]}
+            {"name": r["name"], "family": r["family"], "specific": r["specific"],
+             "source": r["source"],
+             "cuisine_source": "" if pd.isna(r.get("cuisine_source")) else r.get("cuisine_source")}
             for r in sample
         ]
 
     stats = {}
-    for street, g in known.groupby("street"):
+    for street, g in known.groupby(group_col):
         counts = Counter(g["family"])
         n = sum(counts.values())
         if n < 2:
@@ -114,20 +131,29 @@ def stats_by_street() -> tuple[dict[str, dict], dict, dict[str, str]]:
     return stats, totals, families_fine
 
 
+def stats_by_street(venues_path: Path) -> tuple[dict[str, dict], dict, dict[str, str]]:
+    return stats_from_df(pd.read_csv(venues_path))
+
+
 def ribbon(line_coords: list[tuple[float, float]]) -> list[list[tuple[float, float]]] | None:
     """Buffer a street line into a thin polygon ring, exterior ring clockwise (d3-geo)."""
     if len(line_coords) < 2:
         return None
     line = LineString(line_coords)
     poly = line.buffer(BUFFER_M / M_PER_DEG_LAT, cap_style=2)  # metres approx in lat-degrees
+    # a zero-length line (all points identical) buffers to an empty polygon;
+    # leaving it in produces an empty ring, which crashes d3-geo's ring stream
+    if not isinstance(poly, Polygon) or poly.is_empty:
+        return None
     # d3-geo wants CLOCKWISE exterior rings (spherical convention; verified:
     # a CCW ring reads as the complement of the polygon — geoPath.area became
     # the whole projected viewport). The OSM wiki's RFC-7946 note is misleading
     # for d3-geo consumers.
     poly = orient(poly, sign=-1.0)
-    if not isinstance(poly, Polygon):
+    ring = list(poly.exterior.coords)
+    if len(ring) < 4:
         return None
-    return [list(poly.exterior.coords)]
+    return [ring]
 
 
 def main() -> None:
@@ -135,14 +161,22 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--tag", default="finsbury_park")
     ap.add_argument("--area", default=None, help="display name of the area")
+    ap.add_argument("--venues", default=None,
+                    help="venues CSV (default: merged if present, else raw)")
     args = ap.parse_args()
     TAG = args.tag
     if args.area:
         AREA_NAME = args.area
     OUT = Path(f"webapp/src/lib/data/streets_{TAG}.json")
 
+    if args.venues:
+        venues_path = Path(args.venues)
+    else:
+        merged = Path(f"results/{TAG}_venues_merged.csv")
+        venues_path = merged if merged.exists() else Path(f"results/{TAG}_venues.csv")
+    print(f"venues: {venues_path}")
     streets = json.loads((DATA / f"osm_streets_{TAG}.json").read_text())["elements"]
-    stats, totals, families_fine = stats_by_street()
+    stats, totals, families_fine = stats_by_street(venues_path)
     boundary = load_boundary()
 
     features = []

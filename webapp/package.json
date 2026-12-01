@@ -17,11 +17,13 @@
 	},
 	"devDependencies": {
 		"@sveltejs/adapter-auto": "^8.0.1",
+		"@sveltejs/adapter-static": "^4.0.1",
 		"@sveltejs/kit": "^3.2.0",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
 		"@types/d3-geo": "^3.1.1",
 		"@types/d3-scale": "^4.0.9",
 		"@types/d3-scale-chromatic": "^3.1.0",
+		"@types/node": "^26.6.11",
 		"playwright-core": "^1.65.1",
 		"svelte": "^5.57.3",
 		"svelte-check": "^4.7.8",
@@ -35,6 +37,7 @@
 		"d3-scale": "^4.0.3",
 		"d3-scale-chromatic": "^3.1.1",
 		"layerchart": "^2",
+		"maplibre-gl": "^6.20.0",
 		"three": "^0.187.0"
 	}
 }

@@ -1,5 +1,17 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
 # Data downloads (large, re-fetchable)
-data/
+/data/
+
+# Raw + sensitive data (not published)
+/results/*_venues.csv
+/results/*_venues_merged.csv
+/results/*_jev_matches.csv
+/results/*_review_resolutions.csv
+/webapp/src/lib/data/
 __pycache__/
 *.pyc
 .venv/

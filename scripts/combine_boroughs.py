@@ -1,0 +1,1112 @@
+"""Combine several borough inventories into a split webapp payload.
+
+Reads each borough's venues CSV (preferring the FSQ-merged file), flags chains
+across the union and joins global per-street diversity stats to the OSM street
+ribbons. Unlike the old single-file payload, the output is split so the webapp
+can load stats/search instantly and lazy-stream borough geometry:
+
+  <outdir>/london.json            global index: stats, search index, families
+  <outdir>/borough_<tag>.json     that borough's ribbons, lines and venues
+
+The index is built once; the geometry is simplified and rounded, trying
+progressively coarser settings until the *sum* of every written file fits
+`--max-mb` (default 16 MB). New councils are additive: add a tag to `--tags`
+and it gets its own `borough_<tag>.json` plus a `boroughs` entry.
+
+Run:
+  uv run scripts/combine_boroughs.py
+  uv run scripts/combine_boroughs.py --tags islington --outdir /tmp/data
+"""
+import argparse
+import json
+import math
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from shapely.geometry import LineString, Point
+from shapely.ops import unary_union
+
+import analyze
+import export_viz
+
+BOROUGH_NAMES = {
+    "camden": "Camden",
+    "hackney": "Hackney",
+    "haringey": "Haringey",
+    "islington": "Islington",
+    "tower_hamlets": "Tower Hamlets",
+}
+
+RESULTS = Path("results")
+DATA = Path("data")
+
+# (simplify tolerance in degrees, coordinate decimal places) — tried in order
+# until the payload fits. Roughly 8 / 17 / 28 / 45 m at London's latitude.
+SIMPLIFY_ATTEMPTS = [
+    (0.00007, 5),
+    (0.00015, 5),
+    (0.00025, 4),
+    (0.0004, 4),
+]
+
+# street *line* geometry (drawn in the per-street explorer) is exported once,
+# independently of the ribbon simplification above. ~22 m at London's latitude.
+LINE_SIMPLIFY = 0.0002
+LINE_DP = 5
+
+# same-named OSM ways are joined into one street entity when they come within
+# this many metres of each other. Contiguous ways share nodes (distance 0);
+# distinct same-named streets are typically hundreds of metres apart or more.
+SNAP_M = 30.0
+SNAP_DEG = SNAP_M / 111_320.0
+
+# A venue only contributes to a split entity's postcode suffix when it lies
+# within this many metres of that entity's geometry. Farther venues are often
+# misassigned by the upstream address matcher (e.g. Shoreditch "High Street"
+# venues landing on the E14 cluster), so they must not dominate the suffix.
+NEAR_VENUE_M = 400.0
+
+# Maximum venue-to-street assignment distance. An address can mention a street
+# name that exists only in another part of London (no nearby same-named OSM
+# way), which would otherwise attach the venue to a cluster kilometres away and
+# stretch the per-street inset. Beyond this cap the venue is left unassigned.
+MAX_ASSIGN_M = 1000.0
+
+
+def display_name(tag: str) -> str:
+    return BOROUGH_NAMES.get(tag, tag.replace("_", " ").title())
+
+
+def line_length_m(line) -> float:
+    """Equirectangular length of a lon/lat polyline in metres.
+
+    Accepts either a sequence of ``(lon, lat)`` pairs or a shapely geometry.
+    Multi-part geometries (MultiLineString / GeometryCollection) are summed
+    recursively; non-line components (points, polygons from a boundary clip)
+    are ignored.
+    """
+    if hasattr(line, "geom_type"):
+        if line.is_empty:
+            return 0.0
+        geom_type = line.geom_type
+        if geom_type in ("MultiLineString", "GeometryCollection"):
+            return sum(line_length_m(part) for part in line.geoms)
+        if geom_type in ("LineString", "LinearRing"):
+            line = list(line.coords)
+        else:
+            return 0.0
+    total = 0.0
+    for (lon1, lat1), (lon2, lat2) in zip(line, line[1:]):
+        midlat = math.radians((lat1 + lat2) / 2.0)
+        dx = (lon2 - lon1) * 111_320.0 * math.cos(midlat)
+        dy = (lat2 - lat1) * 111_320.0
+        total += math.hypot(dx, dy)
+    return total
+
+
+def _comb_or_zero(n: int, k: int) -> int:
+    """math.comb, but 0 when k > n (sampling more than the urn holds)."""
+    return math.comb(n, k) if n >= k else 0
+
+
+def rarefied_richness(counts, m: int = 12) -> float | None:
+    """Hurlbert's expected species richness in a sample of m without replacement."""
+    n = sum(counts)
+    if n < m:
+        return None
+    denom = math.comb(n, m)
+    return sum(1.0 - _comb_or_zero(n - c, m) / denom for c in counts) if denom else None
+
+
+def load_venues(tag: str) -> pd.DataFrame:
+    merged = RESULTS / f"{tag}_venues_merged.csv"
+    raw = RESULTS / f"{tag}_venues.csv"
+    path = merged if merged.exists() else raw
+    if not path.exists():
+        raise FileNotFoundError(
+            f"missing venues CSV for {tag!r}: tried {merged} and {raw}")
+    df = pd.read_csv(path)
+    df["borough_tag"] = tag
+    return df
+
+
+def dedupe_union(df: pd.DataFrame) -> pd.DataFrame:
+    """Drop exact duplicate venues across boroughs (same name + 5dp location)."""
+    keys = pd.DataFrame({
+        "name": df["name"].fillna("").astype(str).str.casefold(),
+        "lat": df["lat"].round(5),
+        "lon": df["lon"].round(5),
+    })
+    keep = ~keys.duplicated(keep="first")
+    return df[keep].reset_index(drop=True)
+
+
+def load_ways(tags: list[str], elements_by_tag: dict, boundaries: dict):
+    """Collect boundary-intersecting, deduped street ways as shapely lines.
+
+    The boundary check runs on the original geometry (before simplification), so
+    a street that dips into the borough is kept regardless of later tolerance.
+    Dedupe by OSM way id: borough queries can return the same way twice.
+    """
+    ways = []
+    seen: set[str] = set()
+    for tag in tags:
+        boundary = boundaries[tag]
+        for el in elements_by_tag[tag]:
+            name = el.get("tags", {}).get("name")
+            coords = [(p["lon"], p["lat"]) for p in el.get("geometry") or []]
+            if not name or len(coords) < 2:
+                continue
+            way_id = f"{el['type']}/{el['id']}"
+            if way_id in seen:
+                continue
+            line = LineString(coords)
+            if boundary is not None and not line.intersects(boundary):
+                continue
+            seen.add(way_id)
+            ways.append((tag, name, line))
+    return ways
+
+
+def cluster_ways(ways) -> tuple[dict[str, dict], dict[int, str]]:
+    """Cluster same-named OSM ways into spatial street entities.
+
+    Returned ``(entities, entity_id_by_way)``. Within each street name, ways
+    are union-found into one entity whenever they come within ``SNAP_DEG`` of
+    each other (contiguous OSM ways share nodes, so distance 0). Clusters are
+    ordered deterministically by their south-west rounded coordinate.
+
+    ID scheme is backwards-compatible: a name with a single cluster keeps the
+    plain name as its id; a split name gets ``"<name>#<k>"`` (1-based).
+    """
+    by_name: dict[str, list[int]] = {}
+    for i, (_tag, name, _line) in enumerate(ways):
+        by_name.setdefault(name, []).append(i)
+
+    entities: dict[str, dict] = {}
+    entity_id_by_way: dict[int, str] = {}
+
+    for name, idxs in by_name.items():
+        parent = {i: i for i in idxs}
+
+        def find(a: int) -> int:
+            while parent[a] != a:
+                parent[a] = parent[parent[a]]
+                a = parent[a]
+            return a
+
+        for pos, ia in enumerate(idxs):
+            line_a = ways[ia][2]
+            for ib in idxs[pos + 1:]:
+                if line_a.distance(ways[ib][2]) <= SNAP_DEG:
+                    ra, rb = find(ia), find(ib)
+                    if ra != rb:
+                        parent[ra] = rb
+
+        groups: dict[int, list[int]] = {}
+        for i in idxs:
+            groups.setdefault(find(i), []).append(i)
+        clusters = list(groups.values())
+        clusters.sort(key=lambda g: (
+            round(min(ways[i][2].bounds[0] for i in g), 4),
+            round(min(ways[i][2].bounds[1] for i in g), 4),
+        ))
+
+        n = len(clusters)
+        for k, group in enumerate(clusters, start=1):
+            eid = name if n == 1 else f"{name}#{k}"
+            entities[eid] = {
+                "id": eid,
+                "name": name,
+                "k": k,
+                "tags": {ways[i][0] for i in group},
+                "ways": [(ways[i][0], ways[i][2]) for i in group],
+            }
+            for i in group:
+                entity_id_by_way[i] = eid
+
+    return entities, entity_id_by_way
+
+
+def ids_by_name(entities: dict[str, dict]) -> dict[str, list[str]]:
+    """Map each street name to the (ordered) entity ids sharing it."""
+    out: dict[str, list[str]] = {}
+    for eid, entity in entities.items():
+        out.setdefault(entity["name"], []).append(eid)
+    return out
+
+
+def street_borough_tags(entities: dict[str, dict],
+                        union: pd.DataFrame) -> dict[str, set[str]]:
+    """Borough tags contributing a street: entity way tags ∪ venue tags.
+
+    A street can be drawn by a borough (its OSM ways intersect that borough's
+    boundary) without any of its venues being filed under that borough, and
+    vice versa. The index and the analysis CSV must use the same union.
+    """
+    tags = {eid: set(entity["tags"]) for eid, entity in entities.items()}
+    for street_id, g in union.dropna(subset=["street_id"]).groupby("street_id"):
+        tags.setdefault(str(street_id), set()).update(
+            g["borough_tag"].dropna().astype(str))
+    return tags
+
+
+def rematch_address_streets(union: pd.DataFrame, ways) -> pd.DataFrame:
+    """Re-match venues by the longest whole street-name phrase in the address.
+
+    ``analyze.street_from_address`` returns the *first* OSM name found as a
+    substring, so a generic name can win inside a longer one: an address on
+    "Shoreditch High Street" is filed under "High Street", and one on
+    "Queensbridge Road" under "Bridge Road". Here each address is normalised
+    exactly as the upstream matcher does (same abbreviation expansion) and
+    scanned for whole word n-grams (any length up to the longest street name).
+    The longest phrase that names an OSM street overrides the row's current
+    street only when it is longer in normalised characters. Rows without an
+    address are left untouched.
+    """
+    if "address" not in union.columns:
+        return union
+
+    names = sorted({name for _tag, name, _line in ways if name})
+    norm_to_name: dict[str, str] = {}
+    for name in names:
+        norm_to_name.setdefault(analyze.norm(name), name)
+    norm_to_name.pop("", None)
+    if not norm_to_name:
+        return union
+    max_words = max(len(key.split()) for key in norm_to_name)
+
+    out = union.copy()
+    changed: Counter[tuple[str, str]] = Counter()
+    for i, address in out["address"].items():
+        if pd.isna(address) or not str(address).strip():
+            continue
+        tokens = analyze.norm(str(address)).split()
+        if not tokens:
+            continue
+
+        # longest whole-phrase street name contained in the address
+        match = ""
+        match_len = 0
+        for n in range(1, min(max_words, len(tokens)) + 1):
+            for start in range(len(tokens) - n + 1):
+                phrase = " ".join(tokens[start:start + n])
+                canonical = norm_to_name.get(phrase)
+                if canonical and len(phrase) > match_len:
+                    match, match_len = canonical, len(phrase)
+
+        if not match:
+            continue
+        old = out.at[i, "street"]
+        old_len = 0 if pd.isna(old) else len(analyze.norm(str(old)))
+        if match_len > old_len:
+            out.at[i, "street"] = match
+            if "street_source" in out.columns:
+                out.at[i, "street_source"] = "address-longest"
+            changed[(str(old) if not pd.isna(old) else "", match)] += 1
+
+    n_changed = sum(changed.values())
+    print(f"address re-match: {n_changed} venue(s) reassigned to a longer "
+          f"street name")
+    for (old, new), count in changed.most_common(10):
+        print(f"    {old or '(none)'} -> {new} ({count})")
+    return out
+
+
+def _postcode_district(value) -> str | None:
+    """Outward code of a UK postcode ('N8 8AA' -> 'N8'); None when unknown."""
+    if value is None or (isinstance(value, float) and math.isnan(value)):
+        return None
+    if pd.isna(value):
+        return None
+    text = str(value).strip().upper()
+    if not text:
+        return None
+    return text.split()[0]
+
+
+def assign_street_ids(
+        union: pd.DataFrame, entities: dict[str, dict],
+        id_by_name: dict[str, list[str]]) -> pd.DataFrame:
+    """Attach a spatial ``street_id`` to every venue row.
+
+    A venue shares its street name with one or more entities; with several it
+    is assigned to the nearest one (restricted first to entities whose ways
+    came from its own borough). The best candidate is only accepted within
+    ``MAX_ASSIGN_M`` (measured on an equirectangular metre plane); farther
+    venues are left unassigned (``street_id = None``) so a remote same-named
+    street cannot stretch the inset or pollute its stats. Names absent from the
+    OSM ways fall back to the plain name so their (stats-only) rows stay keyed
+    and searchable — the cap never applies when there is no geometry at all.
+    """
+    projections = {
+        eid: _project_entity_lines(entity) for eid, entity in entities.items()
+    }
+
+    def distance_m(eid: str, lon: float, lat: float) -> float:
+        proj_lines, lon0, lat0, coslat = projections[eid]
+        if not proj_lines:
+            return math.inf
+        point = Point((lon - lon0) * 111_320.0 * coslat,
+                      (lat - lat0) * 111_320.0)
+        return min((line.distance(point) for line in proj_lines),
+                   default=math.inf)
+
+    street_ids: list[str | None] = []
+    assigned_distances: list[float] = []
+    capped = 0
+    for row in union.itertuples(index=False):
+        street = getattr(row, "street")
+        if pd.isna(street) or str(street).strip() == "":
+            street_ids.append(None)
+            continue
+        street = str(street).strip()
+        ids = id_by_name.get(street)
+        if not ids:
+            # no OSM geometry for this name: keep the name as the stats-only key
+            street_ids.append(street)
+            continue
+        lat, lon = getattr(row, "lat"), getattr(row, "lon")
+        has_loc = not (pd.isna(lat) or pd.isna(lon))
+        if len(ids) == 1:
+            eid = ids[0]
+            if not has_loc:
+                street_ids.append(eid)
+                continue
+            dist = distance_m(eid, float(lon), float(lat))
+            if dist <= MAX_ASSIGN_M:
+                street_ids.append(eid)
+                assigned_distances.append(dist)
+            else:
+                street_ids.append(None)
+                capped += 1
+            continue
+        btag = getattr(row, "borough_tag")
+        candidates = [eid for eid in ids if btag in entities[eid]["tags"]] or ids
+        if not has_loc:
+            street_ids.append(candidates[0])
+            continue
+        best, best_dist = min(
+            ((eid, distance_m(eid, float(lon), float(lat)))
+             for eid in candidates),
+            key=lambda pair: pair[1],
+        )
+        if best_dist <= MAX_ASSIGN_M:
+            street_ids.append(best)
+            assigned_distances.append(best_dist)
+        else:
+            street_ids.append(None)
+            capped += 1
+
+    far = [d for d in assigned_distances if d > NEAR_VENUE_M]
+    max_d = max(assigned_distances, default=0.0)
+    print(f"street assignment cap: {capped} venue(s) left unassigned "
+          f"(>{MAX_ASSIGN_M:.0f} m from the nearest same-named street); "
+          f"{len(far)} assigned venue(s) still >{NEAR_VENUE_M:.0f} m "
+          f"(max {max_d:.0f} m)")
+
+    out = union.copy()
+    out["street_id"] = street_ids
+    return out
+
+
+def _dominant(values) -> str | None:
+    """Most common non-null value, ties broken lexicographically (stable)."""
+    counts = Counter(v for v in values if v is not None and not pd.isna(v))
+    if not counts:
+        return None
+    return min(counts, key=lambda v: (-counts[v], v))
+
+
+def _project_entity_lines(
+        entity: dict) -> tuple[list[LineString], float, float, float]:
+    """Project an entity's lon/lat lines to local metres around their centre.
+
+    Shapely distances are in coordinate units; projecting to an equirectangular
+    metre plane keeps the near-venue radius isotropic at London's latitude (a
+    raw degree threshold would shrink east-west distances).
+    """
+    lines = [line for _tag, line in entity["ways"]]
+    if not lines:
+        return [], 0.0, 0.0, 1.0
+    minx = min(line.bounds[0] for line in lines)
+    miny = min(line.bounds[1] for line in lines)
+    maxx = max(line.bounds[2] for line in lines)
+    maxy = max(line.bounds[3] for line in lines)
+    lon0 = (minx + maxx) / 2.0
+    lat0 = (miny + maxy) / 2.0
+    coslat = math.cos(math.radians(lat0))
+
+    def project(lon, lat):
+        return ((lon - lon0) * 111_320.0 * coslat,
+                (lat - lat0) * 111_320.0)
+
+    proj_lines = [
+        LineString([project(x, y) for x, y in line.coords])
+        for line in lines
+    ]
+    return proj_lines, lon0, lat0, coslat
+
+
+def _near_venues(group: pd.DataFrame, entity: dict) -> pd.DataFrame:
+    """Rows whose venue point lies within ``NEAR_VENUE_M`` of the entity."""
+    if group is None or not len(group):
+        return group
+    proj_lines, lon0, lat0, coslat = _project_entity_lines(entity)
+    if not proj_lines:
+        return group.iloc[0:0]
+    keep: list[bool] = []
+    for row in group.itertuples(index=False):
+        lat, lon = getattr(row, "lat"), getattr(row, "lon")
+        if pd.isna(lat) or pd.isna(lon):
+            keep.append(False)
+            continue
+        point = Point((float(lon) - lon0) * 111_320.0 * coslat,
+                      (float(lat) - lat0) * 111_320.0)
+        keep.append(
+            min(line.distance(point) for line in proj_lines) <= NEAR_VENUE_M)
+    return group[keep]
+
+
+def _disambiguate_labels(entities: dict[str, dict]) -> None:
+    """Make every entity label globally unique with a deterministic ordinal.
+
+    Labels still shared after the suffix pass get ``" #<k>"`` appended, where
+    ``k`` is the entity's cluster ordinal (or its position in sorted id order
+    for ids without one). A final safety pass handles pathological collisions
+    between different base labels.
+    """
+    by_label: dict[str, list[str]] = {}
+    for eid, entity in entities.items():
+        by_label.setdefault(entity["label"], []).append(eid)
+
+    for label, eids in by_label.items():
+        if len(eids) == 1:
+            continue
+        eids.sort(key=lambda eid: (entities[eid].get("k", 0), eid))
+        for pos, eid in enumerate(eids, start=1):
+            k = entities[eid].get("k") or pos
+            entities[eid]["label"] = f"{label} #{k}"
+
+    seen: dict[str, str] = {}
+    for eid in sorted(entities):
+        label = entities[eid]["label"]
+        if label in seen:
+            k = entities[eid].get("k") or 1
+            candidate = f"{label} #{k}"
+            n = 2
+            while candidate in seen:
+                candidate = f"{label} #{k}.{n}"
+                n += 1
+            entities[eid]["label"] = candidate
+            label = candidate
+        seen[label] = eid
+
+
+def assign_labels(union: pd.DataFrame, entities: dict[str, dict]) -> None:
+    """Give each multi-cluster entity a human label disambiguating its split.
+
+    Suffix preference: dominant outward postcode district among venues *near*
+    the entity's geometry (within ``NEAR_VENUE_M``), falling back to all venues
+    assigned to it when no venue is near, then the dominant borough display
+    name, then the cluster index. Labels are made globally unique afterwards.
+    Single-cluster names keep the plain name as the label.
+    """
+    ids = ids_by_name(entities)
+    assigned = union.dropna(subset=["street_id"])
+    rows_by_id = {str(k): g for k, g in assigned.groupby("street_id")}
+
+    for name, entity_ids in ids.items():
+        if len(entity_ids) == 1:
+            entities[entity_ids[0]]["label"] = name
+            continue
+        for eid in entity_ids:
+            suffix = None
+            group = rows_by_id.get(eid)
+            if group is not None and len(group):
+                near = _near_venues(group, entities[eid])
+                source = near if len(near) else group
+                if "postcode" in source.columns:
+                    suffix = _dominant(
+                        source["postcode"].map(_postcode_district))
+                if suffix is None:
+                    suffix = _dominant(
+                        display_name(t) for t in group["borough_tag"].dropna())
+            if suffix is None and entities[eid]["tags"]:
+                suffix = _dominant(
+                    display_name(t) for t in entities[eid]["tags"])
+            if suffix is None:
+                suffix = f"#{entities[eid]['k']}"
+            entities[eid]["label"] = f"{name} ({suffix})"
+
+    _disambiguate_labels(entities)
+
+
+def split_line_parts(geom) -> list:
+    """Flatten a (Multi)LineString / GeometryCollection into LineString parts."""
+    if geom is None or geom.is_empty:
+        return []
+    if geom.geom_type in ("MultiLineString", "GeometryCollection"):
+        parts: list = []
+        for part in geom.geoms:
+            parts.extend(split_line_parts(part))
+        return parts
+    if geom.geom_type in ("LineString", "LinearRing"):
+        return [geom]
+    return []
+
+
+def build_lines_by_tag(
+        ways, boundaries,
+        entity_id_by_way: dict[int, str]) -> dict[str, dict[str, list[list[list[float]]]]]:
+    """Export every deduped OSM way as a simplified line, grouped per borough.
+
+    Each way is clipped to *its own* borough boundary (not the union) and split
+    into single LineStrings, so a borough file only carries the slice of a
+    street that falls inside it. Coords are rounded to 5 dp. If the clip (or
+    simplification) leaves nothing, fall back to the full way so every street
+    entity — scored or not — keeps at least a line. Lines are keyed by the
+    spatial street entity id, not the raw name.
+    """
+    lines_by_tag: dict[str, dict[str, list[list[list[float]]]]] = {
+        tag: {} for tag in boundaries}
+    for i, (tag, _name, line) in enumerate(ways):
+        eid = entity_id_by_way[i]
+        boundary = boundaries.get(tag)
+        measured = line if boundary is None else line.intersection(boundary)
+        parts = split_line_parts(measured) or split_line_parts(line)
+        target = lines_by_tag.setdefault(tag, {})
+        emitted = False
+        for part in parts:
+            simplified = part.simplify(LINE_SIMPLIFY, preserve_topology=False)
+            coords = [[round(x, LINE_DP), round(y, LINE_DP)]
+                      for x, y in simplified.coords]
+            if len(coords) >= 2:
+                target.setdefault(eid, []).append(coords)
+                emitted = True
+        if not emitted:
+            coords = [[round(x, LINE_DP), round(y, LINE_DP)]
+                      for x, y in line.coords]
+            if len(coords) >= 2:
+                target.setdefault(eid, []).append(coords)
+    return lines_by_tag
+
+
+def _group_venues_by_street(df: pd.DataFrame) -> dict[str, list[dict]]:
+    """Independent venues with a street + numeric location, grouped by entity id.
+
+    Chains are excluded (the index is independents-only). Venues whose
+    cuisine is unknown are kept with `family`/`specific` null so the UI can
+    still show them (grey). Coordinates are rounded to 6 dp. Grouping uses the
+    spatial ``street_id`` (not the raw name) so same-named streets stay apart.
+    """
+    df = df[~df["chain"].fillna(False)].copy()
+    df["lat"] = pd.to_numeric(df["lat"], errors="coerce")
+    df["lon"] = pd.to_numeric(df["lon"], errors="coerce")
+    df = df[df["street_id"].notna() & df["lat"].notna() & df["lon"].notna()]
+    df["street_id"] = df["street_id"].astype(str).str.strip()
+    df = df[df["street_id"] != ""]
+
+    def opt(v):
+        return None if pd.isna(v) else str(v)
+
+    def txt(v):
+        return "" if pd.isna(v) else str(v)
+
+    out: dict[str, list[dict]] = {}
+    for street_id, g in df.groupby("street_id", sort=False):
+        out[str(street_id)] = [
+            {
+                "name": txt(r.get("name")),
+                "lat": round(float(r["lat"]), 6),
+                "lon": round(float(r["lon"]), 6),
+                "family": opt(r.get("family")),
+                "specific": opt(r.get("specific")),
+                "source": txt(r.get("source")),
+                "cuisine_source": txt(r.get("cuisine_source")),
+            }
+            for r in g.to_dict("records")
+        ]
+    return out
+
+
+def build_venues_by_tag(
+        union: pd.DataFrame, tags: list[str]) -> dict[str, dict[str, list[dict]]]:
+    """Independent venues grouped per borough, then by street.
+
+    Each deduped venue row already carries the `borough_tag` of the borough it
+    was assigned to, so the per-tag maps partition the venue set.
+    """
+    return {
+        tag: _group_venues_by_street(union[union["borough_tag"] == tag])
+        for tag in tags
+    }
+
+
+def build_features_by_tag(ways, tolerance: float, dp: int,
+                          entity_id_by_way: dict[int, str],
+                          entities: dict[str, dict]) -> dict[str, list[dict]]:
+    """Simplify each line, buffer it into a ribbon, grouped per borough.
+
+    Only the ribbon identity travels with the geometry; stats, the cuisine mix
+    and the venue sample now live once in `london.json.streets`, so each
+    feature's properties are stripped to `id`, `name`, `label`, `borough`,
+    `borough_tag`.
+    """
+    features_by_tag: dict[str, list[dict]] = {}
+    for i, (tag, _name, line) in enumerate(ways):
+        eid = entity_id_by_way[i]
+        simplified = line.simplify(tolerance, preserve_topology=False)
+        ring = export_viz.ribbon(list(simplified.coords))
+        if ring is None:
+            continue
+        entity = entities[eid]
+        features_by_tag.setdefault(tag, []).append({
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [[round(x, dp), round(y, dp)] for x, y in ring_coords]
+                    for ring_coords in ring
+                ],
+            },
+            "properties": {
+                "id": eid,
+                "name": entity["name"],
+                "label": entity["label"],
+                "borough": display_name(tag),
+                "borough_tag": tag,
+            },
+        })
+    return features_by_tag
+
+
+def build_index(tags: list[str], entities: dict[str, dict], stats: dict,
+                totals: dict, stats_by_borough: dict,
+                families_fine: dict[str, str],
+                length_by_street: dict[str, float],
+                venue_counts: dict[str, int], union: pd.DataFrame,
+                boundaries: dict, min_n: int, min_length_m: float) -> dict:
+    """Build the global `london.json` index: search/stats, no geometry.
+
+    Street keys are spatial entity ids: the union of every entity carried by an
+    OSM way, every id that has diversity stats and every id that has venues.
+    Stats-only streets (name absent from the OSM ways) use the plain name as
+    their id. Each entry carries both the display `name` and a disambiguating
+    `label` (e.g. ``High Street (N8)``) for split names.
+    """
+    borough_tags = street_borough_tags(entities, union)
+
+    ids = set(entities) | set(stats) | set(borough_tags)
+    streets: dict[str, dict] = {}
+    for eid in ids:
+        st = stats.get(eid)
+        entity = entities.get(eid)
+        name = entity["name"] if entity else str(eid)
+        label = entity["label"] if entity else str(eid)
+        streets[eid] = {
+            "name": name,
+            "label": label,
+            "boroughs": sorted(borough_tags.get(eid, set())),
+            "n": int(st.get("n", 0)) if st else 0,
+            "kinds": int(st.get("kinds", 0)) if st else 0,
+            "simpson": st.get("simpson", 0) if st else 0,
+            "shannon": st.get("shannon", 0) if st else 0,
+            "mix": st.get("mix", {}) if st else {},
+            "mix_fine": st.get("mix_fine", {}) if st else {},
+            "length_m": round(length_by_street.get(eid, 0.0), 1),
+            "sample": st.get("sample", []) if st else [],
+            "venues": int(venue_counts.get(eid, 0)),
+        }
+
+    families = sorted({k for v in stats.values() for k in v.get("mix", {})})
+
+    # stable map fit: union of every loaded borough boundary
+    minx = miny = math.inf
+    maxx = maxy = -math.inf
+    for boundary in boundaries.values():
+        if boundary is None:
+            continue
+        b_minx, b_miny, b_maxx, b_maxy = boundary.bounds
+        minx, miny = min(minx, b_minx), min(miny, b_miny)
+        maxx, maxy = max(maxx, b_maxx), max(maxy, b_maxy)
+    bbox = None if minx == math.inf else [miny, minx, maxy, maxx]
+
+    return {
+        "area": f"London ({len(tags)} "
+                f"borough{'s' if len(tags) != 1 else ''})",
+        "boroughs": [
+            {"tag": t, "name": display_name(t), "file": f"borough_{t}.json"}
+            for t in tags
+        ],
+        "minN": min_n,
+        "minLengthM": min_length_m,
+        "stats": totals,
+        "statsByBorough": stats_by_borough,
+        "families": families,
+        "familiesFine": families_fine,
+        "bbox": bbox,
+        "streets": streets,
+    }
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tags",
+                    default="camden,hackney,haringey,islington,tower_hamlets")
+    ap.add_argument("--outdir", default="webapp/static/data",
+                    help="directory for london.json + borough_<tag>.json")
+    ap.add_argument("--venues-out", default="results/london_venues.csv")
+    ap.add_argument("--streets-out", default="results/london_streets.csv")
+    ap.add_argument("--min-n", type=int, default=6,
+                    help="minimum venues for a street to be ranked")
+    ap.add_argument("--min-length-m", type=float, default=200.0,
+                    help="minimum OSM length (m) for a street to be ranked; "
+                         "streets with unknown length (0) stay rankable")
+    ap.add_argument("--max-mb", type=float, default=16.0,
+                    help="stop simplifying once the summed payload fits")
+    args = ap.parse_args()
+
+    tags = [t.strip() for t in args.tags.split(",") if t.strip()]
+    if not tags:
+        ap.error("--tags must name at least one borough")
+    unknown = [t for t in tags if t not in BOROUGH_NAMES]
+    if unknown:
+        raise SystemExit(f"unknown borough tag(s): {', '.join(unknown)} "
+                         f"(known: {', '.join(BOROUGH_NAMES)})")
+
+    frames = [load_venues(tag) for tag in tags]
+    union = pd.concat(frames, ignore_index=True)
+    n_before = len(union)
+    union = dedupe_union(union)
+    n_after = len(union)
+    union = analyze.flag_chains(union)
+
+    # load street geometry once; the per-attempt loop only re-simplifies it
+    elements_by_tag = {}
+    boundaries = {}
+    for tag in tags:
+        boundaries[tag] = export_viz.load_boundary(tag)
+        streets_path = DATA / f"osm_streets_{tag}.json"
+        if not streets_path.exists():
+            raise FileNotFoundError(
+                f"missing OSM streets file for {tag!r}: {streets_path}")
+        elements_by_tag[tag] = json.loads(streets_path.read_text()).get(
+            "elements", [])
+    ways = load_ways(tags, elements_by_tag, boundaries)
+
+    # Cluster same-named OSM ways into spatial street entities (so every
+    # "High Street" is its own street) and assign each venue to the nearest
+    # cluster. Labels disambiguate split names (e.g. "High Street (N8)").
+    entities, entity_id_by_way = cluster_ways(ways)
+    # Re-match generic first-substring hits ("High Street") to the longest
+    # whole street name actually present in the address ("Shoreditch High
+    # Street"), then snap the corrected names to spatial entities.
+    union = rematch_address_streets(union, ways)
+    id_by_name = ids_by_name(entities)
+    union = assign_street_ids(union, entities, id_by_name)
+    assign_labels(union, entities)
+    split_names = {name: ids for name, ids in id_by_name.items() if len(ids) > 1}
+    print(f"street entities: {len(entities)} from {len(id_by_name)} names "
+          f"({len(split_names)} names split into multiple entities)")
+
+    venues_out = Path(args.venues_out)
+    venues_out.parent.mkdir(parents=True, exist_ok=True)
+    union.to_csv(venues_out, index=False)
+    print(f"tags: {len(tags)} ({', '.join(tags)})")
+    print(f"venues: {n_before} -> {n_after} after cross-borough dedupe")
+
+    # global per-street stats: chains removed once across all boroughs. Keep
+    # every street stats_from_df returns (n >= 2); ranking is re-derived below
+    # once each street's length is known (stats_from_df pre-ranks at n >= 6).
+    # Grouping by the spatial street_id keeps same-named streets apart.
+    gstats, gtotals, gfamilies_fine = export_viz.stats_from_df(
+        union, group_col="street_id")
+    stats = dict(gstats)
+    families_fine = dict(gfamilies_fine)
+
+    # per-borough totals (re-flag chains within each borough to match the
+    # existing per-borough pipeline output)
+    stats_by_borough: dict[str, dict] = {}
+    for tag, frame in zip(tags, frames):
+        bdf = analyze.flag_chains(frame.copy())
+        _, btotals, bfam_fine = export_viz.stats_from_df(bdf)
+        stats_by_borough[tag] = btotals
+        for spec, fam in bfam_fine.items():
+            families_fine.setdefault(spec, fam)
+
+    # venue points + per-borough line geometry for the searchable street
+    # explorer. Both are independent of the ribbon-simplification loop below,
+    # so build them once and reuse across every simplify attempt.
+    venues_by_tag = build_venues_by_tag(union, tags)
+    venues_by_street_counts: dict[str, int] = {}
+    for tag_venues in venues_by_tag.values():
+        for street_id, rows in tag_venues.items():
+            venues_by_street_counts[street_id] = (
+                venues_by_street_counts.get(street_id, 0) + len(rows))
+
+    # --------------------------------------------------- length normalisation
+    # A street is split over many OSM ways; sum the (deduped, boundary-
+    # intersecting) way lengths into one length per *entity*. Ways that run
+    # past the borough edge are clipped to the union of the five boundaries, so
+    # only the in-area portion is measured (the drawn ribbon keeps the full
+    # geometry). If no boundary loaded, fall back to full way lengths.
+    borough_geoms = [b for b in boundaries.values() if b is not None]
+    union_boundary = unary_union(borough_geoms) if borough_geoms else None
+    length_by_street: dict[str, float] = {}
+    for i, (_tag, _name, line) in enumerate(ways):
+        eid = entity_id_by_way[i]
+        measured = line if union_boundary is None else line.intersection(
+            union_boundary)
+        length_by_street[eid] = length_by_street.get(eid, 0.0) + line_length_m(
+            measured)
+
+    lines_by_tag = build_lines_by_tag(ways, boundaries, entity_id_by_way)
+    print(f"street lines: {sum(len(v) for v in lines_by_tag.values())} "
+          f"per-borough street entries, "
+          f"{sum(len(segs) for v in lines_by_tag.values() for segs in v.values())}"
+          f" segments")
+    print(f"venuesByStreet: "
+          f"{sum(len(v) for v in venues_by_tag.values())} "
+          f"per-borough street entries, "
+          f"{sum(venues_by_street_counts.values())} venues")
+
+    for street, v in stats.items():
+        length_m = round(length_by_street.get(street, 0.0), 1)
+        v["length_m"] = length_m
+        v["length_km"] = length_m / 1000.0
+        v["venues_per_100m"] = (round(v["n"] / (length_m / 100.0), 3)
+                                if length_m > 0 else None)
+        v["kinds_per_100m"] = (round(v["kinds"] / (length_m / 100.0), 3)
+                               if length_m > 0 else None)
+        v["simpson_unbiased"] = (
+            round(v["simpson"] * v["n"] / (v["n"] - 1), 3)
+            if v["n"] >= 2 else 0)
+        rarefied = rarefied_richness(list(v["mix"].values()), m=12)
+        v["kinds_rarefied_12"] = None if rarefied is None else round(rarefied, 2)
+
+    def rankable(v: dict) -> bool:
+        """n >= min_n and not a known-too-short street (unknown length ok)."""
+        length_m = v["length_m"]
+        return v["n"] >= args.min_n and not (
+            0 < length_m < args.min_length_m)
+
+    # re-derive raw ranks now that lengths are known: stats_from_df pre-ranks
+    # every street at n >= 6, so too-short streets must be demoted back to 0.
+    for v in stats.values():
+        v["rank"] = 0
+    ranked_names = sorted(
+        (s for s, v in stats.items() if rankable(v)),
+        key=lambda s: -stats[s]["simpson"],
+    )
+    for rank, street in enumerate(ranked_names, start=1):
+        stats[street]["rank"] = rank
+    n_rankable = len(ranked_names)
+    print(f"ranking filter: n >= {args.min_n}, length 0 (unknown) or "
+          f">= {args.min_length_m:g} m")
+    print(f"rankable streets: {n_rankable}/{len(stats)} with stats")
+
+    # OLS: simpson = a + b * ln(length_km) over rankable, length-known streets.
+    fit_pts = [(v["length_m"], v["simpson"]) for v in stats.values()
+               if rankable(v) and v["length_m"] > 0]
+    fit: tuple[float, float] | None = None
+    if len(fit_pts) >= 2:
+        xs = np.log(np.array([p[0] for p in fit_pts], dtype=float) / 1000.0)
+        ys = np.array([p[1] for p in fit_pts], dtype=float)
+        slope, intercept = np.polyfit(xs, ys, 1)
+        fit = (float(intercept), float(slope))
+    print("length fit simpson ~ ln(km): "
+          + (f"intercept={fit[0]:.3f} slope={fit[1]:.3f} "
+             f"on {len(fit_pts)} streets" if fit else "unavailable (<2 points)"))
+
+    for v in stats.values():
+        if v["length_m"] > 0 and fit is not None:
+            expected = fit[0] + fit[1] * math.log(v["length_km"])
+            v["simpson_expected_length"] = round(expected, 3)
+            v["simpson_length_ratio"] = (round(v["simpson"] / expected, 3)
+                                         if expected > 0.05 else None)
+        else:
+            v["simpson_expected_length"] = None
+            v["simpson_length_ratio"] = None
+
+    for v in stats.values():
+        v["rank_length_adjusted"] = 0
+        v["rank_density"] = 0
+    adjusted = sorted(
+        (s for s, v in stats.items()
+         if rankable(v) and v.get("simpson_length_ratio") is not None),
+        key=lambda s: -stats[s]["simpson_length_ratio"])
+    for rank, street in enumerate(adjusted, start=1):
+        stats[street]["rank_length_adjusted"] = rank
+    densest = sorted(
+        (s for s, v in stats.items()
+         if rankable(v) and v.get("kinds_per_100m") is not None),
+        key=lambda s: -stats[s]["kinds_per_100m"])
+    for rank, street in enumerate(densest, start=1):
+        stats[street]["rank_density"] = rank
+
+    outdir = Path(args.outdir)
+    outdir.mkdir(parents=True, exist_ok=True)
+    max_bytes = args.max_mb * 1024 * 1024
+
+    # the index (stats, search strings, families) does not depend on ribbon
+    # simplification, so serialise it once and reuse its byte count each try.
+    index = build_index(tags, entities, stats, gtotals, stats_by_borough,
+                        families_fine, length_by_street,
+                        venues_by_street_counts, union, boundaries,
+                        args.min_n, args.min_length_m)
+    index_text = json.dumps(index, separators=(",", ":"))
+    index_bytes = len(index_text.encode("utf-8"))
+
+    # per-attempt: re-simplify the ribbons only; lines + venues are fixed.
+    chosen: tuple[float, int, int, dict[str, list[dict]], dict[str, str]] | None = None
+    for tolerance, dp in SIMPLIFY_ATTEMPTS:
+        features_by_tag = build_features_by_tag(
+            ways, tolerance, dp, entity_id_by_way, entities)
+        borough_texts: dict[str, str] = {}
+        for tag in tags:
+            payload = {
+                "tag": tag,
+                "name": display_name(tag),
+                "features": features_by_tag.get(tag, []),
+                "streetLines": lines_by_tag.get(tag, {}),
+                "venuesByStreet": venues_by_tag.get(tag, {}),
+            }
+            borough_texts[tag] = json.dumps(payload, separators=(",", ":"))
+        total = index_bytes + sum(
+            len(text.encode("utf-8")) for text in borough_texts.values())
+        if chosen is None or total < chosen[2]:
+            chosen = (tolerance, dp, total, features_by_tag, borough_texts)
+        print(f"try simplify={tolerance} dp={dp}: "
+              f"{total / 1024 / 1024:.1f} MB total")
+        if total <= max_bytes:
+            break
+
+    assert chosen is not None
+    tolerance, dp, total, features_by_tag, borough_texts = chosen
+    index_path = outdir / "london.json"
+    index_path.write_text(index_text)
+    for tag, text in borough_texts.items():
+        (outdir / f"borough_{tag}.json").write_text(text)
+
+    n_ranked = n_rankable
+    n_features = sum(len(f) for f in features_by_tag.values())
+    if total > max_bytes:
+        print(f"WARNING: still {total / 1024 / 1024:.1f} MB after the last "
+              f"simplification (max {args.max_mb} MB)")
+    # correctness: every council has a file and a boroughs entry
+    for tag in tags:
+        assert (outdir / f"borough_{tag}.json").exists(), tag
+        assert any(b["tag"] == tag for b in index["boroughs"]), tag
+    # correctness: every ribbon's entity id is searchable in the index
+    missing = {feat["properties"]["id"]
+               for feats in features_by_tag.values() for feat in feats}
+    missing -= index["streets"].keys()
+    if missing:
+        print(f"WARNING: {len(missing)} feature street id(s) missing from "
+              f"the index, e.g. {sorted(missing)[:5]}")
+    # correctness: every streetLines / venuesByStreet key is in the index
+    geom_keys = set()
+    for tag in tags:
+        geom_keys |= set(lines_by_tag.get(tag, {}))
+        geom_keys |= set(venues_by_tag.get(tag, {}))
+    missing_geom = geom_keys - index["streets"].keys()
+    if missing_geom:
+        print(f"WARNING: {len(missing_geom)} geometry street id(s) missing "
+              f"from the index, e.g. {sorted(missing_geom)[:5]}")
+
+    print(f"features: {n_features}")
+    print(f"streets in index: {len(index['streets'])}")
+    print(f"streets with stats: {len(stats)} ({n_ranked} rankable)")
+    print(f"chosen simplification: tolerance={tolerance} deg, coords dp={dp}, "
+          f"{total / 1024 / 1024:.1f} MB total")
+    print(f"  {index_path}: {index_bytes / 1024 / 1024:.2f} MB")
+    for tag in tags:
+        size = len(borough_texts[tag].encode("utf-8"))
+        print(f"  {outdir / f'borough_{tag}.json'}: "
+              f"{size / 1024 / 1024:.2f} MB")
+    print(f"  total: {total / 1024 / 1024:.2f} MB")
+    print(f"wrote {venues_out}")
+
+    # ------------------------------------------------------ analysis table
+    labels = {eid: entity["label"] for eid, entity in entities.items()}
+    # same union as the index: OSM way tags ∪ venue borough tags, displayed as
+    # borough names (so the CSV agrees with london.json's street boroughs).
+    street_boroughs_union: dict[str, list[str]] = {
+        eid: sorted(display_name(t) for t in btags)
+        for eid, btags in street_borough_tags(entities, union).items()
+    }
+    rows = []
+    for street_id, v in sorted(
+        stats.items(),
+        key=lambda kv: (kv[1].get("rank", 0) == 0, kv[1].get("rank", 0)),
+    ):
+        rows.append({
+            # `street` is the human label (split names disambiguated); the
+            # stable spatial key lives in `street_id`.
+            "street": labels.get(street_id, street_id),
+            "street_id": street_id,
+            "boroughs": " + ".join(street_boroughs_union.get(street_id, [])),
+            "n": v["n"],
+            "kinds": v["kinds"],
+            "simpson": v["simpson"],
+            "shannon": v["shannon"],
+            "effective_kinds": round(math.exp(v["shannon"]), 1),
+            "length_m": v["length_m"],
+            "venues_per_100m": v["venues_per_100m"],
+            "kinds_per_100m": v["kinds_per_100m"],
+            "simpson_unbiased": v["simpson_unbiased"],
+            "simpson_expected_length": v["simpson_expected_length"],
+            "simpson_length_ratio": v["simpson_length_ratio"],
+            "kinds_rarefied_12": v["kinds_rarefied_12"],
+            "top_mix": ", ".join(f"{k}:{c}"
+                                 for k, c in list(v["mix"].items())[:6]),
+            # blank rather than 0 for unranked streets, so numeric sorts do
+            # not push them above the ranked ones. The JSON keeps 0.
+            "rank_raw": v.get("rank", 0) or None,
+            "rank_length_adjusted": v["rank_length_adjusted"] or None,
+            "rank_density": v["rank_density"] or None,
+        })
+    streets_out = Path(args.streets_out)
+    streets_out.parent.mkdir(parents=True, exist_ok=True)
+    streets_df = pd.DataFrame(rows)
+    # nullable integers: ranked values stay integers, unranked stay empty
+    for col in ("rank_raw", "rank_length_adjusted", "rank_density"):
+        streets_df[col] = streets_df[col].astype("Int64")
+    streets_df.to_csv(streets_out, index=False)
+    n_with_length = sum(1 for v in stats.values() if v["length_m"] > 0)
+    print(f"street lengths: {n_with_length}/{len(stats)} streets matched an "
+          f"OSM length")
+    print(f"wrote {streets_out}")
+
+    def print_top(title: str, key: str) -> None:
+        ranked_rows = sorted(
+            ((s, v) for s, v in stats.items()
+             if rankable(v) and v.get(key) is not None),
+            key=lambda kv: -kv[1][key],
+        )[:10]
+        print(f"\ntop {len(ranked_rows)} {title}:")
+        print(f"{'street':38}  {'n':>4}  {'len_m':>7}  {'value':>8}")
+        for street_id, v in ranked_rows:
+            street = labels.get(street_id, street_id)
+            print(f"{street[:38]:38}  {v['n']:>4}  {v['length_m']:>7.0f}  "
+                  f"{v[key]:>8.3f}")
+
+    raw_top = sorted(
+        ((s, v) for s, v in stats.items() if rankable(v)),
+        key=lambda kv: kv[1].get("rank", 0))[:10]
+    print(f"\ntop {len(raw_top)} raw Simpson:")
+    print(f"{'street':38}  {'n':>4}  {'len_m':>7}  {'simpson':>8}")
+    for street_id, v in raw_top:
+        street = labels.get(street_id, street_id)
+        print(f"{street[:38]:38}  {v['n']:>4}  {v['length_m']:>7.0f}  "
+              f"{v['simpson']:>8.3f}")
+
+    print_top("length-adjusted (simpson / expected)", "simpson_length_ratio")
+    print_top("density (kinds / 100 m)", "kinds_per_100m")
+
+
+if __name__ == "__main__":
+    main()

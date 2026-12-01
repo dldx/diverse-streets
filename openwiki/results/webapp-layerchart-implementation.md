@@ -15,13 +15,25 @@ sources:
 
 # Result
 
-SvelteKit webapp (`webapp/`) rendering streets as an interactive 3D
-"diversity skyline" — extruded ribbon polygons, height & colour = Simpson
-index (Viridis ramp), dark Carto basemap via `GeoTile`, orbit/zoom camera,
-hover tooltips, cuisine-family toggles that recompute the index client-side
-and animate via `motion={{ type: 'tween' }}`, top-10 leaderboard, worded
-legend. Data: `webapp/src/lib/data/streets.json` — 306 buffered OSM street
-ribbons joined to per-street stats by `scripts/export_viz.py`.
+SvelteKit webapp (`webapp/`). The **map is now WebGL** (since 2026-12-07):
+a flat top-down `@layerchart/webgl` `GeoPath` canvas — one instanced mark for
+the whole FeatureCollection instead of 3,688 SVG paths (page DOM: ~4,170 →
+~460 nodes) — with raycast hover tooltips (`tooltip` prop + `Tooltip.Root`)
+and click-to-select read off the chart's tooltip state (`bind:context` →
+`ctx.tooltip.data`; picking only updates on `pointermove`, so click handlers
+should read it rather than the event target). The map is a client-only
+island (`browser` flag + `onMount`) inside the SSR'd page — `ssr = false` is
+only needed if the whole page goes WebGL. WebGL renders fine under
+SwiftShader in `chromium_headless_shell` for headless verification.
+
+Earlier: the app began as a 3D "diversity skyline" (extruded ribbon
+polygons, height & colour = Simpson index (Viridis ramp), dark Carto basemap
+via `GeoTile`, orbit/zoom camera, cuisine-family toggles that recompute the
+index client-side and animate via `motion={{ type: 'tween' }}`), was
+redrawn as a flat SVG page, and the SVG map has now come full circle back to
+WebGL for memory reasons. Data:
+`webapp/src/lib/data/streets_islington.json` — buffered OSM street ribbons
+joined to per-street stats by `scripts/export_viz.py`.
 
 ## Stack facts (verified in this sandbox)
 
@@ -56,6 +68,14 @@ ribbons joined to per-street stats by `scripts/export_viz.py`.
   slider/leaderboard state in step with camera drags.
 - `motion={{ type: 'tween', duration: 900 }}` on GeoPath eases height/fill
   between recomputes — the cuisine-toggle animation is free.
+- **Map z-ordering / overlap**: `GeoPath`'s `z` is a pixel height, and the
+  taller feature wins both depth and raycast picking. Lift every scored
+  street by its *current-lens* rank (`liftByName` derived from
+  `recompute` → sort by Simpson) so the highest-ranked street is the tallest
+  (≈10.5 px), lower scored streets sit just below, and dimmed (<6 venues)
+  streets stay at 0. The selected-street overlay uses the z-domain max
+  (`z=1.2`) so it always renders above. Don't use the static exported `rank`
+  — it ignores the fine/active-cuisine lenses.
 - `GeoTile url` takes `(x, y, z) => url`; Carto dark raster:
   `https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png`.
 
