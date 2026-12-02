@@ -11,6 +11,13 @@
 /results/*_venues_merged.csv
 /results/*_jev_matches.csv
 /results/*_review_resolutions.csv
+/results/ambiguous_cuisine_pois.csv
+/results/cuisine_web_resolutions.csv
+/results/cuisine_web_resolutions_searchapi.csv
+/results/cuisine_web_resolutions_proto.csv
+/results/cuisine_web_resolutions_proto2.csv
+/results/cuisine_web_resolutions_full.csv
+/results/cuisine_web_resolutions_chains_removed.csv
 /webapp/src/lib/data/
 __pycache__/
 *.pyc
@@ -19,3 +26,9 @@ __pycache__/
 webapp/node_modules/
 webapp/.svelte-kit/
 webapp/build/
+/results/cuisine_priority_queue.csv
+/results/cuisine_priority_top100.csv
+/results/cuisine_priority_top300.csv
+/results/cuisine_changes.csv
+/results/cuisine_review_queue.csv
+/results/cuisine_edits_applied.csv

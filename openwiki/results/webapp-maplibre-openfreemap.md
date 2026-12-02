@@ -1,7 +1,7 @@
 ---
 type: Result
 title: Webapp maps on MapLibre GL JS + OpenFreeMap
-description: Both webapp map views moved from layerchart WebGL / hand-rolled SVG to MapLibre GL JS over OpenFreeMap's public dark vector style, with a city GeoJSON overlay, a per-street inset, lazy worker loading, and the 3D lift dropped.
+description: Both webapp map views moved from layerchart WebGL / hand-rolled SVG to MapLibre GL JS over OpenFreeMap's public dark vector style, with the city drawn as zoom-scaled centre-line street layers, a per-street inset, lazy worker loading, and the 3D lift dropped.
 tags: [results, webapp, maplibre, openfreemap, maps, basemap, performance, sveltekit]
 status: stable
 generated: { by: coding-agent/pi, at: 2026-11-24T00:00:00Z }
@@ -45,7 +45,7 @@ leaderboards.
 The WebGL layerchart map fixed an early DOM-node blow-up but dragged in
 `three.js` and an opaque picking model. MapLibre gives a real vector basemap,
 native pan/zoom, and built-in layer events for hover/click, while keeping the
-street ribbons as a plain GeoJSON source. `layerchart` is still used, but only
+streets as a plain GeoJSON **line** source. `layerchart` is still used, but only
 for the `ScatterChart`; the map no longer depends on `@layerchart/webgl` (and
 therefore not on `three.js`).[^page] [^package]
 
@@ -56,22 +56,58 @@ schema (z0–14) with glyphs and sprites included.[^openfreemap-dark]
 ## City map architecture
 
 MapLibre is initialised on mount from the index's `bbox` (`fitBounds` padding
-16) with the attribution control showing **OpenFreeMap · © OpenMapTiles · ©
-OpenStreetMap**.[^page] On `load` the map:
+16) with `attributionControl: { compact: true }`.[^page] On `load` the map:
 
 - hides the basemap's business/POI symbol layers (`layer.type === 'symbol'` and
   an `id` containing `poi`) so only our streets carry meaning;
-- adds a GeoJSON `streets` source from the lens/metric-aware `mapFC`, now with
-  a per-feature `properties.color` computed from the active cuisine lens and
-  metric (`streets-fill` paints `['get', 'color']` at opacity **0.85**, with a
-  thin dark `streets-line`);
-- adds a separate `selected` source plus yellow `selected-fill` /
-  `selected-line` layers for the current street;
-- binds `mousemove`/`mouseleave` on `streets-fill` to a MapLibre `Popup`
-  tooltip, and `click` to set the shared `selected` state.
+- builds one GeoJSON `streets` source of **centre-line features** from every
+  loaded borough's id-keyed `streetLines`, each joined by `id` to the
+  lens/metric-aware `streetViz` so the feature carries `properties.color`,
+  `rankable`, `metric`, `n`, `kinds`, `label` and the rest;
+- draws the streets as **line layers, not filled ribbons** (round caps/joins):
+  - `streets-dim` — filter `['!', ['get', 'rankable']]`, colour
+    `['get', 'color']`, width zoom 9→1 / 12→1.5 / 15→2.5 / 18→4, opacity 0.28
+    (faint centre-lines underneath);
+  - `streets-casing` — filter rankable, `#0b0e14`, width +2 px over the core,
+    opacity 0.7;
+  - `streets-ranked` — filter rankable, colour `['get', 'color']`, width zoom
+    9→2.5 / 12→4 / 15→7 / 18→12, opacity 0.95;
+- adds a separate `selected` source from the selected street's merged
+  `mapLines`, with `selected-glow` (blurred `#ffd166`, opacity 0.3) under
+  `selected-line` (`#ffd166`);
+- binds `mousemove`/`mouseleave` on both `streets-ranked` and `streets-dim` to a
+  MapLibre `Popup` tooltip, and `click` to set the shared `selected` state.
 
 Subsequent lens, metric, geometry and selection changes stream into the
 existing sources with `setData` rather than recreating the map.
+
+### Why centre-lines instead of filled ribbons
+
+The earlier city map extruded each street's **9 m buffered polygon** as a filled
+`streets-fill`/`streets-line` pair. On the detailed vector basemap those ribbons
+read as blobs and leave visible seams at turns and junctions. Drawing the OSM
+centre-lines as zoom-scaled line layers follows the roads instead: measured at
+z≈15.3 the strokes are a median 4.5 px wide (max 13.4 px, **0 % over 14 px**),
+so they sit on the road casing without smothering it. The lens/metric colouring
+is unchanged — it now tints a line rather than a polygon.
+
+The `mapFC`, `allStreets` and `selectedFeature` derived states were removed;
+line features come straight from loaded boroughs' `streetLines` joined to
+`streetViz`.
+
+### Attribution
+
+The city map no longer passes a duplicate `customAttribution`. The OpenFreeMap
+TileJSON already declares the style's attribution, and
+`attributionControl: { compact: true }` renders it as a single collapsible
+block (instead of the earlier doubled string).
+
+### Borough `features` are now dead weight
+
+The per-borough `features` arrays (the buffered polygons) are still emitted in
+the payload for compatibility, but the city map no longer reads them. They are
+redundant and a candidate for a future payload trim; stats are joined from the
+index by `id` regardless.
 
 ## Per-street inset
 
@@ -127,6 +163,8 @@ where the worker URL is Vite-bundled via
   which the fixed-viewport chart did not offer, now works.
 - The layerchart raycast picking and its tooltip-as-pick-state trick; MapLibre
   layer events replace it.
+- The filled 9 m buffered-polygon city overlay (`streets-fill`/`streets-line`);
+  zoom-scaled centre-line layers replace it.
 - The inset's SVG `geoMercator` + absolutely-positioned HTML tooltip; MapLibre
   `fitBounds` + `Popup` replace it.
 

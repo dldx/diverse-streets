@@ -1,7 +1,7 @@
 ---
 type: Result
 title: Deploying the webapp to GitHub Pages
-description: Static adapter, BASE_PATH handling, the GitHub Actions deploy workflow, what the published payload contains versus what stays ignored, and the licence/PII policy for the public site.
+description: Static adapter, BASE_PATH handling, the GitHub Actions deploy workflow, the live dldx.org deployment, what the published payload contains versus what stays ignored, and the licence/PII policy for the public site.
 tags: [results, deployment, github-pages, sveltekit, adapter-static, base-path, licensing, privacy]
 status: stable
 generated: { by: coding-agent/pi, at: 2026-12-01T00:00:00Z }
@@ -35,15 +35,23 @@ sources:
     resource: https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages
     title: GitHub Pages project-site URLs and base paths
     author: org:GitHub
+  - id: live-site
+    resource: https://dldx.org/diverse-streets/
+    title: Live deployed webapp on the pre-existing dldx.org custom domain
+  - id: deploy-run
+    resource: https://github.com/dldx/diverse-streets/actions/runs/46555429901
+    title: Green Pages build + deploy workflow run for commit 0139f21
 ---
 
 # Scope
 
 The webapp builds to a fully static site served from a GitHub Pages **project
-URL**, `https://<owner>.github.io/diverse-streets/`. This concept records the
-adapter/base-path setup, the CI workflow, exactly what gets published versus
-ignored, and the licence/PII policy for the public dataset.[^vite-config]
-[^workflow] [^gitignore] [^data-licenses] [^privacy]
+URL**, `https://<owner>.github.io/diverse-streets/`. It is deployed live at
+**<https://dldx.org/diverse-streets/>** (a pre-existing custom domain). This
+concept records the adapter/base-path setup, the CI workflow, the live
+deployment outcome, exactly what gets published versus ignored, and the
+licence/PII policy for the public dataset.[^vite-config] [^workflow]
+[^gitignore] [^data-licenses] [^privacy] [^live-site]
 
 The payload itself is described in
 [Webapp Split Payload](/results/webapp-split-payload.md); the dataset and
@@ -67,9 +75,13 @@ rankings are in
   `asset()` prefixes the configured base path (or `paths.assets`). Root-absolute
   asset paths must not be hardcoded. The external OpenFreeMap style URL and the
   MapLibre `?worker&url` import are the only intentional exceptions.[^page]
-- `webapp/static/.nojekyll` is committed and the Pages artifact upload uses
-  `include-hidden-files: true`, so GitHub Pages serves the `_app/` directory
-  (Jekyll otherwise drops underscore-prefixed folders).
+- `webapp/static/.nojekyll` is committed so the Pages artifact keeps the
+  `_app/` directory (Jekyll otherwise drops underscore-prefixed folders). The
+  workflow also passes `include-hidden-files: true` to
+  `upload-pages-artifact@v3`, but that is **not a valid input for v3** and only
+  produces a harmless action annotation — Pages serves the uploaded artifact
+  directly, so `.nojekyll` is what actually matters and the input can be
+  dropped.
 
 Verified: `BASE_PATH=/diverse-streets bun run build` emits `build/index.html`,
 `build/_app/` and `build/data/*.json`, with the HTML and asset URLs prefixed
@@ -89,6 +101,32 @@ Action majors are current as of writing (checkout v4, setup-bun v2,
 configure-pages v5, upload-pages-artifact v3, deploy-pages v4); GitHub may
 require a bump as majors age.
 
+## Live deployment
+
+The site is live. The public repository is
+`https://github.com/dldx/diverse-streets`; the deployed commit is **`0139f21`**
+("Split payload by council, spatial street IDs, MapLibre/OpenFreeMap basemap,
+GitHub Pages deploy"), touching 65 files (42 added, 15 modified, 2 deleted,
+6 renamed).
+
+- Pages was already enabled with `build_type: workflow`, so the new workflow ran
+  without any Settings change. Run **`46555429901`** completed **green**: the
+  build job took 18 s and the deploy job 9 s.[^deploy-run]
+- Live URL: **<https://dldx.org/diverse-streets/>** (the pre-existing
+  `dldx.org` custom domain). `https://dldx.github.io/diverse-streets/` answers
+  **301** to the custom domain.[^live-site]
+- Verified live: all six data files return **200** with sizes matching the
+  committed payload (`london.json` 1,718,458 B, `borough_camden.json`
+  2,290,943 B, …), both MapLibre canvases render, and the run recorded **0**
+  console, page or failed-request errors.[^live-site]
+
+### Redeploying
+
+Push to `main`, or run the workflow by hand from the Actions tab ("Run
+workflow"). The same build → upload → deploy jobs rebuild from the committed
+source and payload; `actions/configure-pages` supplies the base path, so no
+manual Pages setting or environment variable is required.
+
 ## What is published vs ignored
 
 **Committed / published**: project source, the derived payload
@@ -99,11 +137,20 @@ require a bump as majors age.
 **Ignored / never published**: raw `data/` downloads (OSM/FHRS JSON, FSQ
 parquet, caches), per-venue tables `results/*_venues.csv` and
 `results/*_venues_merged.csv`, match/review caches
-`results/*_jev_matches.csv` and `results/*_review_resolutions.csv`, and the
-stale `webapp/src/lib/data/` payload. These contain raw venue records or
-sensitive/derived matching data and are not redistributed.[^gitignore]
+`results/*_jev_matches.csv` and `results/*_review_resolutions.csv`,
+`.env*`, and the stale `webapp/src/lib/data/` payload. These contain raw venue
+records or sensitive/derived matching data and are not redistributed.[^gitignore]
+
+Two previously tracked venue CSVs — `results/finsbury_park_venues.csv` and
+`results/islington_venues.csv` — were **untracked** with `git rm --cached`
+(the files remain on disk) and are now ignored, so no raw venue table is in the
+published tree.
 
 ## Licence and PII policy
+
+The full per-source licence matrix and the personal-data handling are in
+[Licensing and Privacy](/methods/licensing-and-privacy.md); the summary used by
+this deployment concept is:
 
 - Project code is MIT (`LICENSE`); bundled JS notices are in `NOTICE`.
 - Data keeps its own licences (`DATA-LICENSES.md`): OpenStreetMap geometry and
@@ -140,3 +187,10 @@ sensitive/derived matching data and are not redistributed.[^gitignore]
 [^notice]: `/NOTICE` — bundled third-party JavaScript notices.
 
 [^adr-pages]: GitHub Docs, "About GitHub Pages" — project-site URL layout.
+
+[^live-site]: Live site, https://dldx.org/diverse-streets/ (custom domain);
+    `https://dldx.github.io/diverse-streets/` 301s here.
+
+[^deploy-run]: GitHub Actions run `46555429901`,
+    https://github.com/dldx/diverse-streets/actions/runs/46555429901 — green
+    build + deploy for commit `0139f21`.

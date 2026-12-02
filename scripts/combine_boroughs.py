@@ -143,6 +143,180 @@ def dedupe_union(df: pd.DataFrame) -> pd.DataFrame:
     return df[keep].reset_index(drop=True)
 
 
+WEB_AUDIT_COLUMNS = {
+    "web_prev_family": None,
+    "web_prev_specific": None,
+    "web_conf": np.nan,
+    "web_needs_review": False,
+    "web_src": "",
+}
+
+CUISINE_EDIT_SUMMARY_KEYS = (
+    "applied", "backfill_applied", "already", "stale", "unmatched_edits",
+    "applied_needs_review", "chain_skipped",
+)
+
+
+def _cuisine_key(value) -> str:
+    """Trim/casefold a cuisine key; NaN-like values become the empty string."""
+    if pd.isna(value):
+        return ""
+    text = str(value).strip().casefold()
+    return "" if text in {"", "nan", "none"} else text
+
+
+def _truthy(value) -> bool:
+    """Parse the booleans written by the web-search export."""
+    if isinstance(value, str):
+        return value.strip().casefold() in {"true", "1", "yes", "y"}
+    return bool(value) if not pd.isna(value) else False
+
+
+def apply_cuisine_edits(
+        df: pd.DataFrame, edits: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
+    """Apply verified web-search cuisine edits to a venues frame.
+
+    Edits are matched by ``(fsq_place_id, name.casefold())`` first, then by
+    ``(name.casefold(), borough_tag)`` with the street name when both sides
+    carry one. A row is only changed when its current cuisine still matches the
+    edit's recorded ``current_*`` (``change``) or is blank (``backfill``), so a
+    repeated run is idempotent and an upstream re-classification is reported as
+    stale rather than silently overwritten.
+
+    Provenance is written to ``web_prev_family`` / ``web_prev_specific`` /
+    ``web_conf`` / ``web_needs_review`` / ``web_src`` and ``cuisine_source``
+    becomes ``"web"``. Chain rows are never edited.
+    """
+    df = df.copy()
+    for col, default in WEB_AUDIT_COLUMNS.items():
+        if col not in df.columns:
+            df[col] = default
+    if "cuisine_source" not in df.columns:
+        df["cuisine_source"] = ""
+    summary = {
+        "applied": 0,
+        "backfill_applied": 0,
+        "already": 0,
+        "stale": 0,
+        "unmatched_edits": 0,
+        "applied_needs_review": 0,
+        "chain_skipped": 0,
+    }
+    if edits is None or edits.empty:
+        return df, summary
+
+    name_key = df["name"].map(_cuisine_key)
+    borough_key = (df["borough_tag"].map(_cuisine_key)
+                   if "borough_tag" in df.columns
+                   else pd.Series("", index=df.index))
+    street_key = (df["street"].map(_cuisine_key)
+                  if "street" in df.columns
+                  else pd.Series("", index=df.index))
+    fsq_key = (df["fsq_place_id"].map(_cuisine_key)
+               if "fsq_place_id" in df.columns
+               else pd.Series("", index=df.index))
+    chain_key = (df["chain"].fillna(False).astype(bool)
+                 if "chain" in df.columns
+                 else pd.Series(False, index=df.index))
+    edits_have_fsq = "fsq_place_id" in edits.columns
+
+    col_pos = {c: df.columns.get_loc(c) for c in
+               ("family", "specific", "cuisine_source", *WEB_AUDIT_COLUMNS)}
+    # positions are used instead of labels so duplicate frame indices can never
+    # make one edit hit the wrong row.
+    name_values = name_key.to_numpy()
+    borough_values = borough_key.to_numpy()
+    street_values = street_key.to_numpy()
+    fsq_values = fsq_key.to_numpy()
+    chain_values = chain_key.to_numpy()
+
+    for edit in edits.to_dict("records"):
+        name = _cuisine_key(edit.get("name"))
+        borough = _cuisine_key(edit.get("borough_tag"))
+        street = _cuisine_key(edit.get("street"))
+        fsq = _cuisine_key(edit.get("fsq_place_id")) if edits_have_fsq else ""
+        recommendation = _cuisine_key(edit.get("recommendation"))
+        current_family = _cuisine_key(edit.get("current_family"))
+        current_specific = _cuisine_key(edit.get("current_specific"))
+        if not recommendation:
+            # The committed PII-minimal overrides file drops the explicit
+            # recommendation column; a blank recorded current cuisine is a
+            # backfill, anything else is a change.
+            recommendation = ("change" if (current_family or current_specific)
+                              else "backfill")
+        new_family_raw = edit.get("new_family")
+        new_specific_raw = edit.get("new_specific")
+        new_family = "" if _cuisine_key(new_family_raw) == "" else str(
+            new_family_raw).strip()
+        new_specific = "" if _cuisine_key(new_specific_raw) == "" else str(
+            new_specific_raw).strip()
+        new_family_key = _cuisine_key(new_family)
+        new_specific_key = _cuisine_key(new_specific)
+        needs_review = _truthy(edit.get("needs_review"))
+        provider = "" if pd.isna(edit.get("provider_used")) else str(
+            edit.get("provider_used")).strip()
+        confs = pd.to_numeric(pd.Series([
+            edit.get("new_family_conf"), edit.get("new_specific_conf"),
+        ]), errors="coerce").dropna()
+        web_conf = float(confs.max()) if not confs.empty else np.nan
+
+        mask = ((fsq_values == fsq) & (name_values == name) if fsq
+                else np.zeros(len(df), dtype=bool))
+        if not mask.any():
+            mask = (name_values == name) & (borough_values == borough)
+            if street:
+                street_mask = mask & (street_values == street)
+                if street_mask.any():
+                    mask = street_mask
+        positions = np.flatnonzero(mask)
+        if not positions.size:
+            summary["unmatched_edits"] += 1
+            continue
+
+        for pos in positions:
+            if chain_values[pos]:
+                summary["chain_skipped"] += 1
+                continue
+            old_family = df.iat[pos, col_pos["family"]]
+            old_specific = df.iat[pos, col_pos["specific"]]
+            cur_family = _cuisine_key(old_family)
+            cur_specific = _cuisine_key(old_specific)
+
+            if (cur_family == new_family_key
+                    and cur_specific == new_specific_key):
+                summary["already"] += 1
+                continue
+            if recommendation == "change":
+                if (cur_family != current_family
+                        or cur_specific != current_specific):
+                    summary["stale"] += 1
+                    continue
+            elif recommendation == "backfill":
+                if cur_family or cur_specific:
+                    summary["stale"] += 1
+                    continue
+            else:
+                summary["stale"] += 1
+                continue
+
+            df.iat[pos, col_pos["family"]] = (
+                new_family if new_family else np.nan)
+            df.iat[pos, col_pos["specific"]] = (
+                new_specific if new_specific else np.nan)
+            df.iat[pos, col_pos["web_prev_family"]] = old_family
+            df.iat[pos, col_pos["web_prev_specific"]] = old_specific
+            df.iat[pos, col_pos["cuisine_source"]] = "web"
+            df.iat[pos, col_pos["web_conf"]] = web_conf
+            df.iat[pos, col_pos["web_needs_review"]] = needs_review
+            df.iat[pos, col_pos["web_src"]] = provider
+            summary["applied_needs_review"] += int(needs_review)
+            if recommendation == "backfill":
+                summary["backfill_applied"] += 1
+            else:
+                summary["applied"] += 1
+    return df, summary
+
+
 def load_ways(tags: list[str], elements_by_tag: dict, boundaries: dict):
     """Collect boundary-intersecting, deduped street ways as shapely lines.
 
@@ -767,6 +941,18 @@ def main() -> None:
                          "streets with unknown length (0) stay rankable")
     ap.add_argument("--max-mb", type=float, default=16.0,
                     help="stop simplifying once the summed payload fits")
+    ap.add_argument("--cuisine-edits", default=None,
+                    help="verified web-search cuisine edits applied to every "
+                         "per-borough frame before combining; defaults to the "
+                         "PII-minimal results/cuisine_overrides.csv, falling "
+                         "back to results/cuisine_changes.csv when absent")
+    ap.add_argument("--no-cuisine-edits", action="store_true",
+                    help="ignore the cuisine edits file even if it exists")
+    ap.add_argument("--cuisine-edits-skip-review", action="store_true",
+                    help="apply only edits whose needs_review is false")
+    ap.add_argument("--cuisine-audit-out",
+                    default="results/cuisine_edits_applied.csv",
+                    help="write the applied edit rows here for auditing")
     args = ap.parse_args()
 
     tags = [t.strip() for t in args.tags.split(",") if t.strip()]
@@ -777,7 +963,61 @@ def main() -> None:
         raise SystemExit(f"unknown borough tag(s): {', '.join(unknown)} "
                          f"(known: {', '.join(BOROUGH_NAMES)})")
 
+    cuisine_edits = None
+    if not args.no_cuisine_edits:
+        if args.cuisine_edits:
+            edits_path = Path(args.cuisine_edits)
+        else:
+            overrides_path = Path("results/cuisine_overrides.csv")
+            edits_path = (overrides_path if overrides_path.exists()
+                          else Path("results/cuisine_changes.csv"))
+        if edits_path.exists():
+            cuisine_edits = pd.read_csv(edits_path)
+            if (args.cuisine_edits_skip_review
+                    and "needs_review" in cuisine_edits.columns):
+                n_edits = len(cuisine_edits)
+                cuisine_edits = cuisine_edits[
+                    ~cuisine_edits["needs_review"].map(_truthy)].copy()
+                print(f"cuisine edits: skipped {n_edits - len(cuisine_edits)} "
+                      f"needs_review rows")
+            print(f"cuisine edits: {len(cuisine_edits)} rows from {edits_path}")
+        else:
+            print(f"WARNING: cuisine edits file not found at {edits_path}; "
+                  "continuing without web cuisine edits")
+
     frames = [load_venues(tag) for tag in tags]
+    edit_totals = {key: 0 for key in CUISINE_EDIT_SUMMARY_KEYS}
+    if cuisine_edits is not None:
+        # Pre-flag chains on the undeduped union so an edit can never overwrite
+        # a chain venue, including a brand that only becomes a chain when the
+        # boroughs are combined. The real union flags are recomputed below.
+        probe = analyze.flag_chains(pd.concat(frames, ignore_index=True))
+        chain_mask = probe["chain"].fillna(False).to_numpy()
+        offset = 0
+        for i, (tag, frame) in enumerate(zip(tags, frames)):
+            frame = frame.copy()
+            frame["chain"] = chain_mask[offset:offset + len(frame)]
+            offset += len(frame)
+            frame, edit_summary = apply_cuisine_edits(frame, cuisine_edits)
+            frames[i] = frame
+            for key in CUISINE_EDIT_SUMMARY_KEYS:
+                edit_totals[key] += edit_summary[key]
+            print(f"cuisine edits [{tag}]: " + ", ".join(
+                f"{key}={edit_summary[key]}"
+                for key in CUISINE_EDIT_SUMMARY_KEYS))
+        print("cuisine edits total (per-borough sums; a venue duplicated "
+              "across borough frames can be counted more than once): " + ", ".join(
+                  f"{key}={edit_totals[key]}"
+                  for key in CUISINE_EDIT_SUMMARY_KEYS))
+        if edit_totals["chain_skipped"]:
+            print(f"WARNING: {edit_totals['chain_skipped']} edit row(s) hit "
+                  "chain venues and were skipped")
+        web_rows = sum(
+            int((frame["cuisine_source"].astype(str).str.casefold() == "web")
+                .sum())
+            for frame in frames)
+        print(f"cuisine_source == 'web' rows (per-borough frames): {web_rows}")
+
     union = pd.concat(frames, ignore_index=True)
     n_before = len(union)
     union = dedupe_union(union)
@@ -817,6 +1057,25 @@ def main() -> None:
     union.to_csv(venues_out, index=False)
     print(f"tags: {len(tags)} ({', '.join(tags)})")
     print(f"venues: {n_before} -> {n_after} after cross-borough dedupe")
+    if cuisine_edits is not None:
+        web_mask = (union["cuisine_source"].astype(str).str.casefold()
+                    == "web")
+        print(f"cuisine_source == 'web' venues in union: "
+              f"{int(web_mask.sum())}")
+        audit_out = Path(args.cuisine_audit_out)
+        audit_out.parent.mkdir(parents=True, exist_ok=True)
+        audit = union.loc[web_mask].rename(columns={
+            "web_prev_family": "prev_family",
+            "web_prev_specific": "prev_specific",
+            "family": "new_family",
+            "specific": "new_specific",
+        })
+        audit_cols = ["name", "borough_tag", "street", "fsq_place_id",
+                      "prev_family", "prev_specific", "new_family",
+                      "new_specific", "web_conf", "web_needs_review",
+                      "web_src"]
+        audit[audit_cols].to_csv(audit_out, index=False)
+        print(f"cuisine edit audit: {len(audit)} rows -> {audit_out}")
 
     # global per-street stats: chains removed once across all boroughs. Keep
     # every street stats_from_df returns (n >= 2); ranking is re-derived below

@@ -125,6 +125,12 @@ Both geometry maps — `streetLines` and `venuesByStreet` — are keyed by the s
 `id`, which keeps same-named roads apart. This keeps the duplicated data out of
 the geometry files.
 
+The city map now draws `streetLines` as zoom-scaled **line layers**; the
+buffered-polygon `features` are still emitted for compatibility but are no
+longer read by the webapp (see
+[Webapp MapLibre + OpenFreeMap](/results/webapp-maplibre-openfreemap.md)). The
+per-street inset already used `streetLines`/`venuesByStreet`.
+
 | file | size |
 |---|---:|
 | `london.json` (index) | 1.64 MiB |
