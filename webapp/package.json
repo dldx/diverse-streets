@@ -20,6 +20,7 @@
 		"@sveltejs/adapter-static": "^4.0.1",
 		"@sveltejs/kit": "^3.2.0",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
+		"@tailwindcss/vite": "^4.3.5",
 		"@types/d3-geo": "^3.1.1",
 		"@types/d3-scale": "^4.0.9",
 		"@types/d3-scale-chromatic": "^3.1.0",
@@ -27,17 +28,22 @@
 		"playwright-core": "^1.65.1",
 		"svelte": "^5.57.3",
 		"svelte-check": "^4.7.8",
+		"tailwindcss": "^4.3.5",
 		"typescript": "^6.0.3",
 		"vite": "^8.3.8"
 	},
 	"dependencies": {
 		"@layerchart/webgl": "^2",
 		"@threlte/core": "^8.7.0",
+		"clsx": "^2.1.1",
 		"d3-geo": "^3.1.2",
 		"d3-scale": "^4.0.3",
 		"d3-scale-chromatic": "^3.1.1",
 		"layerchart": "^2",
 		"maplibre-gl": "^6.20.0",
-		"three": "^0.187.0"
+		"pmtiles": "^4.5.0",
+		"tailwind-merge": "^3.7.3",
+		"three": "^0.187.0",
+		"virtua": "^0.56.0"
 	}
 }

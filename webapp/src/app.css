@@ -1,0 +1,141 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens — CSS-first (Tailwind v4). Colours mirror the original dark
+ * palette so they can be reused as utilities (e.g. `bg-bg`, `text-accent`)
+ * during the upcoming migration of the scoped `<style>` block.
+ *
+ * `--color-surface-*` are consumed by layerchart at runtime (including its
+ * portaled tooltip), not just by Tailwind utilities — `static` makes sure every
+ * token is emitted to `:root` even when no utility references it.
+ */
+@theme static {
+	--color-bg: #0b0e14;
+	--color-panel: #0e121b;
+	--color-panel-2: #131826;
+	--color-panel-3: #151b29;
+	--color-elevated: #1a2030;
+	--color-line: #232936;
+	--color-line-strong: #2c3444;
+	--color-map: #0d1119;
+
+	--color-ink: #e8eaf0;
+	--color-ink-soft: #cdd4e4;
+	--color-ink-muted: #aab2c5;
+	--color-ink-dim: #8b93a7;
+
+	--color-accent: #fde725;
+	--color-accent-2: #7dd3fc;
+	--color-danger: #f25f5c;
+
+	/* layerchart surface tokens (resolved on :root by @theme) */
+	--color-surface-content: #aab2c5;
+	--color-surface-100: #0b0e14;
+	--color-surface-300: #0b0e14;
+}
+
+@layer base {
+	html {
+		background: var(--color-bg);
+		color-scheme: dark;
+	}
+
+	body {
+		margin: 0;
+		background: var(--color-bg);
+		color: var(--color-ink);
+		font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+		line-height: 1.5;
+	}
+
+	*,
+	::before,
+	::after,
+	::backdrop,
+	::file-selector-button {
+		box-sizing: border-box;
+	}
+
+	/*
+	 * Preflight strips the UA typography defaults below; the component-scoped
+	 * styles still rely on them, so restore the pre-Tailwind baseline here until
+	 * that `<style>` block is migrated.
+	 */
+	h1,
+	h2,
+	h3,
+	h4,
+	h5,
+	h6 {
+		font-weight: bold;
+	}
+
+	p {
+		margin-block: 1em;
+	}
+
+	ul {
+		list-style: disc;
+	}
+
+	ol {
+		list-style: decimal;
+	}
+
+	a {
+		text-decoration: underline;
+	}
+
+	/*
+	 * Preflight switches the whole document to `border-box`. The `.page` wrapper
+	 * was authored for the default `content-box` (`max-width: 1100px` plus
+	 * `padding: 16px`), so restore it to keep the current layout pixel-identical
+	 * until that scoped `<style>` block is migrated.
+	 */
+	.page {
+		box-sizing: content-box;
+	}
+
+	/* Preflight moves <code> onto the Tailwind mono stack; keep the browser's
+	   generic monospace metrics the current markup was laid out with. */
+	code,
+	kbd,
+	samp,
+	pre {
+		font-family: monospace;
+	}
+}
+
+/*
+ * MapLibre popups are appended outside Svelte's scoping. These stay unlayered
+ * (and slightly more specific than MapLibre's own rules) so the dark theme keeps
+ * winning regardless of stylesheet order.
+ */
+.maplibregl-popup .maplibregl-popup-content {
+	background: #1a2030;
+	border: 1px solid #2c3444;
+	border-radius: 9px;
+	padding: 7px 10px;
+	box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+	color: #aab2c5;
+}
+.maplibregl-popup .maplibregl-popup-tip {
+	display: none;
+}
+.ml-tip {
+	display: grid;
+	gap: 2px;
+	max-width: 220px;
+	font-size: 0.78rem;
+	color: #aab2c5;
+	white-space: nowrap;
+}
+.ml-tip strong {
+	color: #e8eaf0;
+}
+.ml-tip-src {
+	font-size: 0.64rem;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: #7dd3fc;
+}

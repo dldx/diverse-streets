@@ -55,7 +55,10 @@ async function scenario(name, setup, opts = {}) {
       const page = await context.newPage();
       page.on('pageerror', (e) => errors.push('[pageerror] ' + e.message + ' | ' + (e.stack || '').split('\n')[1]));
       page.on('console', (m) => { if (m.type() === 'error') errors.push('[console.error] ' + m.text()); });
-      await page.goto('http://localhost:5173/', { waitUntil: 'load', timeout: 60000 });
+      await page.goto(process.env.DBG_URL ?? 'http://localhost:5173/', {
+        waitUntil: 'load',
+        timeout: 60000
+      });
       await page.waitForTimeout(2200);
       await setup(page);
       await page.waitForTimeout(700);

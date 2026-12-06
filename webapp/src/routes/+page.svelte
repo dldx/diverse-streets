@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { asset } from '$app/paths';
+	import { cn } from '#lib/utils.js';
 	import { scaleSequential } from 'd3-scale';
 	import { interpolateViridis } from 'd3-scale-chromatic';
 	import { Points, ScatterChart, Tooltip } from 'layerchart';
+	import { VList, type VListHandle } from 'virtua/svelte';
 	import type { Feature, FeatureCollection } from 'geojson';
 	import type { GeoJSONSource, Map as MlMap, Popup as MlPopup } from 'maplibre-gl';
 	import 'maplibre-gl/dist/maplibre-gl.css';
@@ -72,6 +74,10 @@
 		bbox: [number, number, number, number];
 		/** id -> per-street stats */
 		streets: Record<string, StreetStats>;
+		/** optional simplified all-boroughs geometry for the overview map */
+		overviewFile?: string | null;
+		/** optional vector-tile archive supplying the non-rankable context lines */
+		pmtiles?: string | null;
 	};
 
 	type FeatureProps = {
@@ -87,11 +93,17 @@
 	type BoroughData = {
 		tag: string;
 		name: string;
-		features: GeoFeature[];
+		/** legacy ribbon geometry; no longer emitted by default and unused */
+		features?: GeoFeature[];
 		/** street id -> list of centre-lines; each line = [lon,lat][] */
 		streetLines: Record<string, number[][][]>;
 		/** street id -> independent venues on that street */
 		venuesByStreet: Record<string, Venue[]>;
+	};
+
+	/** small all-boroughs payload: simplified centre-lines for rankable streets */
+	type OverviewData = {
+		streetLines: Record<string, number[][][]>;
 	};
 
 	const EMPTY_STATS: Stats = {
@@ -106,6 +118,8 @@
 	let index = $state<Index | null>(null);
 	/** loaded per-borough geometry, keyed by borough tag */
 	let geo = $state<Record<string, BoroughData>>({});
+	/** simplified all-boroughs geometry, used for the "All boroughs" map */
+	let overview = $state<OverviewData | null>(null);
 	let loadError = $state<string | null>(null);
 	const inFlight = new Set<string>();
 
@@ -137,6 +151,16 @@
 		}
 	}
 
+	async function loadOverview(file: string) {
+		try {
+			const res = await fetch(asset(`data/${file}` as Parameters<typeof asset>[0]));
+			if (!res.ok) throw new Error(`HTTP ${res.status}`);
+			overview = (await res.json()) as OverviewData;
+		} catch {
+			loadError = "Couldn't load the overview map. Reload to try again.";
+		}
+	}
+
 	async function loadIndex() {
 		try {
 			const res = await fetch(asset('data/london.json'));
@@ -144,9 +168,15 @@
 			const data = (await res.json()) as Index;
 			index = data;
 			active = [...data.families];
-			// progressive: search/leaderboard/scatter work immediately; geometry
-			// streams in behind them, one request per borough
-			void Promise.all(data.boroughs.map((b) => loadBorough(b.tag)));
+			if (data.overviewFile) {
+				// large datasets ship a compact overview; full per-borough files are
+				// fetched on demand (borough pick / street selection), not on mount
+				void loadOverview(data.overviewFile);
+			} else {
+				// progressive: search/leaderboard/scatter work immediately; geometry
+				// streams in behind them, one request per borough
+				void Promise.all(data.boroughs.map((b) => loadBorough(b.tag)));
+			}
 		} catch {
 			loadError = "Couldn't load the London street data. Check your connection and reload.";
 		}
@@ -181,9 +211,7 @@
 	function isRankable(p: PolyProps): boolean {
 		return p.n >= MIN_N && !((p.length_m ?? 0) > 0 && (p.length_m ?? 0) < MIN_LENGTH_M);
 	}
-	const allLabel = $derived(
-		boroughs.length === 5 ? 'All five boroughs' : `All ${boroughs.length} boroughs`
-	);
+	const allLabel = $derived(`All ${boroughs.length} boroughs`);
 	const area = $derived.by(() => {
 		const idx = index;
 		if (!idx) return '';
@@ -198,18 +226,45 @@
 	// index stats by id so the map can render whatever has loaded so far
 
 	function pickBorough(tag: string) {
-		if (tag === boroughTag) return;
-		boroughTag = tag;
-		selected = null;
+		if (tag !== boroughTag) {
+			boroughTag = tag;
+			selected = null;
+		}
+		// With PMTiles the city map no longer needs the per-borough geometry — the
+		// tiles + overview cover it; only the per-street inset still does (and that
+		// is requested lazily by the selected-street effect). Fall back to the old
+		// behaviour when no tile archive is present.
+		if (!index?.pmtiles && tag !== 'all') void loadBorough(tag);
 	}
 
 	// ----------------------------------------------------------------- search
 	let query = $state('');
+	/** debounced copy of `query` that actually drives the (linear) scan */
+	let debouncedQuery = $state('');
+	/** roving highlight over the visible results */
+	let activeIndex = $state(0);
 	let searchOpen = $state(false);
 	let searchEl = $state<HTMLDivElement | null>(null);
+	let vlist = $state<VListHandle | null>(null);
+	const SEARCH_LIMIT = 50;
+
+	// keep typing responsive: only scan the index once the user pauses briefly
+	$effect(() => {
+		const q = query;
+		const t = setTimeout(() => {
+			debouncedQuery = q;
+		}, 80);
+		return () => clearTimeout(t);
+	});
+
+	// a new query starts at the top of the list
+	$effect(() => {
+		void debouncedQuery;
+		activeIndex = 0;
+	});
 
 	const searchResults = $derived.by(() => {
-		const q = query.trim().toLowerCase();
+		const q = debouncedQuery.trim().toLowerCase();
 		if (!q) return [];
 		type SearchHit = { id: string; name: string; label: string };
 		const starts: SearchHit[] = [];
@@ -227,13 +282,26 @@
 			venueCount(b.id) - venueCount(a.id) || a.label.localeCompare(b.label);
 		starts.sort(cmp);
 		contains.sort(cmp);
-		return [...starts, ...contains].slice(0, 10);
+		return [...starts, ...contains].slice(0, SEARCH_LIMIT);
 	});
+
+	const activeDescendant = $derived(
+		searchOpen && searchResults[activeIndex]
+			? `search-opt-${activeIndex}`
+			: undefined
+	);
+
+	function moveActive(delta: number) {
+		const n = searchResults.length;
+		if (!n) return;
+		activeIndex = (activeIndex + delta + n) % n;
+		vlist?.scrollToIndex(activeIndex, { align: 'nearest' });
+	}
 
 	function selectStreet(id: string) {
 		const tags = index?.streets[id]?.boroughs ?? [];
 		// pull in the street's geometry if its borough(s) are still in flight
-		for (const tag of tags) void loadBorough(tag);
+		void Promise.all(tags.map(loadBorough));
 		// a searched street may be hidden by the active borough filter — widen it
 		// so the detail card can resolve the feature
 		if (boroughTag !== 'all' && !tags.includes(boroughTag)) {
@@ -241,19 +309,40 @@
 		}
 		selected = id;
 		query = '';
+		debouncedQuery = '';
 		searchOpen = false;
+		activeIndex = 0;
 		setTimeout(() => {
 			document.getElementById('street-map')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 		}, 80);
 	}
 
 	function onSearchKeydown(e: KeyboardEvent) {
-		if (e.key === 'Enter' && searchResults.length) {
+		if (!searchOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+			searchOpen = true;
+		}
+		if (e.key === 'ArrowDown') {
 			e.preventDefault();
-			selectStreet(searchResults[0].id);
+			moveActive(1);
+		} else if (e.key === 'ArrowUp') {
+			e.preventDefault();
+			moveActive(-1);
+		} else if (e.key === 'Home' && searchResults.length) {
+			e.preventDefault();
+			activeIndex = 0;
+			vlist?.scrollToIndex(0, { align: 'nearest' });
+		} else if (e.key === 'End' && searchResults.length) {
+			e.preventDefault();
+			activeIndex = searchResults.length - 1;
+			vlist?.scrollToIndex(activeIndex, { align: 'nearest' });
+		} else if (e.key === 'Enter' && searchResults.length) {
+			e.preventDefault();
+			selectStreet(searchResults[Math.min(activeIndex, searchResults.length - 1)].id);
 		} else if (e.key === 'Escape') {
 			query = '';
+			debouncedQuery = '';
 			searchOpen = false;
+			activeIndex = 0;
 			(e.target as HTMLInputElement).blur();
 		}
 	}
@@ -621,6 +710,10 @@
 		if (!ml) {
 			const mod = await import('maplibre-gl');
 			mod.setWorkerUrl(mlWorkerUrl);
+			// register the PMTiles protocol once, before any source uses `pmtiles://`
+			const { Protocol } = await import('pmtiles');
+			const protocol = new Protocol();
+			mod.addProtocol('pmtiles', protocol.tile);
 			ml = mod;
 		}
 		return ml;
@@ -663,26 +756,101 @@
 		return `only ${p.n} venues — below the ${MIN_N}-venue threshold`;
 	}
 
+	// Resolve hover-tooltip stats by street id. Vector-tile features only carry
+	// `id`/`boroughs`/`rankable`, so we look the street up in the index and
+	// recompute it under the active lens (same numbers as the GeoJSON overlay).
+	function cityTipProps(id: string | undefined): (PolyProps & { metric: number | null }) | null {
+		if (!id) return null;
+		const s = index?.streets[id];
+		if (!s) return null;
+		const base: PolyProps = {
+			...s,
+			id: s.id ?? id,
+			name: s.name ?? id,
+			label: s.label ?? s.name ?? id,
+			borough: boroughLabel(id),
+			rank: 0
+		};
+		const p = recompute(base);
+		return { ...p, metric: metricValue(p) };
+	}
+
+	// Borough filter for the tile context + overlay layers: keep a feature when
+	// its pipe-joined `boroughs` contains the active tag. `index-of` takes the
+	// needle first, then the haystack (MapLibre expression spec).
+	function boroughFilter(tag: string): any {
+		return [
+			'!=',
+			['index-of', ['concat', '|', tag, '|'], ['concat', '|', ['get', 'boroughs'], '|']],
+			-1
+		];
+	}
+	function applyCityFilters(map: MlMap, tag: string) {
+		const b = tag === 'all' ? null : boroughFilter(tag);
+		const set = (id: string, base: any) => {
+			if (!map.getLayer(id)) return;
+			map.setFilter(id, b ? ['all', base, b] : base);
+		};
+		set('streets-vec-dim', ['==', ['get', 'rankable'], 0]);
+		set('streets-dim', ['!', ['get', 'rankable']]);
+		set('streets-casing', ['get', 'rankable']);
+		set('streets-ranked', ['get', 'rankable']);
+	}
+
 	// every loaded centre-line, joined to the active lens/metric colours by id.
 	// The whole city is drawn as lines (not buffered ribbons) over the basemap.
+	// With PMTiles the overlay is *only* the rankable cores from `overview`; the
+	// non-rankable context lines come from the vector tiles. Without PMTiles we
+	// fall back to the previous behaviour (overview + loaded borough geometry).
 	const mapLineFC = $derived.by(() => {
-		type LineFeature = Feature<{ type: 'LineString'; coordinates: number[][] }, StreetViz>;
+		type LineFeature = Feature<
+			{ type: 'LineString'; coordinates: number[][] },
+			StreetViz & { boroughs: string }
+		>;
 		const feats: LineFeature[] = [];
-		for (const b of Object.values(geo)) {
-			if (boroughTag !== 'all' && b.tag !== boroughTag) continue;
-			for (const [id, lines] of Object.entries(b.streetLines)) {
-				const entry = index?.streets[id];
-				const name = entry?.name ?? id;
-				const label = entry?.label ?? name;
-				const v = streetViz.get(id) ?? UNKNOWN_VIZ(id, name, label);
-				for (const line of lines) {
-					if (line.length < 2) continue;
-					feats.push({
-						type: 'Feature',
-						geometry: { type: 'LineString', coordinates: line },
-						properties: v
-					});
+		// id -> lines; overview (all mode) is the base, full borough geometry
+		// overlays/replaces it by id so nothing is drawn twice
+		const linesById = new Map<string, number[][][]>();
+		if (index?.pmtiles) {
+			// tiles supply the faint non-rankable context; the overlay is just the
+			// rankable cores, so no per-borough geometry is merged for the city map
+			if (overview) {
+				for (const [id, lines] of Object.entries(overview.streetLines)) {
+					linesById.set(id, lines);
 				}
+			}
+		} else if (boroughTag === 'all') {
+			if (overview) {
+				for (const [id, lines] of Object.entries(overview.streetLines)) {
+					linesById.set(id, lines);
+				}
+			}
+			for (const b of Object.values(geo)) {
+				for (const [id, lines] of Object.entries(b.streetLines)) {
+					linesById.set(id, lines);
+				}
+			}
+		} else {
+			const b = geo[boroughTag];
+			if (b) {
+				for (const [id, lines] of Object.entries(b.streetLines)) {
+					linesById.set(id, lines);
+				}
+			}
+		}
+		for (const [id, lines] of linesById) {
+			const entry = index?.streets[id];
+			const name = entry?.name ?? id;
+			const label = entry?.label ?? name;
+			const v = streetViz.get(id) ?? UNKNOWN_VIZ(id, name, label);
+			const boroughs = entry?.boroughs?.join('|') ?? '';
+			for (const line of lines) {
+				if (line.length < 2) continue;
+				feats.push({
+					type: 'Feature',
+					geometry: { type: 'LineString', coordinates: line },
+					properties: { ...v, boroughs }
+				});
 			}
 		}
 		return { type: 'FeatureCollection' as const, features: feats };
@@ -740,9 +908,46 @@
 			const popup = new lib.Popup({ closeButton: false, closeOnClick: false, offset: 8 });
 			cityPopup = popup;
 
+			// absolute PMTiles URL for the registered `pmtiles://` protocol
+			const pmtilesUrl = idx.pmtiles
+				? 'pmtiles://' +
+					new URL(asset(`data/${idx.pmtiles}` as Parameters<typeof asset>[0]), location.href).href
+				: null;
+
 			map.on('load', () => {
 				if (cancelled) return;
 				hidePoiLayers(map);
+
+				// vector tiles: faint non-rankable context lines for the whole city.
+				// These sit at the bottom; the rankable coloured cores are the
+				// client-computed GeoJSON overlay added below.
+				if (pmtilesUrl) {
+					map.addSource('streets-vec', {
+						type: 'vector',
+						url: pmtilesUrl,
+						// match the archive's zoom range (9–14) so MapLibre requests
+						// the right tiles for the whole-city view
+						minzoom: 9,
+						maxzoom: 14
+					});
+					map.addLayer({
+						id: 'streets-vec-dim',
+						type: 'line',
+						source: 'streets-vec',
+						'source-layer': 'streets',
+						// the whole-city fit lands at ~zoom 9.2 on desktop (width-limited
+						// to ~8.4 on mobile, where context appears once zoomed past 9);
+						// zoom-9 context tiles are ~700 KiB total
+						minzoom: 9,
+						filter: ['==', ['get', 'rankable'], 0],
+						layout: { 'line-cap': 'round', 'line-join': 'round' },
+						paint: {
+							'line-color': '#242c3d',
+							'line-width': DIM_WIDTH,
+							'line-opacity': 0.28
+						}
+					});
+				}
 
 				map.addSource('streets', { type: 'geojson', data: mapLineFC });
 				// non-rankable streets sit underneath as faint centre-lines
@@ -809,12 +1014,16 @@
 					}
 				});
 
-				// hover + click on both the ranked and faint line layers
-				for (const layerId of ['streets-ranked', 'streets-dim']) {
+				// hover + click on the tile context and both overlay line layers.
+				// Vector-tile features only carry `id`, so stats are resolved from
+				// the index by id rather than read off `properties`.
+				for (const layerId of ['streets-ranked', 'streets-dim', 'streets-vec-dim']) {
+					if (!map.getLayer(layerId)) continue;
 					map.on('mousemove', layerId, (e) => {
 						const f = e.features?.[0];
 						if (!f) return;
-						const p = f.properties as PolyProps & { metric: number | null };
+						const p = cityTipProps(f.properties?.id as string | undefined);
+						if (!p) return;
 						map.getCanvas().style.cursor = 'pointer';
 						popup
 							.setLngLat(e.lngLat)
@@ -826,11 +1035,12 @@
 						popup.remove();
 					});
 					map.on('click', layerId, (e) => {
-						const id = e.features?.[0]?.properties?.id;
+						const id = e.features?.[0]?.properties?.id as string | undefined;
 						if (id) selected = id;
 					});
 				}
 
+				applyCityFilters(map, boroughTag);
 				cityMapReady = true;
 			});
 		})();
@@ -857,6 +1067,14 @@
 		const map = cityMap;
 		if (!map || !ready) return;
 		(map.getSource('selected') as GeoJSONSource | undefined)?.setData(fc);
+	});
+	// borough filter: keep the tile context + overlay layers to the active borough
+	$effect(() => {
+		const tag = boroughTag;
+		const ready = cityMapReady;
+		const map = cityMap;
+		if (!map || !ready) return;
+		applyCityFilters(map, tag);
 	});
 
 	// ---- per-street inset map ------------------------------------------------
@@ -1077,46 +1295,46 @@
 	<title>diverse-streets — which London street has the most diverse food scene?</title>
 	<meta
 		name="description"
-		content="Measuring cuisine diversity on London streets with the Simpson index. Five boroughs (Camden, Hackney, Haringey, Islington, Tower Hamlets). Data: FSA FHRS open data, OpenStreetMap and Foursquare OS Places."
+		content="Measuring cuisine diversity on London streets with the Simpson index. Independent venues across London boroughs, scored street by street. Data: FSA FHRS open data, OpenStreetMap and Foursquare OS Places."
 	/>
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
 </svelte:head>
 
-<div class="page">
+<div class="page mx-auto grid max-w-[1100px] gap-4 p-3 sm:p-4">
 	{#if !index}
-		<section class="card" aria-live="polite">
-			<p class="kicker">a diverse-streets study</p>
-			<h1>Which street has the most <em>diverse</em> food scene?</h1>
+		<section class="card rounded-2xl border border-line bg-panel p-4 sm:p-5" aria-live="polite">
+			<p class="kicker mt-0 mb-2.5 text-[0.68rem] uppercase tracking-[0.16em] text-accent">a diverse-streets study</p>
+			<h1 class="mt-0 mb-3 max-w-[20ch] text-[clamp(1.7rem,5.5vw,2.8rem)] leading-[1.12]">Which street has the most <em class="not-italic text-accent">diverse</em> food scene?</h1>
 			{#if loadError}
-				<p class="note">{loadError}</p>
+				<p class="note mt-3.5 mb-0 rounded-[10px] border border-line-strong bg-elevated px-3 py-2.5 text-[0.85rem] text-ink-soft">{loadError}</p>
 			{:else}
-				<p class="hint">Loading the London street index…</p>
+				<p class="hint mt-1.5 mb-0 text-[0.78rem] text-ink-dim">Loading the London street index…</p>
 			{/if}
 		</section>
 	{:else}
 		{#if loadError}
-			<section class="card" aria-live="polite"><p class="note">{loadError}</p></section>
+			<section class="card rounded-2xl border border-line bg-panel p-4 sm:p-5" aria-live="polite"><p class="note mt-3.5 mb-0 rounded-[10px] border border-line-strong bg-elevated px-3 py-2.5 text-[0.85rem] text-ink-soft">{loadError}</p></section>
 		{/if}
 	<!-- ============================== hero -->
-	<header class="hero">
-		<p class="kicker">a diverse-streets study · {area}</p>
-		<h1>Which street has the most <em>diverse</em> food scene?</h1>
-		<p class="lede">
+	<header class="hero px-1 pt-7 pb-1.5">
+		<p class="kicker mt-0 mb-2.5 text-[0.68rem] uppercase tracking-[0.16em] text-accent">a diverse-streets study · {area}</p>
+		<h1 class="mt-0 mb-3 max-w-[20ch] text-[clamp(1.7rem,5.5vw,2.8rem)] leading-[1.12]">Which street has the most <em class="not-italic text-accent">diverse</em> food scene?</h1>
+		<p class="lede mt-0 mb-4 max-w-[56ch] text-ink-muted">
 			Not the most restaurants — the most <strong>varied</strong>. We scored every
 			street with the <strong>Simpson diversity index</strong>: the chance that two
 			venues picked at random serve different cuisines.
 		</p>
-		<div class="hero-chips">
-			<span class="chip big">{ranked.length} streets scored</span>
-			<span class="chip big">{ranked.reduce((s, p) => s + p.n, 0)} venues</span>
-			<span class="chip big">best: {leaderboard[0]?.label ?? leaderboard[0]?.name ?? '—'} ({fmtMetric(leaderboard[0]?.metric ?? null)})</span>
+		<div class="hero-chips flex flex-wrap gap-2">
+			<span class="chip big rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft cursor-default">{ranked.length} streets scored</span>
+			<span class="chip big rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft cursor-default">{ranked.reduce((s, p) => s + p.n, 0)} venues</span>
+			<span class="chip big rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft cursor-default">best: {leaderboard[0]?.label ?? leaderboard[0]?.name ?? '—'} ({fmtMetric(leaderboard[0]?.metric ?? null)})</span>
 		</div>
-		<div class="borough-picker" role="group" aria-label="borough">
-			<button class="chip" class:sel={boroughTag === 'all'} onclick={() => pickBorough('all')}>
+		<div class="borough-picker mt-3 flex flex-wrap gap-2" role="group" aria-label="borough">
+			<button class={cn('chip cursor-pointer rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft', boroughTag === 'all' && 'border-accent text-accent')} onclick={() => pickBorough('all')}>
 				{allLabel}
 			</button>
 			{#each boroughs as b (b.tag)}
-				<button class="chip" class:sel={boroughTag === b.tag} onclick={() => pickBorough(b.tag)}>
+				<button class={cn('chip cursor-pointer rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft', boroughTag === b.tag && 'border-accent text-accent')} onclick={() => pickBorough(b.tag)}>
 					{b.name}
 				</button>
 			{/each}
@@ -1124,15 +1342,16 @@
 	</header>
 
 	<!-- ============================== search -->
-	<section class="card search-card" aria-labelledby="search-title">
-		<h2 id="search-title">Find a street</h2>
-		<p class="hint" style="margin: 0 0 12px">
-			Search any of the {streetIds.length.toLocaleString()} named streets in the five boroughs
+	<section class="card search-card rounded-2xl border border-line bg-panel p-4 sm:p-5" aria-labelledby="search-title">
+		<h2 id="search-title" class="mt-0 mb-2.5 text-[1.05rem]">Find a street</h2>
+		<p class="hint mt-0 mb-3 text-[0.78rem] text-ink-dim">
+			Search any of the {streetIds.length.toLocaleString()} named streets in the {boroughs.length} boroughs
 			— scored or not.
 		</p>
-		<div class="search-box" bind:this={searchEl}>
+		<div class="search-box relative" bind:this={searchEl}>
 			<input
 				id="street-search"
+				class="w-full rounded-[10px] border border-line-strong bg-panel-2 px-3.5 py-[11px] text-[0.95rem] text-ink placeholder:text-ink-dim focus:border-accent focus:outline-none"
 				name="street-search"
 				type="search"
 				value={query}
@@ -1144,44 +1363,68 @@
 				onfocus={() => {
 					if (query.trim()) searchOpen = true;
 				}}
-				placeholder="Search any street in the five boroughs…"
+				placeholder="Search any street in the {boroughs.length} boroughs…"
 				aria-label="Search for a street by name"
+				role="combobox"
+				aria-autocomplete="list"
+				aria-controls="street-search-results"
+				aria-expanded={searchOpen && debouncedQuery.trim() !== ''}
+				aria-activedescendant={activeDescendant}
 				autocomplete="off"
 				spellcheck="false"
 			/>
-			{#if searchOpen && query.trim()}
-				<ul class="search-results">
-					{#each searchResults as r (r.id)}
-						<li>
-							<button class="search-result" onclick={() => selectStreet(r.id)}>
-								<span class="sr-name">{r.label ?? r.name}</span>
-								<span class="sr-borough">{boroughLabel(r.id)}</span>
-								<span class="sr-count">{venueCount(r.id)} venue{venueCount(r.id) === 1 ? '' : 's'}</span>
-							</button>
-						</li>
-					{/each}
+			{#if searchOpen && debouncedQuery.trim()}
+				<div
+					class="search-results absolute left-0 right-0 top-[calc(100%+6px)] z-20 m-0 list-none overflow-hidden rounded-[10px] border border-line-strong bg-panel-3 p-1 shadow-[0_12px_28px_rgba(0,0,0,0.45)]"
+					id="street-search-results"
+					role="listbox"
+					aria-label="Street search results"
+					style="height: {Math.min(320, Math.max(48, searchResults.length * 40 + 8))}px"
+				>
 					{#if searchResults.length === 0}
-						<li class="sr-empty">No street matches “{query}”.</li>
+						<p class="sr-empty p-2.5 text-[0.82rem] text-ink-dim">No street matches “{debouncedQuery}”.</p>
+					{:else}
+						<VList
+							bind:this={vlist}
+							data={searchResults}
+							getKey={(r) => r.id}
+							itemSize={40}
+							style="height: 100%"
+						>
+							{#snippet children(r, i)}
+								<button
+									id="search-opt-{i}"
+									class={cn('search-result flex w-full cursor-pointer items-baseline gap-2.5 rounded-lg border-0 bg-transparent px-2.5 py-2 text-left text-[0.85rem] text-ink hover:bg-[#1e2637] focus-visible:bg-[#1e2637] focus-visible:outline-none', i === activeIndex && 'bg-[#1e2637] outline-none')}
+									role="option"
+									aria-selected={i === activeIndex}
+									onclick={() => selectStreet(r.id)}
+									onmousemove={() => (activeIndex = i)}
+								>
+									<span class="sr-name min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">{r.label ?? r.name}</span>
+									<span class="sr-borough flex-none text-[0.72rem] text-ink-dim">{boroughLabel(r.id)}</span>
+									<span class="sr-count flex-none text-[0.72rem] text-accent tabular-nums">{venueCount(r.id)} venue{venueCount(r.id) === 1 ? '' : 's'}</span>
+								</button>
+							{/snippet}
+						</VList>
 					{/if}
-				</ul>
+				</div>
 			{/if}
 		</div>
 	</section>
 
 	<!-- ============================== explainer -->
-	<section class="card" aria-labelledby="why-title">
-		<h2 id="why-title">Why not just count restaurants?</h2>
+	<section class="card rounded-2xl border border-line bg-panel p-4 sm:p-5" aria-labelledby="why-title">
+		<h2 id="why-title" class="mt-0 mb-2.5 text-[1.05rem]">Why not just count restaurants?</h2>
 		<p>
 			Two streets can each have 40 venues and feel nothing alike. Counting can't tell
 			them apart — diversity can. Pick a street and draw random pairs; the share of
 			pairs that come back <em>different</em> converges to its Simpson index — the same
 			number the map shows.
 		</p>
-		<div class="toy-picker" role="tablist" aria-label="example streets">
+		<div class="toy-picker my-3.5 flex flex-wrap gap-2" role="tablist" aria-label="example streets">
 			{#each toys as t (t.key)}
 				<button
-					class="chip"
-					class:sel={toyKey === t.key}
+					class={cn('chip cursor-pointer rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-left text-[0.78rem] leading-[1.35] text-ink-soft', toyKey === t.key && 'border-accent text-accent')}
 					onclick={() => (toyKey = t.key)}
 					aria-pressed={toyKey === t.key}
 				>
@@ -1190,26 +1433,26 @@
 			{/each}
 		</div>
 
-		<div class="toy-grid">
-			<div class="toy-dots" aria-hidden="true">
+		<div class="toy-grid grid gap-3.5">
+			<div class="toy-dots flex flex-wrap gap-[5px] rounded-xl bg-panel-2 p-3" aria-hidden="true">
 				{#each Object.entries(toy.counts) as [fam, count] (fam)}
 					{#each Array(count) as _, i (i)}
-						<span class="dot" style="background: {famColor(fam)}" title={famLabel(fam)}></span>
+						<span class="dot inline-block h-3.5 w-3.5 rounded-full" style="background: {famColor(fam)}" title={famLabel(fam)}></span>
 					{/each}
 				{/each}
 			</div>
 			<div class="toy-play">
-				<button class="primary" onclick={() => drawPair()}>
+				<button class="primary cursor-pointer rounded-[10px] border-0 bg-accent px-4 py-2.5 font-semibold text-bg active:translate-y-px" onclick={() => drawPair()}>
 					Sample two random venues
 				</button>
 				{#if lastPair}
-					<div class="pair" class:same={lastPair.same}>
-						<span class="pair-chip" style="background: {famColor(lastPair.a)}">{famLabel(lastPair.a)}</span>
-						<span class="pair-vs">{lastPair.same ? 'same' : 'different!'}</span>
-						<span class="pair-chip" style="background: {famColor(lastPair.b)}">{famLabel(lastPair.b)}</span>
+					<div class="pair mt-3 flex flex-wrap items-center gap-2.5">
+						<span class="pair-chip rounded-full px-3 py-1 text-[0.8rem] font-bold text-bg" style="background: {famColor(lastPair.a)}">{famLabel(lastPair.a)}</span>
+						<span class={cn('pair-vs min-w-[72px] text-center text-[0.85rem] italic text-ink-muted', lastPair.same && 'font-semibold not-italic text-danger')}>{lastPair.same ? 'same' : 'different!'}</span>
+						<span class="pair-chip rounded-full px-3 py-1 text-[0.8rem] font-bold text-bg" style="background: {famColor(lastPair.b)}">{famLabel(lastPair.b)}</span>
 					</div>
 				{/if}
-				<p class="toy-tally">
+				<p class="toy-tally mt-2.5 mb-0 text-[0.85rem] text-ink-muted">
 					{#if toyStats.trials === 0}
 						Draw a pair to start sampling…
 					{:else}
@@ -1223,22 +1466,21 @@
 	</section>
 
 	<!-- ============================== lenses -->
-	<section class="card" aria-labelledby="lens-title">
-		<h2 id="lens-title">Cuisine lenses</h2>
-		<p class="hint" style="margin: 0 0 12px">
+	<section class="card rounded-2xl border border-line bg-panel p-4 sm:p-5" aria-labelledby="lens-title">
+		<h2 id="lens-title" class="mt-0 mb-2.5 text-[1.05rem]">Cuisine lenses</h2>
+		<p class="hint mt-0 mb-3 text-[0.78rem] text-ink-dim">
 			Score against broad families or the finest cuisines we can name — and untick
 			families to ask “how diverse is this street <em>without them</em>?” The map,
 			leaderboard and detail card all follow.
 		</p>
-		<div class="gran" role="group" aria-label="cuisine granularity">
-			<button class="chip" class:sel={!fine} onclick={() => (fine = false)}>broad families</button>
-			<button class="chip" class:sel={fine} onclick={() => (fine = true)}>specific cuisines</button>
+		<div class="gran mb-2.5 flex flex-wrap gap-1.5" role="group" aria-label="cuisine granularity">
+			<button class={cn('chip cursor-pointer rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft', !fine && 'border-accent text-accent')} onclick={() => (fine = false)}>broad families</button>
+			<button class={cn('chip cursor-pointer rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft', fine && 'border-accent text-accent')} onclick={() => (fine = true)}>specific cuisines</button>
 		</div>
-		<div class="toggles">
+		<div class="toggles flex flex-wrap gap-1.5">
 			{#each families as f (f)}
 				<button
-					class="chip"
-					class:off={!active.includes(f)}
+					class={cn('chip cursor-pointer rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft', !active.includes(f) && 'opacity-35 line-through')}
 					onclick={() => {
 						active = active.includes(f) ? active.filter((x) => x !== f) : [...active, f];
 					}}
@@ -1247,18 +1489,18 @@
 				</button>
 			{/each}
 		</div>
-		<div class="gran" role="group" aria-label="normalisation" style="margin-top: 14px">
-			<button class="chip" class:sel={metric === 'raw'} onclick={() => (metric = 'raw')}>
+		<div class="gran mt-3.5 mb-2.5 flex flex-wrap gap-1.5" role="group" aria-label="normalisation">
+			<button class={cn('chip cursor-pointer rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft', metric === 'raw' && 'border-accent text-accent')} onclick={() => (metric = 'raw')}>
 				raw Simpson
 			</button>
-			<button class="chip" class:sel={metric === 'length'} onclick={() => (metric = 'length')}>
+			<button class={cn('chip cursor-pointer rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft', metric === 'length' && 'border-accent text-accent')} onclick={() => (metric = 'length')}>
 				length-adjusted
 			</button>
-			<button class="chip" class:sel={metric === 'density'} onclick={() => (metric = 'density')}>
+			<button class={cn('chip cursor-pointer rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft', metric === 'density' && 'border-accent text-accent')} onclick={() => (metric = 'density')}>
 				kinds / 100 m
 			</button>
 		</div>
-		<p class="hint" style="margin: 6px 0 0">
+		<p class="hint mt-1.5 mb-0 text-[0.78rem] text-ink-dim">
 			raw = the pairwise Simpson index; length-adjusted = score ÷ the value expected for a
 			street of that length (&gt;1 = more diverse than expected); density = cuisine kinds per
 			100 m. Raw Simpson is already only weakly length-dependent.
@@ -1266,41 +1508,41 @@
 	</section>
 
 	<!-- ============================== map -->
-	<section class="card" aria-labelledby="map-title">
-		<div class="sec-head">
-			<h2 id="map-title">The map</h2>
-			<p class="hint">tap a street for its full breakdown{active.length < families.length ? ' · scores reflect your active cuisines' : ''}</p>
+	<section class="card rounded-2xl border border-line bg-panel p-4 sm:p-5" aria-labelledby="map-title">
+		<div class="sec-head flex flex-wrap items-baseline justify-between gap-2">
+			<h2 id="map-title" class="mt-0 mb-2.5 text-[1.05rem]">The map</h2>
+			<p class="hint mt-1.5 mb-0 text-[0.78rem] text-ink-dim">tap a street for its full breakdown{active.length < families.length ? ' · scores reflect your active cuisines' : ''}</p>
 		</div>
-		<div class="legend" aria-hidden="true">
-			<span class="word">
+		<div class="legend mb-2 flex items-center gap-2.5" aria-hidden="true">
+			<span class="word text-[0.72rem] italic text-ink-dim">
 				{metric === 'length' ? 'below length' : metric === 'density' ? 'few kinds' : 'one kind of place'}
 			</span>
 			<div
-				class="ramp"
+				class="ramp h-2.5 max-w-[380px] flex-1 rounded-[5px]"
 				style="background: linear-gradient(to right, #440154, #3b528b, #21918c, #5ec962, #fde725)"
 			></div>
-			<span class="word">
+			<span class="word text-[0.72rem] italic text-ink-dim">
 				{metric === 'length' ? 'above length' : metric === 'density' ? 'many kinds' : 'very mixed'}
 			</span>
 		</div>
-		<div class="map" role="img" aria-label="Map of streets coloured by cuisine diversity">
-			<div bind:this={cityMapEl} class="map-canvas"></div>
+		<div class="map relative h-[58vh] min-h-[320px] max-h-[640px] cursor-pointer overflow-hidden rounded-xl bg-map sm:h-[62vh] sm:min-h-[380px]" role="img" aria-label="Map of streets coloured by cuisine diversity">
+			<div bind:this={cityMapEl} class="map-canvas h-full w-full"></div>
 			{#if !cityMapReady}
-				<p class="hint map-loading">rendering the map…</p>
+				<p class={cn('hint absolute inset-0 m-0 grid place-items-center p-4 text-[0.78rem] text-ink-dim pointer-events-none', 'map-loading')}>rendering the map…</p>
 			{/if}
 		</div>
-		<p class="hint">
+		<p class="hint mt-1.5 mb-0 text-[0.78rem] text-ink-dim">
 			Dimmed streets have fewer than {MIN_N} venues or are shorter than {Math.round(MIN_LENGTH_M)} m — too small a sample or too short a street to score honestly.
 		</p>
 	</section>
 
 	<!-- ============================== size vs diversity scatter -->
-	<section class="card" aria-labelledby="scatter-title">
-		<div class="sec-head">
-			<h2 id="scatter-title">Size vs. raw diversity</h2>
-			<p class="hint">every scored street · y = raw Simpson (fixed across metrics) · tap a point for its breakdown{active.length < families.length ? ' · scores reflect your active cuisines' : ''}</p>
+	<section class="card rounded-2xl border border-line bg-panel p-4 sm:p-5" aria-labelledby="scatter-title">
+		<div class="sec-head flex flex-wrap items-baseline justify-between gap-2">
+			<h2 id="scatter-title" class="mt-0 mb-2.5 text-[1.05rem]">Size vs. raw diversity</h2>
+			<p class="hint mt-1.5 mb-0 text-[0.78rem] text-ink-dim">every scored street · y = raw Simpson (fixed across metrics) · tap a point for its breakdown{active.length < families.length ? ' · scores reflect your active cuisines' : ''}</p>
 		</div>
-		<div class="scatter">
+		<div class="scatter h-[280px] text-ink-muted sm:h-[340px]">
 			<ScatterChart
 				data={scatterPts}
 				x={(d) => d.n}
@@ -1321,7 +1563,7 @@
 							{#each points as pt (pt.data.id)}
 								{@const sel = pt.data.id === selected}
 								<circle
-									class="scat-pt"
+									class="scat-pt cursor-pointer transition-[r,stroke-width] duration-[120ms] hover:[r:7]"
 									cx={pt.x}
 									cy={pt.y}
 									r={sel ? 8 : 5}
@@ -1341,16 +1583,16 @@
 					{@const tip = context?.tooltip?.data as PolyProps | undefined}
 					{#if tip}
 						<Tooltip.Root>
-							<div class="scat-tip">
-								<strong>{tip.label ?? tip.name}</strong>
-								<span>{tip.simpson.toFixed(2)} · {tip.n} venues · {tip.kinds} kinds</span>
+							<div class="scat-tip grid gap-0.5">
+								<strong class="text-ink">{tip.label ?? tip.name}</strong>
+								<span class="text-[0.75rem] text-ink-muted">{tip.simpson.toFixed(2)} · {tip.n} venues · {tip.kinds} kinds</span>
 							</div>
 						</Tooltip.Root>
 					{/if}
 				{/snippet}
 			</ScatterChart>
 		</div>
-		<p class="hint">
+		<p class="hint mt-1.5 mb-0 text-[0.78rem] text-ink-dim">
 			Points follow the raw-Simpson Viridis ramp (independent of the metric toggle). The right
 			side of the plot is crowded and still low — more venues does <em>not</em> mean more
 			variety, which is the whole point.
@@ -1375,21 +1617,21 @@
 			: null}
 		{@const densityK = lenM > 0 ? s.kinds / (lenM / 100) : null}
 		{@const densityN = lenM > 0 ? s.n / (lenM / 100) : null}
-		<section class="card detail" id="street-map" aria-labelledby="detail-title">
-			<h2 id="detail-title">
-				{#if isRankable(s)}<span class="rank-badge">#{selectedMetricRank || '—'}</span>{/if}
+		<section class="card detail rounded-2xl border border-line bg-panel p-4 sm:p-5" id="street-map" aria-labelledby="detail-title">
+			<h2 id="detail-title" class="mt-0 mb-2.5 text-[1.05rem]">
+				{#if isRankable(s)}<span class="rank-badge mr-2 inline-grid place-items-center rounded-lg bg-accent px-2 py-0.5 align-middle text-[0.8rem] text-bg">#{selectedMetricRank || '—'}</span>{/if}
 				{s.label ?? s.name}
-				<span class="borough">{boroughLabel(s.id) || s.borough}</span>
+				<span class="borough ml-2 w-auto flex-none overflow-hidden text-ellipsis whitespace-nowrap text-[0.72rem] font-normal text-ink-dim">{boroughLabel(s.id) || s.borough}</span>
 			</h2>
 
 			<!-- dedicated street map: OSM line + every independent venue -->
-			<div class="street-map-card">
-				<div class="street-map-head">
+			<div class="street-map-card mt-3 mb-[18px]">
+				<div class="street-map-head mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1.5">
 					<div class="sm-title-wrap">
-						<span class="sm-title">{s.label ?? s.name}</span>
-						<span class="sm-borough">{boroughLabel(s.id) || s.borough}</span>
+						<span class="sm-title text-[0.95rem] font-bold">{s.label ?? s.name}</span>
+						<span class="sm-borough ml-2 text-[0.72rem] text-ink-dim">{boroughLabel(s.id) || s.borough}</span>
 					</div>
-					<span class="sm-meta">
+					<span class="sm-meta text-[0.75rem] tabular-nums text-ink-muted">
 						{#if geoLoading}
 							loading street map…
 						{:else}
@@ -1403,41 +1645,39 @@
 				</div>
 
 				{#if hasStreetGeometry}
-					<div class="street-map-wrap">
+					<div class="street-map-wrap relative overflow-hidden rounded-xl bg-map">
 						<div
 							bind:this={streetMapEl}
-							class="street-map-canvas"
+							class="street-map-canvas aspect-[800/420] w-full touch-manipulation bg-map"
 							role="img"
 							aria-label="Map of {s.label ?? s.name}: street line and {mapVenues.length} independent venues"
 						></div>
 						{#if !streetMapReady}
-							<p class="hint map-loading">rendering the street map…</p>
+							<p class={cn('hint absolute inset-0 m-0 grid place-items-center p-4 text-[0.78rem] text-ink-dim pointer-events-none', 'map-loading')}>rendering the street map…</p>
 						{/if}
 					</div>
 				{:else if geoLoading}
-					<p class="hint">loading street map…</p>
+					<p class="hint mt-1.5 mb-0 text-[0.78rem] text-ink-dim">loading street map…</p>
 				{:else}
-					<p class="hint">No OSM line or venue points available for this street.</p>
+					<p class="hint mt-1.5 mb-0 text-[0.78rem] text-ink-dim">No OSM line or venue points available for this street.</p>
 				{/if}
 
 				{#if mapFamilies.length}
-					<div class="street-legend" role="group" aria-label="filter venues by cuisine family">
+					<div class="street-legend mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="filter venues by cuisine family">
 						<button
-							class="chip"
-							class:sel={hiddenFamilies.length === 0}
+							class={cn('chip cursor-pointer rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft', hiddenFamilies.length === 0 && 'border-accent text-accent')}
 							onclick={() => (hiddenFamilies = [])}
 						>
 							all
 						</button>
 						{#each mapFamilies as item (item.f)}
 							<button
-								class="chip"
-								class:off={hiddenFamilies.includes(item.f)}
+								class={cn('chip cursor-pointer rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft', hiddenFamilies.includes(item.f) && 'opacity-35 line-through')}
 								onclick={() => toggleMapFamily(item.f)}
 								aria-pressed={!hiddenFamilies.includes(item.f)}
 							>
 								<span
-									class="fam-dot"
+									class="fam-dot mr-[5px] inline-block h-[9px] w-[9px] rounded-full align-middle"
 									style="background: {item.f === 'unknown' ? '#7a8290' : famColor(item.f)}"
 								></span>
 								{item.f === 'unknown' ? 'unknown' : famLabel(item.f)} · {item.count}
@@ -1445,19 +1685,19 @@
 						{/each}
 					</div>
 				{/if}
-				<p class="hint">
+				<p class="hint mt-1.5 mb-0 text-[0.78rem] text-ink-dim">
 					Every independent venue on the street (chains excluded, matching the index). FHRS
 					geocodes are postcode centroids, so coincident dots are nudged apart for display.
 				</p>
 			</div>
 
 			{#if isRankable(s)}
-				<div class="score-row">
+				<div class="score-row my-3 flex flex-wrap items-center gap-5">
 					<div class="score-big">
-						<span class="num">{metricNum(s.metric ?? null)}</span>
-						<span class="of">{metricUnit()}</span>
+						<span class="num text-[3.4rem] font-extrabold leading-none text-accent">{metricNum(s.metric ?? null)}</span>
+						<span class="of block text-[0.75rem] text-ink-dim">{metricUnit()}</span>
 					</div>
-					<p class="plain">
+					<p class="plain m-0 min-w-[240px] flex-1 text-ink-soft">
 						Pick two venues at random on {s.label ?? s.name}: about
 						<strong>{fmtPct(s.simpson)}</strong> of the time they serve
 						<strong>different</strong> cuisines (raw Simpson {s.simpson.toFixed(2)}).
@@ -1477,77 +1717,77 @@
 					</p>
 				</div>
 
-				<div class="stat-grid">
-					<div class="stat"><span class="v">{s.n}</span><span class="k">venues scored</span></div>
-					<div class="stat"><span class="v">{s.kinds}</span><span class="k">cuisine kinds</span></div>
-					<div class="stat"><span class="v">{eff.toFixed(1)}</span><span class="k">effective kinds*</span></div>
-					<div class="stat"><span class="v">#{selectedMetricRank || '—'}</span><span class="k">rank in area</span></div>
-					<div class="stat">
-						<span class="v">{lenM >= 1000 ? `${(lenM / 1000).toFixed(1)}km` : `${Math.round(lenM)}m`}</span>
-						<span class="k">street length</span>
+				<div class="stat-grid mt-2.5 mb-[18px] grid grid-cols-2 gap-2 sm:grid-cols-4">
+					<div class="stat rounded-[10px] bg-panel-2 p-2.5 text-center"><span class="v block text-[1.15rem] font-bold">{s.n}</span><span class="k text-[0.68rem] text-ink-dim">venues scored</span></div>
+					<div class="stat rounded-[10px] bg-panel-2 p-2.5 text-center"><span class="v block text-[1.15rem] font-bold">{s.kinds}</span><span class="k text-[0.68rem] text-ink-dim">cuisine kinds</span></div>
+					<div class="stat rounded-[10px] bg-panel-2 p-2.5 text-center"><span class="v block text-[1.15rem] font-bold">{eff.toFixed(1)}</span><span class="k text-[0.68rem] text-ink-dim">effective kinds*</span></div>
+					<div class="stat rounded-[10px] bg-panel-2 p-2.5 text-center"><span class="v block text-[1.15rem] font-bold">#{selectedMetricRank || '—'}</span><span class="k text-[0.68rem] text-ink-dim">rank in area</span></div>
+					<div class="stat rounded-[10px] bg-panel-2 p-2.5 text-center">
+						<span class="v block text-[1.15rem] font-bold">{lenM >= 1000 ? `${(lenM / 1000).toFixed(1)}km` : `${Math.round(lenM)}m`}</span>
+						<span class="k text-[0.68rem] text-ink-dim">street length</span>
 					</div>
-					<div class="stat">
-						<span class="v">{densityK == null ? '—' : densityK.toFixed(1)}</span>
-						<span class="k">kinds / 100 m</span>
+					<div class="stat rounded-[10px] bg-panel-2 p-2.5 text-center">
+						<span class="v block text-[1.15rem] font-bold">{densityK == null ? '—' : densityK.toFixed(1)}</span>
+						<span class="k text-[0.68rem] text-ink-dim">kinds / 100 m</span>
 					</div>
-					<div class="stat">
-						<span class="v">{densityN == null ? '—' : densityN.toFixed(1)}</span>
-						<span class="k">venues / 100 m</span>
+					<div class="stat rounded-[10px] bg-panel-2 p-2.5 text-center">
+						<span class="v block text-[1.15rem] font-bold">{densityN == null ? '—' : densityN.toFixed(1)}</span>
+						<span class="k text-[0.68rem] text-ink-dim">venues / 100 m</span>
 					</div>
 				</div>
 
-				<h3>The mix</h3>
-				<div class="bars">
+				<h3 class="mt-4 mb-2 text-[0.72rem] uppercase tracking-[0.14em] text-ink-dim">The mix</h3>
+				<div class="bars grid gap-1.5">
 					{#each shown as [label, cnt] (label)}
 						{@const pct = cnt / Math.max(total, 1)}
-						<div class="bar-row">
+						<div class="bar-row grid grid-cols-[minmax(90px,120px)_1fr_30px] items-center gap-2.5 text-[0.8rem] sm:grid-cols-[minmax(110px,170px)_1fr_34px]">
 							<span class="bar-label">{famLabel(label)}</span>
-							<div class="bar-track">
-								<div class="bar" style="width: {pct * 100}%; background: {famColor(famOf(label))}"></div>
+							<div class="bar-track h-3.5 overflow-hidden rounded-[4px] bg-panel-2">
+								<div class="bar h-full rounded-[4px]" style="width: {pct * 100}%; background: {famColor(famOf(label))}"></div>
 							</div>
-							<span class="bar-val">{cnt}</span>
+							<span class="bar-val text-right tabular-nums text-ink-muted">{cnt}</span>
 						</div>
 					{/each}
 					{#if restSum > 0}
-						<div class="bar-row">
+						<div class="bar-row grid grid-cols-[minmax(90px,120px)_1fr_30px] items-center gap-2.5 text-[0.8rem] sm:grid-cols-[minmax(110px,170px)_1fr_34px]">
 							<span class="bar-label">other kinds</span>
-							<div class="bar-track">
-								<div class="bar" style="width: {(restSum / Math.max(total, 1)) * 100}%; background: #7a8290"></div>
+							<div class="bar-track h-3.5 overflow-hidden rounded-[4px] bg-panel-2">
+								<div class="bar h-full rounded-[4px]" style="width: {(restSum / Math.max(total, 1)) * 100}%; background: #7a8290"></div>
 							</div>
-							<span class="bar-val">{restSum}</span>
+							<span class="bar-val text-right tabular-nums text-ink-muted">{restSum}</span>
 						</div>
 					{/if}
 				</div>
 
-				<h3>A taste of the street</h3>
-				<p class="hint" style="margin: 0 0 8px">
+				<h3 class="mt-4 mb-2 text-[0.72rem] uppercase tracking-[0.14em] text-ink-dim">A taste of the street</h3>
+				<p class="hint mt-0 mb-2 text-[0.78rem] text-ink-dim">
 					{sample.length} of {s.n} venues, picked to show the range
 				</p>
-				<ul class="venues">
+				<ul class="venues m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-x-3.5 gap-y-1.5 p-0">
 					{#each sample as v, i (`${v.name}#${i}`)}
-						<li>
-							<span class="dot" style="background: {famColor(v.family)}"></span>
-							<span class="vname">{v.name}</span>
-							<span class="vfam">{famLabel(v.specific || v.family)}</span>
+						<li class="flex items-baseline gap-2 rounded-lg bg-panel-2 px-2 py-[5px] text-[0.82rem]">
+							<span class="dot h-2.5 w-2.5 flex-none self-center rounded-full" style="background: {famColor(v.family)}"></span>
+							<span class="vname flex-1 overflow-hidden text-ellipsis whitespace-nowrap">{v.name}</span>
+							<span class="vfam flex-none text-[0.7rem] uppercase tracking-[0.06em] text-ink-dim">{famLabel(v.specific || v.family)}</span>
 							{#if v.cuisine_source === 'fsq'}
-								<span class="vsrc" title="Cuisine inferred from Foursquare OS Places">FSQ</span>
+								<span class="vsrc flex-none rounded-[4px] border border-[#1e3a4a] px-1 py-px text-[0.58rem] font-bold tracking-[0.08em] text-accent-2" title="Cuisine inferred from Foursquare OS Places">FSQ</span>
 							{/if}
 						</li>
 					{/each}
 				</ul>
 
-				<details class="math">
-					<summary>where the number comes from</summary>
+				<details class="math mt-3.5 text-[0.85rem] text-ink-muted">
+					<summary class="cursor-pointer text-ink-soft">where the number comes from</summary>
 					<p>
 						<code>D = 1 − Σ (share)²</code> — for {s.label ?? s.name}, the squared shares sum to
 						<strong>{sumSq.toFixed(3)}</strong>, so D = 1 − {sumSq.toFixed(3)} = <strong>{s.simpson.toFixed(3)}</strong>.
 						Squaring is what makes one dominant cuisine weigh so heavily.
 					</p>
-					<p class="footnote">* effective kinds = e<sup>Shannon</sup>: how many
+					<p class="footnote text-[0.75rem] text-ink-dim">* effective kinds = e<sup>Shannon</sup>: how many
 						equal-sized cuisines would give the same diversity ({s.shannon.toFixed(2)}).</p>
 				</details>
 			{:else}
-				<p class="note">
+				<p class="note mt-3.5 mb-0 rounded-[10px] border border-line-strong bg-elevated px-3 py-2.5 text-[0.85rem] text-ink-soft">
 					{#if s.n >= MIN_N}
 						At {Math.round(lenM)} m this street is shorter than {Math.round(MIN_LENGTH_M)} m — too small to be a real street, so it isn't ranked.
 					{:else}
@@ -1557,12 +1797,12 @@
 					The map above still shows every independent venue.
 				</p>
 				{#if s.n >= 2}
-					<div class="score-row">
+					<div class="score-row my-3 flex flex-wrap items-center gap-5">
 						<div class="score-big">
-							<span class="num">{s.simpson.toFixed(2)}</span>
-							<span class="of">raw Simpson (unranked)</span>
+							<span class="num text-[3.4rem] font-extrabold leading-none text-accent">{s.simpson.toFixed(2)}</span>
+							<span class="of block text-[0.75rem] text-ink-dim">raw Simpson (unranked)</span>
 						</div>
-						<p class="plain">
+						<p class="plain m-0 min-w-[240px] flex-1 text-ink-soft">
 							Pick two venues at random on {s.label ?? s.name}: about
 							<strong>{fmtPct(s.simpson)}</strong> of the time they serve
 							<strong>different</strong> cuisines — but
@@ -1579,27 +1819,27 @@
 	{/if}
 
 	<!-- ============================== leaderboard -->
-	<section class="card" aria-labelledby="board-title">
-		<h2 id="board-title">
+	<section class="card rounded-2xl border border-line bg-panel p-4 sm:p-5" aria-labelledby="board-title">
+		<h2 id="board-title" class="mt-0 mb-2.5 text-[1.05rem]">
 			{metric === 'length'
 				? 'Most diverse for their length'
 				: metric === 'density'
 					? 'Most cuisine kinds per 100 m'
 					: 'Most diverse streets'}
 		</h2>
-		<ol class="board">
+		<ol class="board m-0 grid list-none gap-1 p-0">
 			{#each leaderboard as p (p.id)}
 				{@const mv = p.metric ?? 0}
 				{@const barPct = metricDomain[1] > metricDomain[0]
 					? Math.max(0, Math.min(100, ((mv - metricDomain[0]) / (metricDomain[1] - metricDomain[0])) * 100))
 					: mv * 100}
 				<li>
-					<button class="row" class:sel={selected === p.id} onclick={() => { selected = p.id; document.getElementById('detail-title')?.scrollIntoView({ behavior: 'smooth' }); }}>
-						<span class="rank">{leaderboard.indexOf(p) + 1}</span>
-						<span class="name">{p.label ?? p.name}</span>
-						<span class="borough">{boroughLabel(p.id) || p.borough}</span>
-						<span class="mini-track"><span class="mini-bar" style="width: {barPct}%; background: {cScale(mv)}"></span></span>
-						<span class="d">{fmtMetric(p.metric)}</span>
+					<button class={cn('row flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] border border-transparent bg-transparent px-2.5 py-2 text-left text-inherit hover:bg-panel-3', selected === p.id && 'border-accent')} onclick={() => { selected = p.id; document.getElementById('detail-title')?.scrollIntoView({ behavior: 'smooth' }); }}>
+						<span class="rank w-5 text-[0.8rem] text-ink-dim">{leaderboard.indexOf(p) + 1}</span>
+						<span class="name w-[110px] flex-none overflow-hidden text-ellipsis whitespace-nowrap sm:w-[150px]">{p.label ?? p.name}</span>
+						<span class="borough hidden w-[110px] flex-none overflow-hidden text-ellipsis whitespace-nowrap text-[0.72rem] font-normal text-ink-dim sm:block">{boroughLabel(p.id) || p.borough}</span>
+						<span class="mini-track h-2 flex-1 overflow-hidden rounded-[4px] bg-panel-2"><span class="mini-bar block h-full" style="width: {barPct}%; background: {cScale(mv)}"></span></span>
+						<span class="d w-[68px] whitespace-nowrap text-right text-[0.82rem] font-bold tabular-nums text-accent">{fmtMetric(p.metric)}</span>
 					</button>
 				</li>
 			{/each}
@@ -1607,17 +1847,17 @@
 	</section>
 
 	<!-- ============================== method -->
-	<section class="card method">
-		<h2>How this was measured</h2>
-		<ul>
+	<section class="card method rounded-2xl border border-line bg-panel p-4 sm:p-5">
+		<h2 class="mt-0 mb-2.5 text-[1.05rem]">How this was measured</h2>
+		<ul class="m-0 grid gap-2 pl-[18px] text-[0.88rem] text-ink-muted">
 			<li><strong>Venues</strong> come from the Food Standards Agency's FHRS open data (hygiene-rated food businesses), enriched with OpenStreetMap cuisine tags and Foursquare OS Places categories where venues match.</li>
 			<li><strong>Cuisines</strong> are grouped into {families.length} broad families; streets need at least {MIN_N} venues and a length of at least {Math.round(MIN_LENGTH_M)} m to be scored.</li>
 			<li><strong>Independents only:</strong> {dataStats.venuesChains} chain venues (Pret, Costa, McDonald's, Greggs…) are excluded — we're scoring independent food scenes. A venue counts as a chain if its brand is a known UK multi-site name, or the same name appears 3+ times in the area.</li>
 			<li><strong>Coverage:</strong> {Math.round(dataStats.coverage * 100)}% of {dataStats.venuesTotal} independent venues in {area} could be assigned a cuisine ({dataStats.venuesScored} scored); {dataStats.cuisineFromFsq} of those cuisines were filled from Foursquare OS Places.</li>
 			<li><strong>Strengths of the index:</strong> it captures variety <em>and</em> balance — a street of 37 Italians + 3 others scores 0.14, an even six-way mix scores 0.83.</li>
-			<li><strong>Length normalisation:</strong> street lengths are OSM way lengths inside the five boroughs (boundary-truncated, with cross-borough streets aggregated by name). The Simpson index is a pairwise probability, so it is only weakly length-dependent: over rankable streets with a known length (and at least {MIN_N} venues), corr(Simpson, log length) ≈ 0.27, corr(cuisine kinds, log length) ≈ 0.48 and corr(kinds, log n) ≈ 0.89. The real length/sampling effect is on <em>richness</em>, which is why we also show a length-adjusted Simpson (score ÷ the OLS-expected score for that length) and a per-100 m richness density.</li>
+			<li><strong>Length normalisation:</strong> street lengths are OSM way lengths inside {area} (boundary-truncated, with cross-borough streets aggregated by name). The Simpson index is a pairwise probability, so it is only weakly length-dependent: over rankable streets with a known length (and at least {MIN_N} venues), corr(Simpson, log length) ≈ 0.27, corr(cuisine kinds, log length) ≈ 0.48 and corr(kinds, log n) ≈ 0.89. The real length/sampling effect is on <em>richness</em>, which is why we also show a length-adjusted Simpson (score ÷ the OLS-expected score for that length) and a per-100 m richness density.</li>
 		</ul>
-		<p class="footnote">
+		<p class="footnote text-[0.75rem] text-ink-dim">
 			Data: © Food Standards Agency (OGL) · © OpenStreetMap contributors (ODbL) · © Foursquare (Apache 2.0).
 			Full methodology in the project's <code>openwiki/</code> knowledge bundle.
 		</p>
@@ -1625,23 +1865,23 @@
 	{/if}
 
 	<!-- ============================== data, licences & privacy -->
-	<section class="card licences" aria-labelledby="licences-title">
-		<h2 id="licences-title">Data, licences &amp; privacy</h2>
-		<ul>
+	<section class="card licences rounded-2xl border border-line bg-panel p-4 sm:p-5" aria-labelledby="licences-title">
+		<h2 id="licences-title" class="mt-0 mb-2.5 text-[1.05rem]">Data, licences &amp; privacy</h2>
+		<ul class="m-0 grid gap-1.5 pl-[18px] text-[0.76rem] text-ink-muted">
 			<li>
 				Map data © OpenStreetMap contributors, available under the
-				<a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">Open Database License (ODbL)</a>.
-				See <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">openstreetmap.org/copyright</a>.
+				<a class="text-accent" href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">Open Database License (ODbL)</a>.
+				See <a class="text-accent" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">openstreetmap.org/copyright</a>.
 			</li>
 			<li>
 				Contains public sector information licensed under the
-				<a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener noreferrer">Open Government Licence v3.0</a>.
+				<a class="text-accent" href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener noreferrer">Open Government Licence v3.0</a>.
 				Food hygiene rating data © Food Standards Agency and participating local authorities.
-				See <a href="https://ratings.food.gov.uk/terms-and-conditions" target="_blank" rel="noopener noreferrer">ratings.food.gov.uk terms</a>; ratings are as of each business's inspection date.
+				See <a class="text-accent" href="https://ratings.food.gov.uk/terms-and-conditions" target="_blank" rel="noopener noreferrer">ratings.food.gov.uk terms</a>; ratings are as of each business's inspection date.
 			</li>
 			<li>
 				Basemap:
-				<a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> © OpenMapTiles Data from OpenStreetMap.
+				<a class="text-accent" href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> © OpenMapTiles Data from OpenStreetMap.
 			</li>
 			<li>
 				Cuisine labels are <strong>inferred</strong> (from OSM tags, Foursquare OS Places and name heuristics) and chain flags are <strong>heuristic</strong>, so some may be wrong. Ratings and business details are as of retrieval.
@@ -1655,703 +1895,3 @@
 		</ul>
 	</section>
 	</div>
-
-<style>
-	:global(html) {
-		background: #0b0e14;
-		/* layerchart components (incl. the portaled tooltip) resolve against these */
-		color-scheme: dark;
-		--color-surface-content: #aab2c5;
-		--color-surface-100: #0b0e14;
-		--color-surface-300: #0b0e14;
-	}
-	:global(body) {
-		margin: 0;
-		background: #0b0e14;
-		color: #e8eaf0;
-		font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
-		line-height: 1.5;
-	}
-	.page {
-		max-width: 1100px;
-		margin: 0 auto;
-		padding: 16px;
-		display: grid;
-		gap: 16px;
-	}
-	.hero {
-		padding: 28px 4px 6px;
-	}
-	.kicker {
-		text-transform: uppercase;
-		letter-spacing: 0.16em;
-		font-size: 0.68rem;
-		color: #fde725;
-		margin: 0 0 10px;
-	}
-	h1 {
-		font-size: clamp(1.7rem, 5.5vw, 2.8rem);
-		line-height: 1.12;
-		margin: 0 0 12px;
-		max-width: 20ch;
-	}
-	h1 em {
-		font-style: normal;
-		color: #fde725;
-	}
-	.lede {
-		color: #aab2c5;
-		max-width: 56ch;
-		margin: 0 0 16px;
-	}
-	.hero-chips {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-	}
-	.borough-picker {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-		margin-top: 12px;
-	}
-	.chip {
-		font: inherit;
-		font-size: 0.78rem;
-		padding: 6px 12px;
-		border-radius: 999px;
-		border: 1px solid #2c3444;
-		background: #131826;
-		color: #cdd4e4;
-		cursor: pointer;
-	}
-	.chip.big {
-		cursor: default;
-	}
-	.chip.sel {
-		border-color: #fde725;
-		color: #fde725;
-	}
-	.card {
-		background: #0e121b;
-		border: 1px solid #232936;
-		border-radius: 16px;
-		padding: 20px;
-	}
-	h2 {
-		font-size: 1.05rem;
-		margin: 0 0 10px;
-	}
-	.sec-head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 8px;
-	}
-	.hint {
-		font-size: 0.78rem;
-		color: #8b93a7;
-		margin: 6px 0 0;
-	}
-	/* toy explainer */
-	.toy-picker {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-		margin: 14px 0;
-	}
-	.toy-picker .chip {
-		line-height: 1.35;
-		text-align: left;
-	}
-	.toy-picker .chip strong {
-		color: inherit;
-	}
-	.toy-grid {
-		display: grid;
-		gap: 14px;
-	}
-	.toy-dots {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 5px;
-		padding: 12px;
-		background: #131826;
-		border-radius: 12px;
-	}
-	.dot {
-		width: 14px;
-		height: 14px;
-		border-radius: 50%;
-		display: inline-block;
-	}
-	.toy-tally {
-		margin: 10px 0 0;
-		font-size: 0.85rem;
-		color: #aab2c5;
-	}
-	.pair {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		margin-top: 12px;
-		flex-wrap: wrap;
-	}
-	.pair-chip {
-		color: #0b0e14;
-		font-weight: 700;
-		font-size: 0.8rem;
-		padding: 4px 12px;
-		border-radius: 999px;
-	}
-	.pair-vs {
-		font-size: 0.85rem;
-		color: #aab2c5;
-		font-style: italic;
-		min-width: 72px;
-		text-align: center;
-	}
-	.pair.same .pair-vs {
-		color: #f25f5c;
-		font-style: normal;
-		font-weight: 600;
-	}
-	button.primary {
-		font: inherit;
-		font-weight: 600;
-		color: #0b0e14;
-		background: #fde725;
-		border: 0;
-		border-radius: 10px;
-		padding: 10px 16px;
-		cursor: pointer;
-	}
-	button.primary:active {
-		transform: translateY(1px);
-	}
-	.gran {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 6px;
-		margin-bottom: 10px;
-	}
-	.toggles {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 6px;
-	}
-	.chip.off {
-		opacity: 0.35;
-		text-decoration: line-through;
-	}
-	/* search */
-	.search-box {
-		position: relative;
-	}
-	.search-box input {
-		width: 100%;
-		box-sizing: border-box;
-		font: inherit;
-		font-size: 0.95rem;
-		color: #e8eaf0;
-		background: #131826;
-		border: 1px solid #2c3444;
-		border-radius: 10px;
-		padding: 11px 14px;
-	}
-	.search-box input::placeholder {
-		color: #8b93a7;
-	}
-	.search-box input:focus {
-		outline: none;
-		border-color: #fde725;
-	}
-	.search-results {
-		position: absolute;
-		z-index: 20;
-		top: calc(100% + 6px);
-		left: 0;
-		right: 0;
-		margin: 0;
-		padding: 4px;
-		list-style: none;
-		background: #151b29;
-		border: 1px solid #2c3444;
-		border-radius: 10px;
-		box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
-		max-height: 320px;
-		overflow-y: auto;
-	}
-	.search-result {
-		display: flex;
-		align-items: baseline;
-		gap: 10px;
-		width: 100%;
-		font: inherit;
-		font-size: 0.85rem;
-		text-align: left;
-		color: #e8eaf0;
-		background: transparent;
-		border: 0;
-		border-radius: 8px;
-		padding: 8px 10px;
-		cursor: pointer;
-	}
-	.search-result:hover,
-	.search-result:focus-visible {
-		background: #1e2637;
-		outline: none;
-	}
-	.sr-name {
-		flex: 1;
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	.sr-borough {
-		flex: none;
-		color: #8b93a7;
-		font-size: 0.72rem;
-	}
-	.sr-count {
-		flex: none;
-		color: #fde725;
-		font-size: 0.72rem;
-		font-variant-numeric: tabular-nums;
-	}
-	.sr-empty {
-		padding: 10px;
-		color: #8b93a7;
-		font-size: 0.82rem;
-	}
-	/* per-street map */
-	.street-map-card {
-		margin: 12px 0 18px;
-	}
-	.street-map-head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 6px 12px;
-		margin-bottom: 8px;
-	}
-	.sm-title {
-		font-weight: 700;
-		font-size: 0.95rem;
-	}
-	.sm-borough {
-		margin-left: 8px;
-		font-size: 0.72rem;
-		color: #8b93a7;
-	}
-	.sm-meta {
-		font-size: 0.75rem;
-		color: #aab2c5;
-		font-variant-numeric: tabular-nums;
-	}
-	.street-map-wrap {
-		position: relative;
-		border-radius: 12px;
-		overflow: hidden;
-		background: #0d1119;
-	}
-	.street-map-canvas {
-		width: 100%;
-		aspect-ratio: 800 / 420;
-		background: #0d1119;
-		touch-action: manipulation;
-	}
-	.street-legend {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 6px;
-		margin-top: 10px;
-	}
-	.fam-dot {
-		display: inline-block;
-		width: 9px;
-		height: 9px;
-		border-radius: 50%;
-		margin-right: 5px;
-		vertical-align: middle;
-	}
-	.note {
-		margin: 14px 0 0;
-		padding: 10px 12px;
-		border-radius: 10px;
-		background: #1a2030;
-		border: 1px solid #2c3444;
-		color: #cdd4e4;
-		font-size: 0.85rem;
-	}
-	/* map */
-	.legend {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		margin-bottom: 8px;
-	}
-	.ramp {
-		flex: 1;
-		height: 10px;
-		border-radius: 5px;
-		max-width: 380px;
-	}
-	.word {
-		font-size: 0.72rem;
-		color: #8b93a7;
-		font-style: italic;
-	}
-	.map {
-		position: relative;
-		min-height: 380px;
-		height: 62vh;
-		max-height: 640px;
-		border-radius: 12px;
-		background: #0d1119;
-		overflow: hidden;
-		cursor: pointer;
-	}
-	.map-canvas {
-		position: absolute;
-		inset: 0;
-	}
-	.map-loading {
-		position: absolute;
-		inset: 0;
-		display: grid;
-		place-items: center;
-		margin: 0;
-		padding: 16px;
-		pointer-events: none;
-	}
-	/* MapLibre popups are outside Svelte's scoping, so style them globally */
-	:global(.maplibregl-popup-content) {
-		background: #1a2030;
-		border: 1px solid #2c3444;
-		border-radius: 9px;
-		padding: 7px 10px;
-		box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
-		color: #aab2c5;
-	}
-	:global(.maplibregl-popup-tip) {
-		display: none;
-	}
-	:global(.ml-tip) {
-		display: grid;
-		gap: 2px;
-		max-width: 220px;
-		font-size: 0.78rem;
-		color: #aab2c5;
-		white-space: nowrap;
-	}
-	:global(.ml-tip strong) {
-		color: #e8eaf0;
-	}
-	:global(.ml-tip-src) {
-		font-size: 0.64rem;
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
-		color: #7dd3fc;
-	}
-	/* scatter */
-	.scatter {
-		height: 340px;
-		/* layerchart axis/tooltip vars, dark-themed to match the page */
-		--color-surface-content: #aab2c5;
-		--color-surface-100: #0b0e14;
-		--color-surface-300: #0b0e14;
-		color: #aab2c5;
-	}
-	.scat-pt {
-		cursor: pointer;
-		transition: r 120ms, stroke-width 120ms;
-	}
-	.scat-pt:hover {
-		r: 7;
-	}
-	.scat-tip {
-		display: grid;
-		gap: 2px;
-	}
-	.scat-tip strong {
-		color: #e8eaf0;
-	}
-	.scat-tip span {
-		color: #aab2c5;
-		font-size: 0.75rem;
-	}
-	/* detail */
-	.rank-badge {
-		display: inline-grid;
-		place-items: center;
-		background: #fde725;
-		color: #0b0e14;
-		border-radius: 8px;
-		font-size: 0.8rem;
-		padding: 2px 8px;
-		margin-right: 8px;
-		vertical-align: middle;
-	}
-	.score-row {
-		display: flex;
-		gap: 20px;
-		align-items: center;
-		flex-wrap: wrap;
-		margin: 12px 0;
-	}
-	.score-big .num {
-		font-size: 3.4rem;
-		font-weight: 800;
-		color: #fde725;
-		line-height: 1;
-	}
-	.score-big .of {
-		display: block;
-		font-size: 0.75rem;
-		color: #8b93a7;
-	}
-	.plain {
-		flex: 1;
-		min-width: 240px;
-		margin: 0;
-		color: #cdd4e4;
-	}
-	.stat-grid {
-		display: grid;
-		grid-template-columns: repeat(4, 1fr);
-		gap: 8px;
-		margin: 10px 0 18px;
-	}
-	.stat {
-		background: #131826;
-		border-radius: 10px;
-		padding: 10px;
-		text-align: center;
-	}
-	.stat .v {
-		display: block;
-		font-weight: 700;
-		font-size: 1.15rem;
-	}
-	.stat .k {
-		font-size: 0.68rem;
-		color: #8b93a7;
-	}
-	h3 {
-		font-size: 0.72rem;
-		text-transform: uppercase;
-		letter-spacing: 0.14em;
-		color: #8b93a7;
-		margin: 16px 0 8px;
-	}
-	.bars {
-		display: grid;
-		gap: 6px;
-	}
-	.bar-row {
-		display: grid;
-		grid-template-columns: minmax(110px, 170px) 1fr 34px;
-		gap: 10px;
-		align-items: center;
-		font-size: 0.8rem;
-	}
-	.bar-track {
-		background: #131826;
-		border-radius: 4px;
-		height: 14px;
-		overflow: hidden;
-	}
-	.bar {
-		height: 100%;
-		border-radius: 4px;
-	}
-	.bar-val {
-		text-align: right;
-		font-variant-numeric: tabular-nums;
-		color: #aab2c5;
-	}
-	.venues {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-		gap: 6px 14px;
-	}
-	.venues li {
-		display: flex;
-		align-items: baseline;
-		gap: 8px;
-		padding: 5px 8px;
-		background: #131826;
-		border-radius: 8px;
-		font-size: 0.82rem;
-	}
-	.venues .dot {
-		flex: none;
-		width: 10px;
-		height: 10px;
-		border-radius: 50%;
-		align-self: center;
-	}
-	.vname {
-		flex: 1;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	.vfam {
-		flex: none;
-		color: #8b93a7;
-		font-size: 0.7rem;
-		text-transform: uppercase;
-		letter-spacing: 0.06em;
-	}
-	.vsrc {
-		flex: none;
-		font-size: 0.58rem;
-		font-weight: 700;
-		letter-spacing: 0.08em;
-		color: #7dd3fc;
-		border: 1px solid #1e3a4a;
-		border-radius: 4px;
-		padding: 1px 4px;
-	}
-	.math {
-		margin-top: 14px;
-		font-size: 0.85rem;
-		color: #aab2c5;
-	}
-	.math summary {
-		cursor: pointer;
-		color: #cdd4e4;
-	}
-	.footnote {
-		font-size: 0.75rem;
-		color: #8b93a7;
-	}
-	/* leaderboard */
-	.board {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: grid;
-		gap: 4px;
-	}
-	.row {
-		display: flex;
-		gap: 10px;
-		align-items: center;
-		width: 100%;
-		padding: 8px 10px;
-		background: transparent;
-		border: 1px solid transparent;
-		border-radius: 10px;
-		color: inherit;
-		font: inherit;
-		cursor: pointer;
-		text-align: left;
-	}
-	.row:hover {
-		background: #151b29;
-	}
-	.row.sel {
-		border-color: #fde725;
-	}
-	.rank {
-		width: 20px;
-		color: #8b93a7;
-		font-size: 0.8rem;
-	}
-	.name {
-		flex: none;
-		width: 150px;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	.borough {
-		flex: none;
-		width: 110px;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		font-size: 0.72rem;
-		font-weight: 400;
-		color: #8b93a7;
-	}
-	.detail .borough {
-		margin-left: 8px;
-		width: auto;
-	}
-	.mini-track {
-		flex: 1;
-		height: 8px;
-		background: #131826;
-		border-radius: 4px;
-		overflow: hidden;
-	}
-	.mini-bar {
-		display: block;
-		height: 100%;
-	}
-	.d {
-		width: 68px;
-		text-align: right;
-		font-variant-numeric: tabular-nums;
-		color: #fde725;
-		font-weight: 700;
-		font-size: 0.82rem;
-		white-space: nowrap;
-	}
-	.method ul {
-		margin: 0;
-		padding-left: 18px;
-		color: #aab2c5;
-		font-size: 0.88rem;
-		display: grid;
-		gap: 8px;
-	}
-	.licences ul {
-		margin: 0;
-		padding-left: 18px;
-		color: #aab2c5;
-		font-size: 0.76rem;
-		display: grid;
-		gap: 6px;
-	}
-	.licences a {
-		color: #fde725;
-	}
-	@media (max-width: 640px) {
-		.page {
-			padding: 12px;
-		}
-		.card {
-			padding: 16px;
-		}
-		.map {
-			height: 58vh;
-			min-height: 320px;
-		}
-		.scatter {
-			height: 280px;
-		}
-		.stat-grid {
-			grid-template-columns: repeat(2, 1fr);
-		}
-		.name {
-			width: 110px;
-		}
-		.row .borough {
-			display: none;
-		}
-		.bar-row {
-			grid-template-columns: minmax(90px, 120px) 1fr 30px;
-		}
-	}
-</style>
