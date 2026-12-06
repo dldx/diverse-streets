@@ -838,6 +838,12 @@
 				}
 			}
 		}
+		// the selected street is highlighted from its full per-borough geometry
+		// (`mapLines`); draw its coloured core from the same geometry so the
+		// highlight and the street coincide at high zoom
+		if (selected && linesById.has(selected) && mapLines.length) {
+			linesById.set(selected, mapLines);
+		}
 		for (const [id, lines] of linesById) {
 			const entry = index?.streets[id];
 			const name = entry?.name ?? id;
