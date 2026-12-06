@@ -11,7 +11,8 @@ can load stats/search instantly and lazy-stream borough geometry:
                                   --include-features; the current webapp does
                                   not read `features`, so it is omitted by
                                   default to keep the payload small)
-  <outdir>/overview.json          simplified lines for rankable streets only:
+  <outdir>/overview.json          rankable streets only, reusing the exact
+                                  per-borough streetLines (no extra simplify):
                                   {"streetLines": {<street_id>: [[[lon,lat],...]]}}
   <outdir>/streets.pmtiles        PMTiles vector archive of *every* street line
                                   (rankable and not), layer `streets`, used by
@@ -19,9 +20,12 @@ can load stats/search instantly and lazy-stream borough geometry:
 
 The index is built once; each borough's geometry is simplified and rounded
 independently until *that file* fits `--per-borough-mb` (default 3 MB). The
-overview uses the coarsest simplification that fits `--overview-mb` (default
-4 MB), sourcing lines from the per-borough `streetLines` and merging/deduping
-by street id. `--max-mb` is now only a soft warning on the summed payload.
+overview reuses the exact per-borough `streetLines` geometry (already
+simplified with `LINE_SIMPLIFY`/`LINE_DP`), merging/deduping by street id with
+no extra simplification, so its coloured core matches the full lines exactly.
+`--overview-mb` (default 4 MB) is now only an advisory size: exceeding it
+prints a warning but the exact geometry is still written. `--max-mb` is also
+only a soft warning on the summed payload.
 
 PMTiles output (on by default; `--no-pmtiles` disables and removes the file):
 one MultiLineString feature per street entity (duplicate segments across
@@ -347,9 +351,17 @@ def load_ways(tags: list[str], elements_by_tag: dict, boundaries: dict):
     The boundary check runs on the original geometry (before simplification), so
     a street that dips into the borough is kept regardless of later tolerance.
     Dedupe by OSM way id: borough queries can return the same way twice.
+
+    Return ``(ways, way_tags)``. ``ways`` keeps one entry per unique way (the
+    first intersecting tag is its owner, used for clustering and length), while
+    ``way_tags[i]`` records every tag in ``tags`` order whose elements contain
+    the way id *and* whose boundary the way intersects. A way that spans two
+    boroughs therefore appears once in ``ways`` but under both tags in
+    ``way_tags``, so its geometry can be emitted (clipped) per borough.
     """
     ways = []
-    seen: set[str] = set()
+    way_tags: list[list[str]] = []
+    index_by_id: dict[str, int] = {}
     for tag in tags:
         boundary = boundaries[tag]
         for el in elements_by_tag[tag]:
@@ -358,17 +370,22 @@ def load_ways(tags: list[str], elements_by_tag: dict, boundaries: dict):
             if not name or len(coords) < 2:
                 continue
             way_id = f"{el['type']}/{el['id']}"
-            if way_id in seen:
+            if way_id in index_by_id:
+                i = index_by_id[way_id]
+                if tag not in way_tags[i] and (
+                        boundary is None or ways[i][2].intersects(boundary)):
+                    way_tags[i].append(tag)
                 continue
             line = LineString(coords)
             if boundary is not None and not line.intersects(boundary):
                 continue
-            seen.add(way_id)
+            index_by_id[way_id] = len(ways)
             ways.append((tag, name, line))
-    return ways
+            way_tags.append([tag])
+    return ways, way_tags
 
 
-def cluster_ways(ways) -> tuple[dict[str, dict], dict[int, str]]:
+def cluster_ways(ways, way_tags) -> tuple[dict[str, dict], dict[int, str]]:
     """Cluster same-named OSM ways into spatial street entities.
 
     Returned ``(entities, entity_id_by_way)``. Within each street name, ways
@@ -378,6 +395,11 @@ def cluster_ways(ways) -> tuple[dict[str, dict], dict[int, str]]:
 
     ID scheme is backwards-compatible: a name with a single cluster keeps the
     plain name as its id; a split name gets ``"<name>#<k>"`` (1-based).
+
+    Each entity records ``tags`` = the union of every borough its ways
+    intersect (used for the payload's ``boroughs``) and ``owner_tags`` = the
+    first intersecting tag per way, which keeps venue assignment and the
+    label-suffix fallback identical to the pre-fix behaviour.
     """
     by_name: dict[str, list[int]] = {}
     for i, (_tag, name, _line) in enumerate(ways):
@@ -415,12 +437,23 @@ def cluster_ways(ways) -> tuple[dict[str, dict], dict[int, str]]:
         n = len(clusters)
         for k, group in enumerate(clusters, start=1):
             eid = name if n == 1 else f"{name}#{k}"
+            tags: set[str] = set()
+            owner_tags: set[str] = set()
+            entity_ways = []
+            for i in group:
+                tags.update(way_tags[i])
+                owner_tags.add(ways[i][0])
+                entity_ways.append((ways[i][0], ways[i][2]))
             entities[eid] = {
                 "id": eid,
                 "name": name,
                 "k": k,
-                "tags": {ways[i][0] for i in group},
-                "ways": [(ways[i][0], ways[i][2]) for i in group],
+                # every borough the street's ways intersect (payload/reporting)
+                "tags": tags,
+                # first intersecting tag per way: keeps the legacy own-borough
+                # venue-assignment and label-suffix behaviour unchanged
+                "owner_tags": owner_tags,
+                "ways": entity_ways,
             }
             for i in group:
                 entity_id_by_way[i] = eid
@@ -582,7 +615,9 @@ def assign_street_ids(
                 capped += 1
             continue
         btag = getattr(row, "borough_tag")
-        candidates = [eid for eid in ids if btag in entities[eid]["tags"]] or ids
+        candidates = [eid for eid in ids
+                      if btag in entities[eid].get("owner_tags",
+                                                   entities[eid]["tags"])] or ids
         if not has_loc:
             street_ids.append(candidates[0])
             continue
@@ -732,9 +767,12 @@ def assign_labels(union: pd.DataFrame, entities: dict[str, dict]) -> None:
                 if suffix is None:
                     suffix = _dominant(
                         display_name(t) for t in group["borough_tag"].dropna())
-            if suffix is None and entities[eid]["tags"]:
-                suffix = _dominant(
-                    display_name(t) for t in entities[eid]["tags"])
+            if suffix is None:
+                owner_tags = entities[eid].get("owner_tags",
+                                               entities[eid]["tags"])
+                if owner_tags:
+                    suffix = _dominant(
+                        display_name(t) for t in owner_tags)
             if suffix is None:
                 suffix = f"#{entities[eid]['k']}"
             entities[eid]["label"] = f"{name} ({suffix})"
@@ -758,37 +796,38 @@ def split_line_parts(geom) -> list:
 
 def build_lines_by_tag(
         ways, boundaries,
-        entity_id_by_way: dict[int, str]) -> dict[str, dict[str, list[list[list[float]]]]]:
-    """Export every deduped OSM way as a simplified line, grouped per borough.
+        entity_id_by_way: dict[int, str],
+        way_tags) -> dict[str, dict[str, list[list[list[float]]]]]:
+    """Export each deduped OSM way once per borough it intersects.
 
-    Each way is clipped to *its own* borough boundary (not the union) and split
-    into single LineStrings, so a borough file only carries the slice of a
-    street that falls inside it. Coords are rounded to 5 dp. If the clip (or
-    simplification) leaves nothing, fall back to the full way so every street
-    entity — scored or not — keeps at least a line. Lines are keyed by the
-    spatial street entity id, not the raw name.
+    A way that crosses a borough boundary is emitted (clipped) into *every*
+    intersecting borough's file, not just its owner's, so concatenating the
+    per-borough slices reconstructs the whole in-London way and leaves no gap
+    at borough borders. Each slice is clipped to that borough's boundary (not
+    the union) and split into single LineStrings; coords are rounded to 5 dp.
+    Only the owner tag falls back to the full way when the clip leaves nothing,
+    so every street entity — scored or not — keeps at least one line; non-owner
+    tags with an empty clip emit nothing (never a duplicated full way). Lines
+    are keyed by the spatial street entity id, not the raw name.
     """
     lines_by_tag: dict[str, dict[str, list[list[list[float]]]]] = {
         tag: {} for tag in boundaries}
-    for i, (tag, _name, line) in enumerate(ways):
+    for i, (owner_tag, _name, line) in enumerate(ways):
         eid = entity_id_by_way[i]
-        boundary = boundaries.get(tag)
-        measured = line if boundary is None else line.intersection(boundary)
-        parts = split_line_parts(measured) or split_line_parts(line)
-        target = lines_by_tag.setdefault(tag, {})
-        emitted = False
-        for part in parts:
-            simplified = part.simplify(LINE_SIMPLIFY, preserve_topology=False)
-            coords = [[round(x, LINE_DP), round(y, LINE_DP)]
-                      for x, y in simplified.coords]
-            if len(coords) >= 2:
-                target.setdefault(eid, []).append(coords)
-                emitted = True
-        if not emitted:
-            coords = [[round(x, LINE_DP), round(y, LINE_DP)]
-                      for x, y in line.coords]
-            if len(coords) >= 2:
-                target.setdefault(eid, []).append(coords)
+        for tag in way_tags[i]:
+            boundary = boundaries.get(tag)
+            measured = line if boundary is None else line.intersection(boundary)
+            parts = split_line_parts(measured)
+            if not parts and tag == owner_tag:
+                parts = split_line_parts(line)
+            target = lines_by_tag.setdefault(tag, {})
+            for part in parts:
+                simplified = part.simplify(
+                    LINE_SIMPLIFY, preserve_topology=False)
+                coords = [[round(x, LINE_DP), round(y, LINE_DP)]
+                          for x, y in simplified.coords]
+                if len(coords) >= 2:
+                    target.setdefault(eid, []).append(coords)
     return lines_by_tag
 
 
@@ -1078,7 +1117,9 @@ def main() -> None:
     ap.add_argument("--per-borough-mb", type=float, default=3.0,
                     help="simplify each borough file until that file fits")
     ap.add_argument("--overview-mb", type=float, default=4.0,
-                    help="size budget for overview.json (rankable street lines)")
+                    help="advisory size budget for overview.json (rankable "
+                         "street lines); exceeding it warns but the exact "
+                         "per-borough streetLines are still written")
     ap.add_argument("--max-mb", type=float, default=16.0,
                     help="soft warning threshold for the summed payload "
                          "(does not fail the run)")
@@ -1199,12 +1240,12 @@ def main() -> None:
                 f"missing OSM streets file for {tag!r}: {streets_path}")
         elements_by_tag[tag] = json.loads(streets_path.read_text()).get(
             "elements", [])
-    ways = load_ways(tags, elements_by_tag, boundaries)
+    ways, way_tags = load_ways(tags, elements_by_tag, boundaries)
 
     # Cluster same-named OSM ways into spatial street entities (so every
     # "High Street" is its own street) and assign each venue to the nearest
     # cluster. Labels disambiguate split names (e.g. "High Street (N8)").
-    entities, entity_id_by_way = cluster_ways(ways)
+    entities, entity_id_by_way = cluster_ways(ways, way_tags)
     # Re-match generic first-substring hits ("High Street") to the longest
     # whole street name actually present in the address ("Shoreditch High
     # Street"), then snap the corrected names to spatial entities.
@@ -1286,7 +1327,8 @@ def main() -> None:
         length_by_street[eid] = length_by_street.get(eid, 0.0) + line_length_m(
             measured)
 
-    lines_by_tag = build_lines_by_tag(ways, boundaries, entity_id_by_way)
+    lines_by_tag = build_lines_by_tag(
+        ways, boundaries, entity_id_by_way, way_tags)
     print(f"street lines: {sum(len(v) for v in lines_by_tag.values())} "
           f"per-borough street entries, "
           f"{sum(len(segs) for v in lines_by_tag.values() for segs in v.values())}"
@@ -1457,9 +1499,11 @@ def main() -> None:
                   f"coarsest simplification (budget "
                   f"{args.per_borough_mb} MB; not fatal)")
 
-    # overview.json: simplified lines for rankable streets only, merged and
-    # deduped across boroughs by street id, then simplified as coarsely as the
-    # overview budget allows (coarsest attempt first).
+    # overview.json: rankable streets only, merged and deduped across boroughs
+    # by street id. Reuse the per-borough `streetLines` segments *exactly* —
+    # they are already simplified with LINE_SIMPLIFY/LINE_DP and rounded — so
+    # the coloured overlay core matches the full lines by construction. No
+    # extra simplification here.
     rankable_lines: dict[str, list[list[list[float]]]] = {}
     seen_lines: dict[str, set[tuple]] = {}
     for tag in tags:
@@ -1476,38 +1520,14 @@ def main() -> None:
                 seen.add(key)
                 bucket.append(seg)
 
-    overview: dict | None = None
-    overview_bytes = 0
-    overview_choice: tuple[float, int] | None = None
-    for tolerance, dp in reversed(SIMPLIFY_ATTEMPTS):
-        lines: dict[str, list[list[list[float]]]] = {}
-        for eid, segs in rankable_lines.items():
-            simplified_segs = []
-            for seg in segs:
-                simplified = LineString(seg).simplify(
-                    tolerance, preserve_topology=False)
-                coords = [[round(x, dp), round(y, dp)]
-                          for x, y in simplified.coords]
-                if len(coords) >= 2:
-                    simplified_segs.append(coords)
-            if simplified_segs:
-                lines[eid] = simplified_segs
-        candidate = {"streetLines": lines}
-        size = len(
-            json.dumps(candidate, separators=(",", ":")).encode("utf-8"))
-        print(f"try overview simplify={tolerance} dp={dp}: "
-              f"{size / 1024 / 1024:.2f} MB "
-              f"({len(lines)} rankable streets)")
-        # start from (and fall back to) the coarsest attempt
-        if overview is None:
-            overview, overview_bytes, overview_choice = (
-                candidate, size, (tolerance, dp))
-        if size <= overview_max_bytes:
-            overview, overview_bytes, overview_choice = (
-                candidate, size, (tolerance, dp))
-            break
+    overview = {"streetLines": rankable_lines}
+    overview_bytes = len(
+        json.dumps(overview, separators=(",", ":")).encode("utf-8"))
+    if overview_bytes > overview_max_bytes:
+        print(f"WARNING: overview.json is "
+              f"{overview_bytes / 1024 / 1024:.2f} MB, over the advisory "
+              f"--overview-mb {args.overview_mb} MB (exact geometry kept)")
 
-    assert overview is not None and overview_choice is not None
     index_path = outdir / "london.json"
     overview_path = outdir / "overview.json"
     index_path.write_text(index_text)
@@ -1551,8 +1571,7 @@ def main() -> None:
         tolerance, dp = attempts[chosen_attempt[tag]][:2]
         print(f"  {tag}: tolerance={tolerance} deg, coords dp={dp}, "
               f"{chosen_sizes[tag] / 1024 / 1024:.2f} MB")
-    print(f"overview: tolerance={overview_choice[0]} deg, "
-          f"coords dp={overview_choice[1]}, "
+    print(f"overview: exact per-borough streetLines (no extra simplify), "
           f"{overview_bytes / 1024 / 1024:.2f} MB "
           f"({len(rankable_lines)} rankable streets)")
     print(f"  {index_path}: {index_bytes / 1024 / 1024:.2f} MB")

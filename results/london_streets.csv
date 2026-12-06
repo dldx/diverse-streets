@@ -111,7 +111,7 @@ Woodhouse Road (N12),Woodhouse Road#1,Barnet,11,7,0.843,1.894,6.6,1325.2,0.83,0.
 High Street (W3),High Street#13,Ealing,27,8,0.842,1.93,6.9,1243.6,2.171,0.643,0.874,0.766,1.099,6.29,"cafe_dessert:5, turkish_middle_eastern:5, italian:5, east_asian:5, african_caribbean:3, chicken_burgers:2",110,137,336
 Montfichet Road,Montfichet Road,Newham,29,11,0.842,2.105,8.2,1759.1,1.649,0.625,0.872,0.774,1.087,7.07,"cafe_dessert:9, east_asian:4, chicken_burgers:3, indian_south_asian:3, italian:3, turkish_middle_eastern:2",111,178,342
 Turnpike Lane,Turnpike Lane,Haringey,19,9,0.842,2.01,7.5,1012.8,1.876,0.889,0.889,0.761,1.106,7.15,"indian_south_asian:5, turkish_middle_eastern:4, chicken_burgers:2, southeast_asian:2, cafe_dessert:2, other:1",112,118,227
-Upper Richmond Road West,Upper Richmond Road West,Richmond upon Thames,29,10,0.842,2.052,7.8,2203.1,1.316,0.454,0.872,0.78,1.08,6.83,"cafe_dessert:8, indian_south_asian:6, italian:3, turkish_middle_eastern:3, chicken_burgers:2, british_irish:2",113,201,460
+Upper Richmond Road West,Upper Richmond Road West,Richmond upon Thames + Wandsworth,29,10,0.842,2.052,7.8,2203.1,1.316,0.454,0.872,0.78,1.08,6.83,"cafe_dessert:8, indian_south_asian:6, italian:3, turkish_middle_eastern:3, chicken_burgers:2, british_irish:2",113,201,460
 Garratt Lane,Garratt Lane,Wandsworth,45,10,0.841,2.048,7.8,4181.4,1.076,0.239,0.86,0.795,1.058,6.54,"cafe_dessert:13, italian:7, east_asian:7, indian_south_asian:4, british_irish:4, southeast_asian:3",114,274,632
 Stroud Green Road,Stroud Green Road,Haringey + Islington,45,11,0.841,2.062,7.9,989.8,4.546,1.111,0.86,0.761,1.106,6.52,"cafe_dessert:13, turkish_middle_eastern:7, italian:6, east_asian:5, southeast_asian:5, african_caribbean:3",115,117,169
 Upper Street,Upper Street,Islington,65,11,0.841,2.094,8.1,1840.4,3.532,0.598,0.854,0.775,1.084,6.56,"cafe_dessert:20, east_asian:10, italian:8, turkish_middle_eastern:6, southeast_asian:5, latin_american:4",116,189,360
@@ -136,7 +136,7 @@ Shoreditch High Street,Shoreditch High Street,Hackney + Tower Hamlets,13,7,0.84,
 Station Approach (BR2),Station Approach#17,Bromley,9,7,0.84,1.889,6.6,535.1,1.682,1.308,0.945,0.746,1.126,,"italian:2, british_irish:2, other:1, mediterranean:1, indian_south_asian:1, turkish_middle_eastern:1",135,65,137
 Surrey Street (CR0),Surrey Street#2,Croydon,9,7,0.84,1.889,6.6,210.2,4.282,3.33,0.945,0.723,1.161,,"chicken_burgers:2, other:2, southeast_asian:1, african_caribbean:1, italian:1, british_irish:1",136,18,6
 The Broadway (NW7),The Broadway#4,Barnet,10,7,0.84,1.887,6.6,734.6,1.361,0.953,0.933,0.753,1.115,,"mediterranean:2, cafe_dessert:2, east_asian:2, italian:1, chicken_burgers:1, indian_south_asian:1",137,89,210
-Westow Street,Westow Street,Croydon,9,7,0.84,1.889,6.6,349.3,2.577,2.004,0.945,0.736,1.142,,"cafe_dessert:2, latin_american:2, mediterranean:1, italian:1, indian_south_asian:1, east_asian:1",138,37,51
+Westow Street,Westow Street,Croydon + Lambeth,9,7,0.84,1.889,6.6,349.3,2.577,2.004,0.945,0.736,1.142,,"cafe_dessert:2, latin_american:2, mediterranean:1, italian:1, indian_south_asian:1, east_asian:1",138,37,51
 Charlotte Street,Charlotte Street,Camden + Westminster,23,9,0.839,1.994,7.3,448.1,5.133,2.008,0.877,0.742,1.131,6.8,"european_other:6, italian:5, east_asian:3, chicken_burgers:2, cafe_dessert:2, indian_south_asian:2",139,53,50
 Gloucester Road (SW7),Gloucester Road#10,Kensington and Chelsea,22,8,0.839,1.934,6.9,1017.9,2.161,0.786,0.879,0.761,1.102,6.53,"cafe_dessert:5, east_asian:5, mediterranean:3, indian_south_asian:3, turkish_middle_eastern:2, italian:2",140,130,262
 Rye Lane,Rye Lane,Southwark,39,8,0.839,1.952,7.0,1043.2,3.738,0.767,0.861,0.762,1.101,6.29,"cafe_dessert:11, african_caribbean:6, italian:5, turkish_middle_eastern:5, latin_american:4, east_asian:3",141,133,271
@@ -153,7 +153,7 @@ Wood Street (E17),Wood Street#4,Waltham Forest,27,10,0.837,2.025,7.6,1274.9,2.11
 Anerley Road,Anerley Road,Bromley,15,8,0.836,1.934,6.9,1449.9,1.035,0.552,0.896,0.77,1.086,7.14,"cafe_dessert:4, indian_south_asian:3, italian:2, british_irish:2, turkish_middle_eastern:1, african_caribbean:1",152,181,395
 Endell Street,Endell Street,Camden + Westminster,15,8,0.836,1.934,6.9,318.4,4.711,2.513,0.896,0.733,1.14,7.14,"italian:4, cafe_dessert:3, british_irish:2, turkish_middle_eastern:2, southeast_asian:1, other:1",153,40,28
 Green Street (E7),Green Street#2,Newham,42,9,0.836,1.947,7.0,1941.7,2.163,0.464,0.856,0.777,1.076,6.12,"indian_south_asian:11, turkish_middle_eastern:7, cafe_dessert:7, chicken_burgers:6, italian:5, other:2",154,216,450
-Stoke Newington Church Street,Stoke Newington Church Street,Hackney,33,9,0.836,1.993,7.3,1406.3,2.347,0.64,0.862,0.769,1.087,6.54,"cafe_dessert:10, east_asian:5, italian:4, other:4, mediterranean:3, indian_south_asian:2",155,179,338
+Stoke Newington Church Street,Stoke Newington Church Street,Hackney + Islington,33,9,0.836,1.993,7.3,1406.3,2.347,0.64,0.862,0.769,1.087,6.54,"cafe_dessert:10, east_asian:5, italian:4, other:4, mediterranean:3, indian_south_asian:2",155,179,338
 Ballards Lane,Ballards Lane,Barnet,29,9,0.835,1.975,7.2,1916.1,1.513,0.47,0.865,0.776,1.075,6.5,"turkish_middle_eastern:8, cafe_dessert:6, chicken_burgers:4, italian:3, east_asian:2, other:2",156,222,445
 Chalk Farm Road,Chalk Farm Road,Camden,57,11,0.835,2.075,8.0,635.5,8.969,1.731,0.85,0.75,1.113,6.53,"cafe_dessert:18, chicken_burgers:9, southeast_asian:8, italian:4, turkish_middle_eastern:4, latin_american:3",157,90,71
 Harrow Road (W9),Harrow Road#4,Brent + Hammersmith and Fulham + Kensington and Chelsea + Westminster,44,12,0.835,2.138,8.5,6327.2,0.695,0.19,0.854,0.805,1.037,6.93,"cafe_dessert:15, turkish_middle_eastern:5, italian:4, latin_american:4, african_caribbean:3, other:3",158,338,660
@@ -184,7 +184,7 @@ Acre Lane,Acre Lane,Lambeth,17,8,0.83,1.921,6.8,959.8,1.771,0.834,0.882,0.76,1.0
 High Road (N17),High Road#6,Haringey,41,9,0.83,1.963,7.1,3350.1,1.224,0.269,0.851,0.79,1.051,6.27,"turkish_middle_eastern:12, cafe_dessert:8, african_caribbean:6, latin_american:3, chicken_burgers:3, east_asian:3",183,299,614
 Essex Road (N1),Essex Road#4,Islington,27,10,0.829,2.024,7.6,1820.1,1.483,0.549,0.861,0.775,1.069,6.86,"cafe_dessert:9, turkish_middle_eastern:3, latin_american:3, british_irish:3, chicken_burgers:3, other:2",184,238,397
 Addington Road (CR2),Addington Road#3,Croydon,13,8,0.828,1.925,6.9,2189.4,0.594,0.365,0.897,0.78,1.062,7.62,"indian_south_asian:4, turkish_middle_eastern:2, italian:2, european_other:1, mediterranean:1, british_irish:1",185,259,533
-Clapham Common South Side,Clapham Common South Side,Lambeth,13,8,0.828,1.925,6.9,1345.8,0.966,0.594,0.897,0.768,1.078,7.62,"cafe_dessert:4, italian:2, turkish_middle_eastern:2, southeast_asian:1, british_irish:1, european_other:1",186,208,364
+Clapham Common South Side,Clapham Common South Side,Lambeth + Wandsworth,13,8,0.828,1.925,6.9,1345.8,0.966,0.594,0.897,0.768,1.078,7.62,"cafe_dessert:4, italian:2, turkish_middle_eastern:2, southeast_asian:1, british_irish:1, european_other:1",186,208,364
 Falcon Road (SW11),Falcon Road#2,Wandsworth,13,8,0.828,1.925,6.9,863.2,1.506,0.927,0.897,0.757,1.093,7.62,"cafe_dessert:4, southeast_asian:2, indian_south_asian:2, turkish_middle_eastern:1, mediterranean:1, african_caribbean:1",187,164,213
 London Road (CR0),London Road#9,Croydon,33,9,0.828,1.91,6.8,2038.0,1.619,0.442,0.854,0.778,1.064,6.03,"indian_south_asian:8, chicken_burgers:7, turkish_middle_eastern:6, cafe_dessert:5, african_caribbean:3, east_asian:1",188,255,469
 Wood Lane (W12),Wood Lane#4,Hammersmith and Fulham,16,8,0.828,1.923,6.8,1929.6,0.829,0.415,0.883,0.777,1.066,7.05,"cafe_dessert:5, east_asian:2, chicken_burgers:2, other:2, turkish_middle_eastern:2, british_irish:1",189,249,487
@@ -268,7 +268,7 @@ Hornsey Road,Hornsey Road,Islington,29,8,0.813,1.848,6.3,2323.1,1.248,0.344,0.84
 Bond Street (W5),Bond Street#1,Ealing,8,6,0.812,1.733,5.7,243.7,3.283,2.462,0.928,0.727,1.117,,"mediterranean:2, indian_south_asian:2, chicken_burgers:1, italian:1, southeast_asian:1, east_asian:1",267,83,31
 Camden High Street (NW1) #2,Camden High Street#2,Camden,24,8,0.812,1.864,6.4,597.3,4.018,1.339,0.847,0.749,1.085,6.26,"cafe_dessert:8, italian:4, latin_american:3, chicken_burgers:3, east_asian:2, southeast_asian:2",268,184,130
 Coombe Lane (SW20),Coombe Lane#1,Merton,8,6,0.812,1.733,5.7,1647.3,0.486,0.364,0.928,0.773,1.051,,"british_irish:2, cafe_dessert:2, mediterranean:1, turkish_middle_eastern:1, southeast_asian:1, italian:1",269,298,534
-East India Dock Road,East India Dock Road,Tower Hamlets,16,7,0.812,1.787,6.0,4443.1,0.36,0.158,0.866,0.797,1.019,6.19,"cafe_dessert:4, chicken_burgers:4, east_asian:3, turkish_middle_eastern:2, indian_south_asian:1, italian:1",270,384,676
+East India Dock Road,East India Dock Road,Newham + Tower Hamlets,16,7,0.812,1.787,6.0,4443.1,0.36,0.158,0.866,0.797,1.019,6.19,"cafe_dessert:4, chicken_burgers:4, east_asian:3, turkish_middle_eastern:2, indian_south_asian:1, italian:1",270,384,676
 Mentmore Terrace,Mentmore Terrace,Hackney,8,6,0.812,1.733,5.7,419.9,1.905,1.429,0.928,0.74,1.097,,"east_asian:2, cafe_dessert:2, chicken_burgers:1, southeast_asian:1, turkish_middle_eastern:1, italian:1",271,147,109
 Skylines Village,Skylines Village,Tower Hamlets,8,6,0.812,1.733,5.7,0.0,,,0.928,,,,"african_caribbean:2, east_asian:2, southeast_asian:1, chicken_burgers:1, mediterranean:1, italian:1",272,,
 Uxbridge Road (W13),Uxbridge Road#5,Ealing,24,9,0.812,1.907,6.7,773.3,3.104,1.164,0.847,0.755,1.076,6.43,"turkish_middle_eastern:8, cafe_dessert:4, other:4, italian:2, indian_south_asian:2, east_asian:1",273,220,159
@@ -368,7 +368,7 @@ Highgate Road,Highgate Road,Camden,6,5,0.778,1.561,4.8,1305.4,0.46,0.383,0.934,0
 Houndsditch,Houndsditch,City of London,6,5,0.778,1.561,4.8,409.4,1.466,1.221,0.934,0.739,1.052,,"cafe_dessert:2, turkish_middle_eastern:1, other:1, southeast_asian:1, indian_south_asian:1",367,295,148
 Kendal Street,Kendal Street,Westminster,6,5,0.778,1.561,4.8,230.0,2.609,2.174,0.934,0.726,1.072,,"turkish_middle_eastern:2, cafe_dessert:1, mediterranean:1, italian:1, east_asian:1",368,230,40
 Limeharbour,Limeharbour,Tower Hamlets,6,5,0.778,1.561,4.8,333.8,1.797,1.498,0.934,0.735,1.059,,"east_asian:2, cafe_dessert:1, italian:1, other:1, mediterranean:1",369,270,98
-Milkwood Road,Milkwood Road,Lambeth,6,5,0.778,1.561,4.8,1321.8,0.454,0.378,0.934,0.768,1.014,,"cafe_dessert:2, east_asian:1, chicken_burgers:1, southeast_asian:1, italian:1",370,398,526
+Milkwood Road,Milkwood Road,Lambeth + Southwark,6,5,0.778,1.561,4.8,1321.8,0.454,0.378,0.934,0.768,1.014,,"cafe_dessert:2, east_asian:1, chicken_burgers:1, southeast_asian:1, italian:1",370,398,526
 Museum Street,Museum Street,Camden,12,6,0.778,1.633,5.1,227.9,5.265,2.633,0.849,0.725,1.072,6.0,"east_asian:4, italian:3, cafe_dessert:2, british_irish:1, other:1, chicken_burgers:1",371,231,22
 Oldfield Lane North,Oldfield Lane North,Ealing,6,5,0.778,1.561,4.8,2125.9,0.282,0.235,0.934,0.779,0.999,,"cafe_dessert:2, italian:1, european_other:1, chicken_burgers:1, british_irish:1",372,421,634
 Pimlico Road,Pimlico Road,Westminster,6,5,0.778,1.561,4.8,540.9,1.109,0.924,0.934,0.746,1.043,,"italian:2, cafe_dessert:1, east_asian:1, other:1, mediterranean:1",373,320,214
@@ -414,10 +414,10 @@ Western Gateway,Western Gateway,Newham,19,9,0.77,1.822,6.2,1029.0,1.846,0.875,0.
 Fulham Road (SW10),Fulham Road#2,Hammersmith and Fulham + Kensington and Chelsea,38,8,0.767,1.674,5.3,2542.8,1.494,0.315,0.788,0.783,0.979,5.14,"italian:12, cafe_dessert:12, chicken_burgers:5, east_asian:4, european_other:2, southeast_asian:1",413,459,576
 Chatsworth Road (E5),Chatsworth Road#5,Hackney,16,7,0.766,1.667,5.3,1085.5,1.474,0.645,0.817,0.763,1.004,5.95,"cafe_dessert:6, chicken_burgers:4, turkish_middle_eastern:2, italian:1, indian_south_asian:1, african_caribbean:1",414,414,334
 Hackney Road,Hackney Road,Hackney + Tower Hamlets,34,10,0.766,1.805,6.1,1751.2,1.942,0.571,0.789,0.774,0.989,5.79,"cafe_dessert:14, turkish_middle_eastern:6, east_asian:5, italian:2, european_other:2, mediterranean:1",415,435,384
-New Oxford Street,New Oxford Street,Camden,16,7,0.766,1.667,5.3,563.6,2.839,1.242,0.817,0.747,1.025,5.95,"east_asian:6, italian:4, turkish_middle_eastern:2, southeast_asian:1, cafe_dessert:1, chicken_burgers:1",416,373,146
+New Oxford Street,New Oxford Street,Camden + Westminster,16,7,0.766,1.667,5.3,563.6,2.839,1.242,0.817,0.747,1.025,5.95,"east_asian:6, italian:4, turkish_middle_eastern:2, southeast_asian:1, cafe_dessert:1, chicken_burgers:1",416,373,146
 Limpsfield Road,Limpsfield Road,Croydon,9,5,0.765,1.523,4.6,2211.7,0.407,0.226,0.861,0.78,0.981,,"indian_south_asian:3, chicken_burgers:2, east_asian:2, turkish_middle_eastern:1, british_irish:1",417,453,641
 North End (CR0),North End#2,Croydon,9,5,0.765,1.523,4.6,521.8,1.725,0.958,0.861,0.745,1.026,,"cafe_dessert:3, chicken_burgers:2, indian_south_asian:2, other:1, east_asian:1",418,368,209
-Twickenham Road (TW7),Twickenham Road#3,Hounslow,9,5,0.765,1.523,4.6,2626.2,0.343,0.19,0.861,0.784,0.976,,"indian_south_asian:3, british_irish:2, turkish_middle_eastern:2, african_caribbean:1, chicken_burgers:1",419,470,661
+Twickenham Road (TW7),Twickenham Road#3,Hounslow + Richmond upon Thames,9,5,0.765,1.523,4.6,2626.2,0.343,0.19,0.861,0.784,0.976,,"indian_south_asian:3, british_irish:2, turkish_middle_eastern:2, african_caribbean:1, chicken_burgers:1",419,470,661
 Watling Street (EC4M),Watling Street#1,City of London,9,5,0.765,1.523,4.6,278.9,3.227,1.793,0.861,0.73,1.048,,"cafe_dessert:3, east_asian:2, other:2, chicken_burgers:1, italian:1",420,311,67
 Kennington Lane,Kennington Lane,Lambeth + Southwark,12,5,0.764,1.517,4.6,1672.1,0.718,0.299,0.833,0.773,0.988,5.0,"turkish_middle_eastern:4, east_asian:3, italian:2, cafe_dessert:2, british_irish:1",421,437,591
 Old Church Road (E4),Old Church Road#2,Waltham Forest,12,5,0.764,1.517,4.6,1349.3,0.889,0.371,0.833,0.768,0.995,5.0,"indian_south_asian:4, cafe_dessert:3, east_asian:2, turkish_middle_eastern:2, italian:1",422,425,529
@@ -447,7 +447,7 @@ Gipsy Road,Gipsy Road,Lambeth + Southwark,8,5,0.75,1.494,4.5,1087.5,0.736,0.46,0
 Globe Road (E2),Globe Road#1,Tower Hamlets,8,5,0.75,1.494,4.5,1050.0,0.762,0.476,0.857,0.762,0.984,,"cafe_dessert:3, east_asian:2, other:1, chicken_burgers:1, italian:1",446,443,440
 Haydons Road,Haydons Road,Merton,8,5,0.75,1.494,4.5,1583.3,0.505,0.316,0.857,0.772,0.972,,"east_asian:3, turkish_middle_eastern:2, italian:1, latin_american:1, cafe_dessert:1",447,474,575
 High Street Hampton Hill,High Street Hampton Hill,Richmond upon Thames,8,5,0.75,1.494,4.5,812.2,0.985,0.616,0.857,0.756,0.992,,"east_asian:3, cafe_dessert:2, southeast_asian:1, indian_south_asian:1, british_irish:1",448,426,351
-Honor Oak Park,Honor Oak Park,Lewisham,8,5,0.75,1.494,4.5,1078.4,0.742,0.464,0.857,0.763,0.983,,"cafe_dessert:3, other:2, mediterranean:1, italian:1, east_asian:1",449,446,451
+Honor Oak Park,Honor Oak Park,Lewisham + Southwark,8,5,0.75,1.494,4.5,1078.4,0.742,0.464,0.857,0.763,0.983,,"cafe_dessert:3, other:2, mediterranean:1, italian:1, east_asian:1",449,446,451
 London Road (SE1),London Road#10,Southwark,8,5,0.75,1.494,4.5,547.9,1.46,0.913,0.857,0.746,1.005,,"cafe_dessert:3, east_asian:2, chicken_burgers:1, mediterranean:1, latin_american:1",450,412,218
 Olympic Way (HA9) #3,Olympic Way#3,Brent,12,6,0.75,1.583,4.9,496.3,2.418,1.209,0.818,0.744,1.008,6.0,"chicken_burgers:5, cafe_dessert:2, turkish_middle_eastern:2, indian_south_asian:1, southeast_asian:1, other:1",451,405,152
 Orford Road (E17),Orford Road#2,Waltham Forest,8,5,0.75,1.494,4.5,857.2,0.933,0.583,0.857,0.757,0.991,,"cafe_dessert:3, italian:2, british_irish:1, chicken_burgers:1, mediterranean:1",452,430,373
@@ -642,7 +642,7 @@ Lillie Road (SW6),Lillie Road#1,Hammersmith and Fulham,6,3,0.611,1.011,2.7,1714.
 Plumstead Road (SE18) #2,Plumstead Road#2,Greenwich,6,3,0.611,1.011,2.7,1784.6,0.336,0.168,0.733,0.775,0.789,,"cafe_dessert:3, turkish_middle_eastern:2, african_caribbean:1",641,646,671
 Roehampton High Street,Roehampton High Street,Wandsworth,6,3,0.611,1.011,2.7,329.8,1.819,0.91,0.733,0.734,0.832,,"east_asian:3, italian:2, turkish_middle_eastern:1",642,629,220
 Royal Crest Avenue,Royal Crest Avenue,Newham,6,3,0.611,1.011,2.7,951.6,0.631,0.315,0.733,0.76,0.804,,"east_asian:3, cafe_dessert:2, british_irish:1",643,638,577
-Tower Hill,Tower Hill,Tower Hamlets,6,3,0.611,1.011,2.7,522.4,1.149,0.574,0.733,0.745,0.82,,"british_irish:3, cafe_dessert:2, other:1",644,633,381
+Tower Hill,Tower Hill,City of London + Tower Hamlets,6,3,0.611,1.011,2.7,522.4,1.149,0.574,0.733,0.745,0.82,,"british_irish:3, cafe_dessert:2, other:1",644,633,381
 Euston Road (NW1),Euston Road#1,Camden + Westminster,20,7,0.61,1.366,3.9,3273.5,0.611,0.214,0.642,0.789,0.773,5.11,"cafe_dessert:12, turkish_middle_eastern:2, latin_american:2, italian:1, southeast_asian:1, british_irish:1",645,650,649
 Stoke Newington Road,Stoke Newington Road,Hackney,27,5,0.601,1.203,3.3,742.0,3.639,0.674,0.624,0.754,0.797,4.06,"turkish_middle_eastern:16, latin_american:4, cafe_dessert:3, italian:3, mediterranean:1",646,641,316
 Long Lane (EC1A),Long Lane#2,City of London,10,5,0.6,1.228,3.4,297.5,3.361,1.681,0.667,0.732,0.82,,"cafe_dessert:6, latin_american:1, italian:1, indian_south_asian:1, east_asian:1",647,632,81
@@ -723,7 +723,7 @@ America Street,America Street,Southwark,3,3,0.667,1.099,3.0,70.0,4.286,4.286,1.0
 Amhurst Park,Amhurst Park,Hackney,5,3,0.64,1.055,2.9,1098.9,0.455,0.273,0.8,0.763,0.839,,"cafe_dessert:2, latin_american:2, italian:1",,,
 Amwell Street,Amwell Street,Islington,2,1,0.0,-0.0,1.0,465.5,0.43,0.215,0.0,0.743,0.0,,cafe_dessert:2,,,
 Andrews Road,Andrews Road,Hackney,5,4,0.72,1.332,3.8,410.4,1.218,0.975,0.9,0.74,0.974,,"cafe_dessert:2, chicken_burgers:1, latin_american:1, italian:1",,,
-Anerley Hill,Anerley Hill,Bromley,3,1,0.0,-0.0,1.0,432.6,0.693,0.231,0.0,0.741,0.0,,cafe_dessert:3,,,
+Anerley Hill,Anerley Hill,Bromley + Croydon,3,1,0.0,-0.0,1.0,432.6,0.693,0.231,0.0,0.741,0.0,,cafe_dessert:3,,,
 Anglesea Road (SE18),Anglesea Road#1,Greenwich,3,3,0.667,1.099,3.0,282.5,1.062,1.062,1.001,0.731,0.913,,"turkish_middle_eastern:1, east_asian:1, southeast_asian:1",,,
 Approach Road (SW20),Approach Road#2,Merton,5,4,0.72,1.332,3.8,402.0,1.244,0.995,0.9,0.739,0.974,,"cafe_dessert:2, mediterranean:1, british_irish:1, italian:1",,,
 Archer Street,Archer Street,Westminster,2,2,0.5,0.693,2.0,86.6,2.309,2.309,1.0,0.702,0.712,,"italian:1, cafe_dessert:1",,,
@@ -752,7 +752,7 @@ Barnsbury Road,Barnsbury Road,Islington,4,2,0.5,0.693,2.0,512.2,0.781,0.39,0.667
 Baron Street,Baron Street,Islington,2,2,0.5,0.693,2.0,185.8,1.076,1.076,1.0,0.721,0.694,,"east_asian:1, italian:1",,,
 Baron's Court Road,Baron's Court Road,Hammersmith and Fulham,2,1,0.0,-0.0,1.0,481.3,0.416,0.208,0.0,0.743,0.0,,cafe_dessert:2,,,
 Barrett Street,Barrett Street,Westminster,3,2,0.444,0.637,1.9,81.1,3.699,2.466,0.666,0.701,0.634,,"cafe_dessert:2, turkish_middle_eastern:1",,,
-Barretts Green Road,Barretts Green Road,Brent,2,2,0.5,0.693,2.0,488.2,0.41,0.41,1.0,0.744,0.672,,"turkish_middle_eastern:1, cafe_dessert:1",,,
+Barretts Green Road,Barretts Green Road,Brent + Ealing,2,2,0.5,0.693,2.0,488.2,0.41,0.41,1.0,0.744,0.672,,"turkish_middle_eastern:1, cafe_dessert:1",,,
 Bartholomew Close (EC1A),Bartholomew Close#2,City of London,2,2,0.5,0.693,2.0,222.4,0.899,0.899,1.0,0.725,0.69,,"cafe_dessert:1, other:1",,,
 Bartholomew Street,Bartholomew Street,Southwark,2,2,0.5,0.693,2.0,219.4,0.912,0.912,1.0,0.725,0.69,,"italian:1, east_asian:1",,,
 Basil Street,Basil Street,Kensington and Chelsea,3,3,0.667,1.099,3.0,351.3,0.854,0.854,1.001,0.736,0.906,,"east_asian:1, cafe_dessert:1, italian:1",,,
@@ -865,7 +865,7 @@ Burlington Gardens (W1S),Burlington Gardens#3,Westminster,2,2,0.5,0.693,2.0,137.
 Burlington Lane,Burlington Lane,Hounslow,2,2,0.5,0.693,2.0,1702.8,0.117,0.117,1.0,0.774,0.646,,"cafe_dessert:1, indian_south_asian:1",,,
 Burlington Road (KT3) #4,Burlington Road#4,Merton,4,3,0.625,1.04,2.8,593.5,0.674,0.505,0.833,0.748,0.835,,"east_asian:2, indian_south_asian:1, chicken_burgers:1",,,
 Burnt Ash Hill,Burnt Ash Hill,Lewisham,4,3,0.625,1.04,2.8,1918.2,0.209,0.156,0.833,0.776,0.805,,"east_asian:2, chicken_burgers:1, cafe_dessert:1",,,
-Burnt Ash Lane,Burnt Ash Lane,Bromley,4,4,0.75,1.386,4.0,1648.8,0.243,0.243,1.0,0.773,0.97,,"east_asian:1, turkish_middle_eastern:1, cafe_dessert:1, british_irish:1",,,
+Burnt Ash Lane,Burnt Ash Lane,Bromley + Lewisham,4,4,0.75,1.386,4.0,1648.8,0.243,0.243,1.0,0.773,0.97,,"east_asian:1, turkish_middle_eastern:1, cafe_dessert:1, british_irish:1",,,
 Burnt Oak Broadway (HA8),Burnt Oak Broadway#2,Barnet + Brent,7,6,0.816,1.748,5.7,148.6,4.711,4.038,0.952,0.715,1.141,,"african_caribbean:2, british_irish:1, other:1, italian:1, cafe_dessert:1, turkish_middle_eastern:1",,,
 Bury Place,Bury Place,Camden,2,2,0.5,0.693,2.0,199.9,1.001,1.001,1.0,0.722,0.692,,"italian:1, cafe_dessert:1",,,
 Bury Road (E4),Bury Road#2,Waltham Forest,2,1,0.0,-0.0,1.0,800.9,0.25,0.125,0.0,0.756,0.0,,cafe_dessert:2,,,
@@ -1007,7 +1007,7 @@ Crown Road (TW1),Crown Road#1,Richmond upon Thames,5,4,0.72,1.332,3.8,404.4,1.23
 Crown Street (W3),Crown Street#1,Ealing,2,1,0.0,-0.0,1.0,182.1,1.098,0.549,0.0,0.72,0.0,,cafe_dessert:2,,,
 Crowndale Road,Crowndale Road,Camden,2,2,0.5,0.693,2.0,521.5,0.384,0.384,1.0,0.745,0.671,,"italian:1, cafe_dessert:1",,,
 Croxted Road,Croxted Road,Lambeth + Southwark,2,1,0.0,-0.0,1.0,1800.6,0.111,0.056,0.0,0.775,0.0,,african_caribbean:2,,,
-Crystal Palace Parade,Crystal Palace Parade,Bromley + Lambeth + Southwark,4,3,0.625,1.04,2.8,844.2,0.474,0.355,0.833,0.757,0.826,,"cafe_dessert:2, turkish_middle_eastern:1, british_irish:1",,,
+Crystal Palace Parade,Crystal Palace Parade,Bromley + Croydon + Lambeth + Southwark,4,3,0.625,1.04,2.8,844.2,0.474,0.355,0.833,0.757,0.826,,"cafe_dessert:2, turkish_middle_eastern:1, british_irish:1",,,
 Cullum Street,Cullum Street,City of London,4,3,0.625,1.04,2.8,108.5,3.687,2.765,0.833,0.708,0.883,,"cafe_dessert:2, turkish_middle_eastern:1, other:1",,,
 Cumberland Avenue,Cumberland Avenue,Brent,2,2,0.5,0.693,2.0,553.1,0.362,0.362,1.0,0.747,0.67,,"italian:1, chicken_burgers:1",,,
 D'Arblay Street,D'Arblay Street,Westminster,9,6,0.815,1.735,5.7,137.9,6.526,4.351,0.917,0.713,1.142,,"european_other:2, italian:2, turkish_middle_eastern:2, cafe_dessert:1, east_asian:1, mediterranean:1",,,
@@ -1059,7 +1059,7 @@ Durham Road (SW20),Durham Road#3,Merton,3,1,0.0,-0.0,1.0,694.9,0.432,0.144,0.0,0
 Eade Road,Eade Road,Hackney + Haringey,2,2,0.5,0.693,2.0,819.8,0.244,0.244,1.0,0.756,0.661,,"cafe_dessert:1, italian:1",,,
 Ealing Road (UB5),Ealing Road#1,Ealing,3,2,0.444,0.637,1.9,664.3,0.452,0.301,0.666,0.751,0.591,,"indian_south_asian:2, british_irish:1",,,
 Ealing Road (TW8),Ealing Road#3,Hounslow,5,4,0.72,1.332,3.8,897.4,0.557,0.446,0.9,0.758,0.95,,"cafe_dessert:2, chicken_burgers:1, african_caribbean:1, east_asian:1",,,
-Ealing Road (HA0) #4,Ealing Road#4,Brent,2,2,0.5,0.693,2.0,1005.9,0.199,0.199,1.0,0.761,0.657,,"other:1, italian:1",,,
+Ealing Road (HA0) #4,Ealing Road#4,Brent + Ealing,2,2,0.5,0.693,2.0,1005.9,0.199,0.199,1.0,0.761,0.657,,"other:1, italian:1",,,
 Eardley Road,Eardley Road,Lambeth + Wandsworth,2,2,0.5,0.693,2.0,916.9,0.218,0.218,1.0,0.759,0.659,,"cafe_dessert:1, chicken_burgers:1",,,
 Earls Way (SE1),Earls Way#1,Southwark,2,2,0.5,0.693,2.0,125.2,1.597,1.597,1.0,0.711,0.703,,"chicken_burgers:1, indian_south_asian:1",,,
 East Acton Lane,East Acton Lane,Ealing,2,1,0.0,-0.0,1.0,1243.4,0.161,0.08,0.0,0.766,0.0,,cafe_dessert:2,,,
@@ -1161,9 +1161,9 @@ Glentworth Street,Glentworth Street,Westminster,2,2,0.5,0.693,2.0,305.2,0.655,0.
 Gloucester Court (EC3R),Gloucester Court#2,City of London + Tower Hamlets,2,2,0.5,0.693,2.0,387.8,0.516,0.516,1.0,0.738,0.677,,"east_asian:1, italian:1",,,
 Golden Square,Golden Square,Westminster,3,2,0.444,0.637,1.9,228.9,1.311,0.874,0.666,0.726,0.612,,"east_asian:2, chicken_burgers:1",,,
 Goldhurst Terrace,Goldhurst Terrace,Camden,4,3,0.625,1.04,2.8,1128.5,0.354,0.266,0.833,0.764,0.818,,"east_asian:2, indian_south_asian:1, cafe_dessert:1",,,
-Goldsmiths' Row,Goldsmiths' Row,Hackney,5,4,0.72,1.332,3.8,287.0,1.742,1.394,0.9,0.731,0.985,,"turkish_middle_eastern:2, italian:1, european_other:1, british_irish:1",,,
+Goldsmiths' Row,Goldsmiths' Row,Hackney + Tower Hamlets,5,4,0.72,1.332,3.8,287.0,1.742,1.394,0.9,0.731,0.985,,"turkish_middle_eastern:2, italian:1, european_other:1, british_irish:1",,,
 Goodge Place,Goodge Place,Camden,2,2,0.5,0.693,2.0,106.3,1.881,1.881,1.0,0.707,0.707,,"southeast_asian:1, mediterranean:1",,,
-Goods Way,Goods Way,Camden,2,2,0.5,0.693,2.0,356.6,0.561,0.561,1.0,0.736,0.679,,"british_irish:1, cafe_dessert:1",,,
+Goods Way,Goods Way,Camden + Islington,2,2,0.5,0.693,2.0,356.6,0.561,0.561,1.0,0.736,0.679,,"british_irish:1, cafe_dessert:1",,,
 Gordon House Road,Gordon House Road,Camden,2,1,0.0,-0.0,1.0,364.8,0.548,0.274,0.0,0.737,0.0,,cafe_dessert:2,,,
 Gordon Square (WC1H),Gordon Square#2,Camden,2,1,0.0,-0.0,1.0,538.3,0.372,0.186,0.0,0.746,0.0,,cafe_dessert:2,,,
 Gordon Street (WC1H),Gordon Street#1,Camden,4,2,0.375,0.562,1.8,231.2,1.73,0.865,0.5,0.726,0.517,,"cafe_dessert:3, italian:1",,,
@@ -1185,7 +1185,7 @@ Great Newport Street,Great Newport Street,Westminster,2,2,0.5,0.693,2.0,87.9,2.2
 Great North Road (N2),Great North Road#4,Barnet + Haringey,2,2,0.5,0.693,2.0,838.9,0.238,0.238,1.0,0.757,0.661,,"mediterranean:1, italian:1",,,
 Great Ormond Street,Great Ormond Street,Camden,2,1,0.0,-0.0,1.0,333.7,0.599,0.3,0.0,0.735,0.0,,turkish_middle_eastern:2,,,
 Great Peter Street,Great Peter Street,Westminster,3,2,0.444,0.637,1.9,569.4,0.527,0.351,0.666,0.747,0.594,,"italian:2, cafe_dessert:1",,,
-Great Queen Street,Great Queen Street,Camden,3,3,0.667,1.099,3.0,271.5,1.105,1.105,1.001,0.73,0.914,,"cafe_dessert:1, italian:1, british_irish:1",,,
+Great Queen Street,Great Queen Street,Camden + Westminster,3,3,0.667,1.099,3.0,271.5,1.105,1.105,1.001,0.73,0.914,,"cafe_dessert:1, italian:1, british_irish:1",,,
 Great Smith Street,Great Smith Street,Westminster,2,2,0.5,0.693,2.0,286.5,0.698,0.698,1.0,0.731,0.684,,"indian_south_asian:1, cafe_dessert:1",,,
 Great Tower Street,Great Tower Street,City of London,4,3,0.625,1.04,2.8,256.6,1.559,1.169,0.833,0.728,0.858,,"turkish_middle_eastern:2, indian_south_asian:1, southeast_asian:1",,,
 Great Western Road,Great Western Road,Kensington and Chelsea + Westminster,3,1,0.0,-0.0,1.0,682.6,0.439,0.146,0.0,0.752,0.0,,cafe_dessert:3,,,
@@ -1233,7 +1233,7 @@ Harriet Street,Harriet Street,Kensington and Chelsea,3,2,0.444,0.637,1.9,85.8,3.
 Harrow Place,Harrow Place,City of London + Tower Hamlets,4,3,0.625,1.04,2.8,125.4,3.19,2.392,0.833,0.711,0.879,,"other:2, indian_south_asian:1, east_asian:1",,,
 Hastings Road (BR2),Hastings Road#5,Bromley,3,3,0.667,1.099,3.0,1185.1,0.253,0.253,1.001,0.765,0.872,,"turkish_middle_eastern:1, indian_south_asian:1, cafe_dessert:1",,,
 Hatch Lane (E4),Hatch Lane#2,Waltham Forest,5,5,0.8,1.609,5.0,717.1,0.697,0.697,1.0,0.753,1.063,,"british_irish:1, cafe_dessert:1, other:1, chicken_burgers:1, indian_south_asian:1",,,
-Hatton Garden,Hatton Garden,Camden,3,2,0.444,0.637,1.9,506.9,0.592,0.395,0.666,0.745,0.596,,"cafe_dessert:2, east_asian:1",,,
+Hatton Garden,Hatton Garden,Camden + City of London,3,2,0.444,0.637,1.9,506.9,0.592,0.395,0.666,0.745,0.596,,"cafe_dessert:2, east_asian:1",,,
 Hawley Road (NW1),Hawley Road#2,Camden,2,2,0.5,0.693,2.0,164.4,1.217,1.217,1.0,0.718,0.697,,"indian_south_asian:1, east_asian:1",,,
 Hay Hill,Hay Hill,Westminster,4,4,0.75,1.386,4.0,81.7,4.896,4.896,1.0,0.701,1.07,,"chicken_burgers:1, turkish_middle_eastern:1, east_asian:1, cafe_dessert:1",,,
 Hayes Street,Hayes Street,Bromley,3,2,0.444,0.637,1.9,437.9,0.685,0.457,0.666,0.741,0.599,,"cafe_dessert:2, british_irish:1",,,
@@ -1268,7 +1268,7 @@ Higham Hill Road,Higham Hill Road,Waltham Forest,3,2,0.444,0.637,1.9,1204.1,0.24
 Highbury Corner,Highbury Corner,Islington,4,3,0.625,1.04,2.8,488.8,0.818,0.614,0.833,0.744,0.84,,"cafe_dessert:2, other:1, italian:1",,,
 Highbury Grove,Highbury Grove,Islington,2,1,0.0,-0.0,1.0,746.4,0.268,0.134,0.0,0.754,0.0,,cafe_dessert:2,,,
 Highgate Hill,Highgate Hill,Camden + Haringey + Islington,3,3,0.667,1.099,3.0,888.9,0.337,0.337,1.001,0.758,0.88,,"cafe_dessert:1, italian:1, east_asian:1",,,
-Highgate West Hill,Highgate West Hill,Camden,2,1,0.0,-0.0,1.0,1245.1,0.161,0.08,0.0,0.766,0.0,,italian:2,,,
+Highgate West Hill,Highgate West Hill,Camden + Haringey,2,1,0.0,-0.0,1.0,1245.1,0.161,0.08,0.0,0.766,0.0,,italian:2,,,
 Hildreth Street,Hildreth Street,Wandsworth,4,3,0.625,1.04,2.8,82.2,4.866,3.65,0.833,0.701,0.892,,"chicken_burgers:2, cafe_dessert:1, east_asian:1",,,
 Hill Rise (TW10),Hill Rise#2,Richmond upon Thames,7,5,0.776,1.55,4.7,198.1,3.534,2.524,0.905,0.722,1.075,,"cafe_dessert:2, southeast_asian:2, italian:1, european_other:1, indian_south_asian:1",,,
 Hill Street (TW9),Hill Street#1,Richmond upon Thames,2,2,0.5,0.693,2.0,164.0,1.22,1.22,1.0,0.718,0.697,,"british_irish:1, italian:1",,,
@@ -1342,7 +1342,7 @@ Lambeth Road (SE1),Lambeth Road#1,Lambeth + Southwark,3,1,0.0,-0.0,1.0,1418.0,0.
 Lambeth Walk,Lambeth Walk,Lambeth,3,2,0.444,0.637,1.9,664.5,0.451,0.301,0.666,0.751,0.591,,"italian:2, british_irish:1",,,
 Lampton Road,Lampton Road,Hounslow,5,4,0.72,1.332,3.8,1181.8,0.423,0.338,0.9,0.765,0.941,,"indian_south_asian:2, italian:1, cafe_dessert:1, other:1",,,
 Lancashire Court,Lancashire Court,Westminster,2,2,0.5,0.693,2.0,0.0,,,1.0,,,,"european_other:1, italian:1",,,
-Lancaster Road (W11),Lancaster Road#5,Kensington and Chelsea,3,3,0.667,1.099,3.0,970.1,0.309,0.309,1.001,0.76,0.877,,"african_caribbean:1, other:1, cafe_dessert:1",,,
+Lancaster Road (W11),Lancaster Road#5,Kensington and Chelsea + Westminster,3,3,0.667,1.099,3.0,970.1,0.309,0.309,1.001,0.76,0.877,,"african_caribbean:1, other:1, cafe_dessert:1",,,
 Langham Place (W1B),Langham Place#2,Westminster,4,4,0.75,1.386,4.0,181.0,2.21,2.21,1.0,0.72,1.042,,"cafe_dessert:1, latin_american:1, european_other:1, italian:1",,,
 Langham Road (N15),Langham Road#4,Haringey,2,2,0.5,0.693,2.0,693.4,0.288,0.288,1.0,0.752,0.665,,"cafe_dessert:1, european_other:1",,,
 Langley Street,Langley Street,Westminster,2,2,0.5,0.693,2.0,102.2,1.957,1.957,1.0,0.706,0.708,,"chicken_burgers:1, latin_american:1",,,
@@ -1380,7 +1380,7 @@ Loampit Hill,Loampit Hill,Lewisham,5,4,0.72,1.332,3.8,381.5,1.311,1.048,0.9,0.73
 Loampit Vale (SE13),Loampit Vale#1,Lewisham,3,2,0.444,0.637,1.9,604.1,0.497,0.331,0.666,0.749,0.593,,"cafe_dessert:2, african_caribbean:1",,,
 Lodge Road (NW8),Lodge Road#2,Westminster,2,2,0.5,0.693,2.0,495.0,0.404,0.404,1.0,0.744,0.672,,"latin_american:1, cafe_dessert:1",,,
 Lombard Street,Lombard Street,City of London,3,2,0.444,0.637,1.9,329.6,0.91,0.607,0.666,0.734,0.605,,"italian:2, mediterranean:1",,,
-London Bridge,London Bridge,Southwark,2,2,0.5,0.693,2.0,629.9,0.318,0.318,1.0,0.75,0.667,,"turkish_middle_eastern:1, cafe_dessert:1",,,
+London Bridge,London Bridge,City of London + Southwark,2,2,0.5,0.693,2.0,629.9,0.318,0.318,1.0,0.75,0.667,,"turkish_middle_eastern:1, cafe_dessert:1",,,
 London Bridge Street (SE1),London Bridge Street#1,Southwark,3,3,0.667,1.099,3.0,234.6,1.279,1.279,1.001,0.726,0.919,,"east_asian:1, cafe_dessert:1, italian:1",,,
 London Road (BR1),London Road#12,Bromley,2,2,0.5,0.693,2.0,994.2,0.201,0.201,1.0,0.761,0.657,,"east_asian:1, chicken_burgers:1",,,
 London Road (CR4) #6,London Road#6,Merton,3,3,0.667,1.099,3.0,2089.4,0.144,0.144,1.001,0.779,0.857,,"italian:1, indian_south_asian:1, cafe_dessert:1",,,
@@ -1395,7 +1395,7 @@ Lovibond Lane,Lovibond Lane,Greenwich,2,2,0.5,0.693,2.0,151.1,1.324,1.324,1.0,0.
 Lower Belgrave Street,Lower Belgrave Street,Westminster,2,2,0.5,0.693,2.0,274.6,0.728,0.728,1.0,0.73,0.685,,"cafe_dessert:1, italian:1",,,
 Lower Grosvenor Place,Lower Grosvenor Place,Westminster,3,3,0.667,1.099,3.0,222.7,1.347,1.347,1.001,0.725,0.92,,"cafe_dessert:1, british_irish:1, turkish_middle_eastern:1",,,
 Lower John Street,Lower John Street,Westminster,5,2,0.48,0.673,2.0,61.8,8.091,3.236,0.6,0.694,0.691,,"east_asian:3, other:2",,,
-Lower Sloane Street,Lower Sloane Street,Kensington and Chelsea,4,4,0.75,1.386,4.0,369.5,1.083,1.083,1.0,0.737,1.018,,"italian:1, east_asian:1, indian_south_asian:1, cafe_dessert:1",,,
+Lower Sloane Street,Lower Sloane Street,Kensington and Chelsea + Westminster,4,4,0.75,1.386,4.0,369.5,1.083,1.083,1.0,0.737,1.018,,"italian:1, east_asian:1, indian_south_asian:1, cafe_dessert:1",,,
 Lowndes Street,Lowndes Street,Kensington and Chelsea + Westminster,2,2,0.5,0.693,2.0,320.0,0.625,0.625,1.0,0.734,0.682,,"european_other:1, italian:1",,,
 Ludgate Broadway,Ludgate Broadway,City of London,2,1,0.0,-0.0,1.0,36.7,5.45,2.725,0.0,0.682,0.0,,east_asian:2,,,
 Ludgate Hill,Ludgate Hill,City of London,4,2,0.375,0.562,1.8,310.8,1.287,0.644,0.5,0.733,0.512,,"cafe_dessert:3, other:1",,,
@@ -1412,7 +1412,7 @@ Maker's Way,Maker's Way,Ealing,2,2,0.5,0.693,2.0,118.4,1.689,1.689,1.0,0.71,0.70
 Malet Place,Malet Place,Camden,2,2,0.5,0.693,2.0,413.7,0.483,0.483,1.0,0.74,0.676,,"cafe_dessert:1, italian:1",,,
 Malet Street,Malet Street,Camden,4,1,0.0,-0.0,1.0,370.4,1.08,0.27,0.0,0.737,0.0,,cafe_dessert:4,,,
 Maltby Street,Maltby Street,Southwark,4,3,0.625,1.04,2.8,346.2,1.155,0.867,0.833,0.735,0.85,,"chicken_burgers:2, southeast_asian:1, mediterranean:1",,,
-Malvern Road (NW6),Malvern Road#2,Brent,4,4,0.75,1.386,4.0,655.6,0.61,0.61,1.0,0.751,0.999,,"turkish_middle_eastern:1, chicken_burgers:1, italian:1, east_asian:1",,,
+Malvern Road (NW6),Malvern Road#2,Brent + Westminster,4,4,0.75,1.386,4.0,655.6,0.61,0.61,1.0,0.751,0.999,,"turkish_middle_eastern:1, chicken_burgers:1, italian:1, east_asian:1",,,
 Manchester Road (E14),Manchester Road#3,Tower Hamlets,3,3,0.667,1.099,3.0,1958.3,0.153,0.153,1.001,0.777,0.858,,"cafe_dessert:1, indian_south_asian:1, east_asian:1",,,
 Mandeville Road (UB5),Mandeville Road#1,Ealing,4,2,0.5,0.693,2.0,1364.7,0.293,0.147,0.667,0.768,0.651,,"turkish_middle_eastern:2, chicken_burgers:2",,,
 Manette Street,Manette Street,Camden + Westminster,4,3,0.625,1.04,2.8,100.0,4.0,3.0,0.833,0.706,0.886,,"southeast_asian:2, cafe_dessert:1, italian:1",,,
@@ -1620,7 +1620,7 @@ Plumstead Common Road,Plumstead Common Road,Greenwich,4,3,0.625,1.04,2.8,1512.4,
 Plumstead Road (SE18) #1,Plumstead Road#1,Greenwich,2,2,0.5,0.693,2.0,3.1,64.516,64.516,1.0,0.622,0.803,,"cafe_dessert:1, chicken_burgers:1",,,
 Pollen Street,Pollen Street,Westminster,2,1,0.0,-0.0,1.0,76.5,2.614,1.307,0.0,0.699,0.0,,european_other:2,,,
 Pond Street,Pond Street,Camden,5,1,0.0,-0.0,1.0,308.1,1.623,0.325,0.0,0.733,0.0,,cafe_dessert:5,,,
-Pont Street,Pont Street,Kensington and Chelsea,2,2,0.5,0.693,2.0,541.3,0.369,0.369,1.0,0.746,0.67,,"cafe_dessert:1, turkish_middle_eastern:1",,,
+Pont Street,Pont Street,Kensington and Chelsea + Westminster,2,2,0.5,0.693,2.0,541.3,0.369,0.369,1.0,0.746,0.67,,"cafe_dessert:1, turkish_middle_eastern:1",,,
 Poplar High Street,Poplar High Street,Tower Hamlets,4,2,0.375,0.562,1.8,1031.9,0.388,0.194,0.5,0.762,0.492,,"cafe_dessert:3, chicken_burgers:1",,,
 Porchester Place,Porchester Place,Westminster,2,2,0.5,0.693,2.0,142.8,1.401,1.401,1.0,0.714,0.7,,"cafe_dessert:1, turkish_middle_eastern:1",,,
 Portal Way,Portal Way,Ealing,2,2,0.5,0.693,2.0,517.6,0.386,0.386,1.0,0.745,0.671,,"cafe_dessert:1, east_asian:1",,,
@@ -1646,7 +1646,7 @@ Queen Square,Queen Square,Camden,2,1,0.0,-0.0,1.0,379.4,0.527,0.264,0.0,0.738,0.
 Queen Street (W1J),Queen Street#1,Westminster,2,2,0.5,0.693,2.0,121.4,1.647,1.647,1.0,0.71,0.704,,"cafe_dessert:1, indian_south_asian:1",,,
 Queen's Crescent,Queen's Crescent,Camden,5,4,0.72,1.332,3.8,745.1,0.671,0.537,0.9,0.754,0.955,,"cafe_dessert:2, mediterranean:1, italian:1, british_irish:1",,,
 Queens Road (E17),Queens Road#11,Waltham Forest,3,3,0.667,1.099,3.0,949.0,0.316,0.316,1.001,0.76,0.878,,"indian_south_asian:1, cafe_dessert:1, east_asian:1",,,
-Queensbridge Road,Queensbridge Road,Hackney,3,2,0.444,0.637,1.9,1739.3,0.172,0.115,0.666,0.774,0.574,,"cafe_dessert:2, east_asian:1",,,
+Queensbridge Road,Queensbridge Road,Hackney + Tower Hamlets,3,2,0.444,0.637,1.9,1739.3,0.172,0.115,0.666,0.774,0.574,,"cafe_dessert:2, east_asian:1",,,
 Queenstown Road (SW11),Queenstown Road#2,Wandsworth,2,2,0.5,0.693,2.0,621.1,0.322,0.322,1.0,0.749,0.667,,"cafe_dessert:1, chicken_burgers:1",,,
 Quernmore Road (N4),Quernmore Road#1,Haringey,3,1,0.0,-0.0,1.0,358.4,0.837,0.279,0.0,0.736,0.0,,cafe_dessert:3,,,
 Ramsden Road (SW12),Ramsden Road#1,Wandsworth,2,1,0.0,-0.0,1.0,940.5,0.213,0.106,0.0,0.759,0.0,,latin_american:2,,,
@@ -1682,11 +1682,11 @@ Rosendale Road,Rosendale Road,Lambeth,4,2,0.375,0.562,1.8,1933.8,0.207,0.103,0.5
 Rosslyn Hill,Rosslyn Hill,Camden,2,2,0.5,0.693,2.0,555.0,0.36,0.36,1.0,0.747,0.67,,"cafe_dessert:1, indian_south_asian:1",,,
 Rotherhithe New Road (SE16) #2,Rotherhithe New Road#2,Southwark,2,2,0.5,0.693,2.0,515.5,0.388,0.388,1.0,0.745,0.671,,"cafe_dessert:1, latin_american:1",,,
 Rotherhithe Old Road,Rotherhithe Old Road,Southwark,2,2,0.5,0.693,2.0,298.2,0.671,0.671,1.0,0.732,0.683,,"southeast_asian:1, east_asian:1",,,
-Roupell Street,Roupell Street,Lambeth,2,1,0.0,-0.0,1.0,290.1,0.689,0.345,0.0,0.731,0.0,,southeast_asian:2,,,
+Roupell Street,Roupell Street,Lambeth + Southwark,2,1,0.0,-0.0,1.0,290.1,0.689,0.345,0.0,0.731,0.0,,southeast_asian:2,,,
 Rowan Road (SW16),Rowan Road#3,Merton,3,3,0.667,1.099,3.0,1107.8,0.271,0.271,1.001,0.763,0.874,,"british_irish:1, indian_south_asian:1, chicken_burgers:1",,,
 Royal Exchange Buildings,Royal Exchange Buildings,City of London,2,2,0.5,0.693,2.0,0.0,,,1.0,,,,"other:1, italian:1",,,
 Royal Hill,Royal Hill,Greenwich,3,2,0.444,0.637,1.9,583.0,0.515,0.343,0.666,0.748,0.594,,"cafe_dessert:2, other:1",,,
-Royal Hospital Road,Royal Hospital Road,Kensington and Chelsea,4,2,0.5,0.693,2.0,954.5,0.419,0.21,0.667,0.76,0.658,,"european_other:2, cafe_dessert:2",,,
+Royal Hospital Road,Royal Hospital Road,Kensington and Chelsea + Westminster,4,2,0.5,0.693,2.0,954.5,0.419,0.21,0.667,0.76,0.658,,"european_other:2, cafe_dessert:2",,,
 Royal Parade (SE3),Royal Parade#1,Lewisham,2,2,0.5,0.693,2.0,260.2,0.769,0.769,1.0,0.729,0.686,,"indian_south_asian:1, other:1",,,
 Royal Parade (BR7),Royal Parade#2,Bromley,4,3,0.625,1.04,2.8,257.1,1.556,1.167,0.833,0.728,0.858,,"italian:2, cafe_dessert:1, indian_south_asian:1",,,
 Rushey Green (SE6) #2,Rushey Green#2,Lewisham,2,1,0.0,-0.0,1.0,79.8,2.506,1.253,0.0,0.7,0.0,,cafe_dessert:2,,,
@@ -1744,7 +1744,7 @@ Smithfield Street (EC1A),Smithfield Street#2,City of London,3,3,0.667,1.099,3.0,
 Smithy Lane,Smithy Lane,Hounslow,4,2,0.375,0.562,1.8,176.5,2.266,1.133,0.5,0.719,0.521,,"east_asian:3, chicken_burgers:1",,,
 Soames Walk,Soames Walk,Greenwich,3,3,0.667,1.099,3.0,176.9,1.696,1.696,1.001,0.719,0.927,,"mediterranean:1, east_asian:1, italian:1",,,
 South Audley Street,South Audley Street,Westminster,4,3,0.625,1.04,2.8,548.0,0.73,0.547,0.833,0.746,0.837,,"east_asian:2, italian:1, cafe_dessert:1",,,
-South Grove (N6),South Grove#1,Camden,2,1,0.0,-0.0,1.0,312.4,0.64,0.32,0.0,0.733,0.0,,turkish_middle_eastern:2,,,
+South Grove (N6),South Grove#1,Camden + Haringey,2,1,0.0,-0.0,1.0,312.4,0.64,0.32,0.0,0.733,0.0,,turkish_middle_eastern:2,,,
 South Lambeth Place,South Lambeth Place,Lambeth,5,4,0.72,1.332,3.8,251.2,1.99,1.592,0.9,0.728,0.989,,"italian:2, latin_american:1, turkish_middle_eastern:1, cafe_dessert:1",,,
 South Molton Street,South Molton Street,Westminster,4,3,0.625,1.04,2.8,676.8,0.591,0.443,0.833,0.752,0.832,,"cafe_dessert:2, mediterranean:1, british_irish:1",,,
 South Norwood Hill,South Norwood Hill,Croydon,3,2,0.444,0.637,1.9,1511.5,0.198,0.132,0.666,0.771,0.576,,"european_other:2, british_irish:1",,,
@@ -1792,7 +1792,7 @@ St. James's Street,St. James's Street,Westminster,5,3,0.56,0.95,2.6,497.2,1.006,
 St. John's Road (TW7),St. John's Road#2,Hounslow,3,1,0.0,-0.0,1.0,932.8,0.322,0.107,0.0,0.759,0.0,,cafe_dessert:3,,,
 Stafford Street,Stafford Street,Westminster,3,3,0.667,1.099,3.0,108.7,2.76,2.76,1.001,0.708,0.942,,"cafe_dessert:1, indian_south_asian:1, italian:1",,,
 Staines Road (TW2),Staines Road#6,Richmond upon Thames,5,3,0.64,1.055,2.9,2164.0,0.231,0.139,0.8,0.779,0.821,,"cafe_dessert:2, british_irish:2, turkish_middle_eastern:1",,,
-Stamford Hill,Stamford Hill,Hackney,5,4,0.72,1.332,3.8,1671.9,0.299,0.239,0.9,0.773,0.931,,"chicken_burgers:2, cafe_dessert:1, turkish_middle_eastern:1, african_caribbean:1",,,
+Stamford Hill,Stamford Hill,Hackney + Haringey,5,4,0.72,1.332,3.8,1671.9,0.299,0.239,0.9,0.773,0.931,,"chicken_burgers:2, cafe_dessert:1, turkish_middle_eastern:1, african_caribbean:1",,,
 Stamford Street,Stamford Street,Lambeth + Southwark,4,3,0.625,1.04,2.8,753.1,0.531,0.398,0.833,0.754,0.829,,"cafe_dessert:2, other:1, british_irish:1",,,
 Standard Road (NW10),Standard Road#3,Ealing,3,2,0.444,0.637,1.9,572.1,0.524,0.35,0.666,0.747,0.594,,"cafe_dessert:2, african_caribbean:1",,,
 Stanhope Street,Stanhope Street,Camden,3,3,0.667,1.099,3.0,623.0,0.482,0.482,1.001,0.75,0.89,,"east_asian:1, indian_south_asian:1, italian:1",,,
@@ -1820,7 +1820,7 @@ Station Road (BR6),Station Road#32,Bromley,2,2,0.5,0.693,2.0,694.1,0.288,0.288,1
 Station Square,Station Square,Bromley,9,7,0.84,1.889,6.6,168.6,5.338,4.152,0.945,0.718,1.17,,"cafe_dessert:2, mediterranean:2, indian_south_asian:1, east_asian:1, chicken_burgers:1, british_irish:1",,,
 Station Street (E15),Station Street#1,Newham,2,2,0.5,0.693,2.0,180.1,1.11,1.11,1.0,0.72,0.695,,"cafe_dessert:1, other:1",,,
 Station Terrace (NW10),Station Terrace#1,Brent,4,4,0.75,1.386,4.0,270.0,1.481,1.481,1.0,0.729,1.028,,"east_asian:1, turkish_middle_eastern:1, cafe_dessert:1, italian:1",,,
-Stephen Street,Stephen Street,Camden,2,2,0.5,0.693,2.0,169.2,1.182,1.182,1.0,0.718,0.696,,"cafe_dessert:1, other:1",,,
+Stephen Street,Stephen Street,Camden + Westminster,2,2,0.5,0.693,2.0,169.2,1.182,1.182,1.0,0.718,0.696,,"cafe_dessert:1, other:1",,,
 Stewarts Road,Stewarts Road,Lambeth + Wandsworth,2,2,0.5,0.693,2.0,967.0,0.207,0.207,1.0,0.76,0.658,,"italian:1, east_asian:1",,,
 Steyne Road,Steyne Road,Ealing,3,1,0.0,-0.0,1.0,309.1,0.971,0.324,0.0,0.733,0.0,,turkish_middle_eastern:3,,,
 Stoats Nest Road,Stoats Nest Road,Croydon,2,1,0.0,-0.0,1.0,758.2,0.264,0.132,0.0,0.754,0.0,,british_irish:2,,,
@@ -1831,7 +1831,7 @@ Stour Road,Stour Road,Tower Hamlets,2,2,0.5,0.693,2.0,226.8,0.882,0.882,1.0,0.72
 Strand on the Green,Strand on the Green,Hounslow,3,3,0.667,1.099,3.0,193.8,1.548,1.548,1.001,0.722,0.924,,"cafe_dessert:1, southeast_asian:1, italian:1",,,
 Stratheden Parade,Stratheden Parade,Greenwich,2,2,0.5,0.693,2.0,46.2,4.329,4.329,1.0,0.687,0.728,,"east_asian:1, cafe_dessert:1",,,
 Stratton Street,Stratton Street,Westminster,2,1,0.0,-0.0,1.0,230.5,0.868,0.434,0.0,0.726,0.0,,british_irish:2,,,
-Streatham Road,Streatham Road,Merton,2,2,0.5,0.693,2.0,1381.2,0.145,0.145,1.0,0.769,0.651,,"turkish_middle_eastern:1, italian:1",,,
+Streatham Road,Streatham Road,Merton + Wandsworth,2,2,0.5,0.693,2.0,1381.2,0.145,0.145,1.0,0.769,0.651,,"turkish_middle_eastern:1, italian:1",,,
 Streatham Vale,Streatham Vale,Lambeth,5,4,0.72,1.332,3.8,690.5,0.724,0.579,0.9,0.752,0.957,,"cafe_dessert:2, italian:1, east_asian:1, chicken_burgers:1",,,
 Stroudley Walk,Stroudley Walk,Tower Hamlets,3,3,0.667,1.099,3.0,233.0,1.288,1.288,1.001,0.726,0.919,,"chicken_burgers:1, cafe_dessert:1, indian_south_asian:1",,,
 Strutton Ground,Strutton Ground,Westminster,7,6,0.816,1.748,5.7,145.9,4.798,4.112,0.952,0.715,1.142,,"cafe_dessert:2, british_irish:1, mediterranean:1, chicken_burgers:1, turkish_middle_eastern:1, east_asian:1",,,
@@ -1867,7 +1867,7 @@ The Burroughs,The Burroughs,Barnet,5,4,0.72,1.332,3.8,593.9,0.842,0.674,0.9,0.74
 The Green (E4),The Green#13,Waltham Forest,4,4,0.75,1.386,4.0,193.4,2.068,2.068,1.0,0.722,1.039,,"turkish_middle_eastern:1, italian:1, chicken_burgers:1, cafe_dessert:1",,,
 The Green (TW2),The Green#4,Richmond upon Thames,5,4,0.72,1.332,3.8,696.4,0.718,0.574,0.9,0.752,0.957,,"italian:2, indian_south_asian:1, east_asian:1, british_irish:1",,,
 The Green (W5),The Green#7,Ealing,6,4,0.667,1.242,3.5,73.5,8.163,5.442,0.8,0.698,0.955,,"east_asian:3, other:1, cafe_dessert:1, italian:1",,,
-The Hyde (NW9) #2,The Hyde#2,Barnet,2,2,0.5,0.693,2.0,475.4,0.421,0.421,1.0,0.743,0.673,,"chicken_burgers:1, turkish_middle_eastern:1",,,
+The Hyde (NW9) #2,The Hyde#2,Barnet + Brent,2,2,0.5,0.693,2.0,475.4,0.421,0.421,1.0,0.743,0.673,,"chicken_burgers:1, turkish_middle_eastern:1",,,
 The Mall (SW1A),The Mall#4,Westminster,3,2,0.444,0.637,1.9,1270.0,0.236,0.157,0.666,0.767,0.579,,"other:2, cafe_dessert:1",,,
 The Pavilion,The Pavilion,City of London,5,3,0.64,1.055,2.9,55.8,8.961,5.376,0.8,0.692,0.925,,"cafe_dessert:2, latin_american:2, mediterranean:1",,,
 The Polygon,The Polygon,Lambeth,2,2,0.5,0.693,2.0,138.8,1.441,1.441,1.0,0.714,0.701,,"other:1, european_other:1",,,
@@ -1920,7 +1920,7 @@ Uxbridge Street,Uxbridge Street,Kensington and Chelsea,3,2,0.444,0.637,1.9,233.2
 Vale Road (N4),Vale Road#2,Haringey,2,1,0.0,-0.0,1.0,698.0,0.287,0.143,0.0,0.752,0.0,,cafe_dessert:2,,,
 Vanston Place,Vanston Place,Hammersmith and Fulham,2,2,0.5,0.693,2.0,245.5,0.815,0.815,1.0,0.727,0.688,,"mediterranean:1, cafe_dessert:1",,,
 Varley Parade,Varley Parade,Barnet,2,2,0.5,0.693,2.0,0.0,,,1.0,,,,"british_irish:1, indian_south_asian:1",,,
-Vassall Road,Vassall Road,Lambeth,2,2,0.5,0.693,2.0,639.3,0.313,0.313,1.0,0.75,0.667,,"cafe_dessert:1, african_caribbean:1",,,
+Vassall Road,Vassall Road,Lambeth + Southwark,2,2,0.5,0.693,2.0,639.3,0.313,0.313,1.0,0.75,0.667,,"cafe_dessert:1, african_caribbean:1",,,
 Vaughan Way,Vaughan Way,Tower Hamlets,2,2,0.5,0.693,2.0,671.1,0.298,0.298,1.0,0.751,0.666,,"italian:1, cafe_dessert:1",,,
 Vauxhall Street,Vauxhall Street,Lambeth,3,2,0.444,0.637,1.9,693.4,0.433,0.288,0.666,0.752,0.59,,"cafe_dessert:2, east_asian:1",,,
 Vauxhall Walk,Vauxhall Walk,Lambeth,2,2,0.5,0.693,2.0,372.4,0.537,0.537,1.0,0.737,0.678,,"british_irish:1, mediterranean:1",,,
@@ -1940,7 +1940,7 @@ Wadham Road (E17),Wadham Road#2,Waltham Forest,2,2,0.5,0.693,2.0,1251.5,0.16,0.1
 Wadsworth Road,Wadsworth Road,Ealing,2,1,0.0,-0.0,1.0,548.6,0.365,0.182,0.0,0.746,0.0,,cafe_dessert:2,,,
 Waldegrave Road (TW11),Waldegrave Road#1,Richmond upon Thames,2,1,0.0,-0.0,1.0,1615.4,0.124,0.062,0.0,0.772,0.0,,british_irish:2,,,
 Walham Grove,Walham Grove,Hammersmith and Fulham,2,2,0.5,0.693,2.0,259.9,0.77,0.77,1.0,0.729,0.686,,"african_caribbean:1, east_asian:1",,,
-Wallis Road (E9),Wallis Road#2,Hackney,5,3,0.64,1.055,2.9,409.3,1.222,0.733,0.8,0.739,0.865,,"cafe_dessert:2, chicken_burgers:2, african_caribbean:1",,,
+Wallis Road (E9),Wallis Road#2,Hackney + Tower Hamlets,5,3,0.64,1.055,2.9,409.3,1.222,0.733,0.8,0.739,0.865,,"cafe_dessert:2, chicken_burgers:2, african_caribbean:1",,,
 Walmer Terrace,Walmer Terrace,Greenwich,2,1,0.0,-0.0,1.0,673.0,0.297,0.149,0.0,0.751,0.0,,cafe_dessert:2,,,
 Walpole Gardens (W4),Walpole Gardens#2,Hounslow,2,1,0.0,-0.0,1.0,157.8,1.267,0.634,0.0,0.717,0.0,,cafe_dessert:2,,,
 Walton Street,Walton Street,Kensington and Chelsea,4,3,0.625,1.04,2.8,621.4,0.644,0.483,0.833,0.749,0.834,,"cafe_dessert:2, east_asian:1, italian:1",,,
@@ -1979,9 +1979,9 @@ West Park Walk,West Park Walk,Newham,3,2,0.444,0.637,1.9,338.3,0.887,0.591,0.666
 West Smithfield,West Smithfield,City of London,4,3,0.625,1.04,2.8,721.2,0.555,0.416,0.833,0.753,0.83,,"british_irish:2, cafe_dessert:1, italian:1",,,
 West Street (WC2H),West Street#1,Camden + Westminster,2,1,0.0,-0.0,1.0,156.2,1.28,0.64,0.0,0.716,0.0,,european_other:2,,,
 Westcombe Hill,Westcombe Hill,Greenwich,2,2,0.5,0.693,2.0,1257.2,0.159,0.159,1.0,0.766,0.652,,"cafe_dessert:1, chicken_burgers:1",,,
-Western Avenue (W3),Western Avenue#2,Ealing,5,5,0.8,1.609,5.0,17812.3,0.028,0.028,1.0,0.83,0.964,,"italian:1, indian_south_asian:1, turkish_middle_eastern:1, mediterranean:1, cafe_dessert:1",,,
+Western Avenue (W3),Western Avenue#2,Ealing + Hammersmith and Fulham,5,5,0.8,1.609,5.0,17812.3,0.028,0.028,1.0,0.83,0.964,,"italian:1, indian_south_asian:1, turkish_middle_eastern:1, mediterranean:1, cafe_dessert:1",,,
 Western Courtyard,Western Courtyard,City of London,2,2,0.5,0.693,2.0,190.9,1.048,1.048,1.0,0.721,0.693,,"italian:1, chicken_burgers:1",,,
-Westland Place,Westland Place,Hackney,2,2,0.5,0.693,2.0,162.5,1.231,1.231,1.0,0.717,0.697,,"chicken_burgers:1, cafe_dessert:1",,,
+Westland Place,Westland Place,Hackney + Islington,2,2,0.5,0.693,2.0,162.5,1.231,1.231,1.0,0.717,0.697,,"chicken_burgers:1, cafe_dessert:1",,,
 Westmoreland Road (SE17),Westmoreland Road#2,Southwark,4,3,0.625,1.04,2.8,360.7,1.109,0.832,0.833,0.736,0.849,,"cafe_dessert:2, british_irish:1, east_asian:1",,,
 Westmoreland Road (BR2),Westmoreland Road#3,Bromley,3,3,0.667,1.099,3.0,1453.3,0.206,0.206,1.001,0.77,0.866,,"cafe_dessert:1, other:1, turkish_middle_eastern:1",,,
 Weston Street,Weston Street,Southwark,3,2,0.444,0.637,1.9,703.4,0.426,0.284,0.666,0.752,0.59,,"east_asian:2, mediterranean:1",,,
@@ -1992,7 +1992,7 @@ White Horse Street,White Horse Street,Westminster,3,2,0.444,0.637,1.9,110.0,2.72
 Whitehall,Whitehall,Westminster,2,1,0.0,-0.0,1.0,970.5,0.206,0.103,0.0,0.76,0.0,,cafe_dessert:2,,,
 Whitehorse Lane,Whitehorse Lane,Croydon,5,5,0.8,1.609,5.0,1145.9,0.436,0.436,1.0,0.764,1.047,,"african_caribbean:1, british_irish:1, turkish_middle_eastern:1, italian:1, east_asian:1",,,
 Whitfield Street,Whitfield Street,Camden,3,2,0.444,0.637,1.9,707.6,0.424,0.283,0.666,0.753,0.59,,"east_asian:2, european_other:1",,,
-Whitton Road (TW3),Whitton Road#1,Hounslow,4,4,0.75,1.386,4.0,1057.8,0.378,0.378,1.0,0.762,0.984,,"indian_south_asian:1, italian:1, cafe_dessert:1, chicken_burgers:1",,,
+Whitton Road (TW3),Whitton Road#1,Hounslow + Richmond upon Thames,4,4,0.75,1.386,4.0,1057.8,0.378,0.378,1.0,0.762,0.984,,"indian_south_asian:1, italian:1, cafe_dessert:1, chicken_burgers:1",,,
 Whitton Road (TW1),Whitton Road#3,Richmond upon Thames,2,2,0.5,0.693,2.0,589.4,0.339,0.339,1.0,0.748,0.668,,"cafe_dessert:1, italian:1",,,
 Whytecliffe Road South,Whytecliffe Road South,Croydon,4,4,0.75,1.386,4.0,436.9,0.916,0.916,1.0,0.741,1.012,,"east_asian:1, cafe_dessert:1, turkish_middle_eastern:1, african_caribbean:1",,,
 Wick Lane,Wick Lane,Tower Hamlets,4,3,0.625,1.04,2.8,1218.0,0.328,0.246,0.833,0.766,0.816,,"italian:2, cafe_dessert:1, east_asian:1",,,
@@ -2032,7 +2032,7 @@ Woolwich Church Street,Woolwich Church Street,Greenwich,4,3,0.625,1.04,2.8,1639.
 Woolwich High Street (SE18),Woolwich High Street#2,Greenwich,4,2,0.5,0.693,2.0,616.6,0.649,0.324,0.667,0.749,0.667,,"african_caribbean:2, east_asian:2",,,
 Wordsworth Parade,Wordsworth Parade,Haringey,2,1,0.0,-0.0,1.0,147.0,1.361,0.68,0.0,0.715,0.0,,cafe_dessert:2,,,
 Worple Road (SW19),Worple Road#2,Merton,4,3,0.625,1.04,2.8,2013.4,0.199,0.149,0.833,0.778,0.804,,"cafe_dessert:2, indian_south_asian:1, mediterranean:1",,,
-Worship Street,Worship Street,Hackney + Tower Hamlets,4,3,0.625,1.04,2.8,572.9,0.698,0.524,0.833,0.748,0.836,,"chicken_burgers:2, east_asian:1, cafe_dessert:1",,,
+Worship Street,Worship Street,City of London + Hackney + Tower Hamlets,4,3,0.625,1.04,2.8,572.9,0.698,0.524,0.833,0.748,0.836,,"chicken_burgers:2, east_asian:1, cafe_dessert:1",,,
 Wyndham Road (SE5),Wyndham Road#3,Southwark,2,1,0.0,-0.0,1.0,545.3,0.367,0.183,0.0,0.746,0.0,,indian_south_asian:2,,,
 York Rise (NW5),York Rise#1,Camden,2,2,0.5,0.693,2.0,415.6,0.481,0.481,1.0,0.74,0.676,,"cafe_dessert:1, other:1",,,
 York Street (W1H),York Street#2,Westminster,3,2,0.444,0.637,1.9,511.0,0.587,0.391,0.666,0.745,0.596,,"cafe_dessert:2, other:1",,,
