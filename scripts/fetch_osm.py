@@ -72,6 +72,10 @@ def main() -> None:
     # default, while the finsbury_park PoC has no boundary unless asked for.
     if args.boundary is not None:
         boundary_name: str | None = args.boundary
+    elif args.bbox is not None:
+        # an explicit bbox is self-contained: do not fetch (and overwrite the
+        # tag's saved boundary with) the legacy default borough.
+        boundary_name = None
     elif args.tag != "finsbury_park":
         boundary_name = DEFAULT_BOUNDARY
     else:

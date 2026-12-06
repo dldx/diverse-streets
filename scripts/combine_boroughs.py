@@ -6,20 +6,51 @@ ribbons. Unlike the old single-file payload, the output is split so the webapp
 can load stats/search instantly and lazy-stream borough geometry:
 
   <outdir>/london.json            global index: stats, search index, families
-  <outdir>/borough_<tag>.json     that borough's ribbons, lines and venues
+  <outdir>/borough_<tag>.json     that borough's lines and venues (plus the
+                                  legacy ribbon `features` only with
+                                  --include-features; the current webapp does
+                                  not read `features`, so it is omitted by
+                                  default to keep the payload small)
+  <outdir>/overview.json          simplified lines for rankable streets only:
+                                  {"streetLines": {<street_id>: [[[lon,lat],...]]}}
+  <outdir>/streets.pmtiles        PMTiles vector archive of *every* street line
+                                  (rankable and not), layer `streets`, used by
+                                  the webapp city map for context geometry.
 
-The index is built once; the geometry is simplified and rounded, trying
-progressively coarser settings until the *sum* of every written file fits
-`--max-mb` (default 16 MB). New councils are additive: add a tag to `--tags`
-and it gets its own `borough_<tag>.json` plus a `boroughs` entry.
+The index is built once; each borough's geometry is simplified and rounded
+independently until *that file* fits `--per-borough-mb` (default 3 MB). The
+overview uses the coarsest simplification that fits `--overview-mb` (default
+4 MB), sourcing lines from the per-borough `streetLines` and merging/deduping
+by street id. `--max-mb` is now only a soft warning on the summed payload.
+
+PMTiles output (on by default; `--no-pmtiles` disables and removes the file):
+one MultiLineString feature per street entity (duplicate segments across
+borough files deduped), layer name `streets`, properties:
+  id        street entity id (string)
+  boroughs  pipe-joined borough tags ("camden|islington")
+  rankable  1 when the street passes the same ranking filter as the index
+            (n >= --min-n and not (0 < length_m < --min-length-m)), else 0.
+`--pmtiles-min-zoom`/`--pmtiles-max-zoom` (default 9/14) are written as PMTiles
+dataset creation options. Requires GDAL's PMTiles vector driver and `ogr2ogr`;
+if either is unavailable the archive is skipped with a warning and no
+`pmtiles` key is added to the index.
+
+New councils are additive: `--tags` defaults to `all`, which resolves to every
+registered tag (from `scripts/boroughs.py`) that has a venues or venues_merged
+CSV; passing a comma list validates each tag against the registry.
 
 Run:
   uv run scripts/combine_boroughs.py
   uv run scripts/combine_boroughs.py --tags islington --outdir /tmp/data
+  uv run scripts/combine_boroughs.py --per-borough-mb 2.5 --overview-mb 3
+  uv run scripts/combine_boroughs.py --no-pmtiles
 """
 import argparse
 import json
 import math
+import shutil
+import subprocess
+import tempfile
 from collections import Counter
 from pathlib import Path
 
@@ -30,14 +61,7 @@ from shapely.ops import unary_union
 
 import analyze
 import export_viz
-
-BOROUGH_NAMES = {
-    "camden": "Camden",
-    "hackney": "Hackney",
-    "haringey": "Haringey",
-    "islington": "Islington",
-    "tower_hamlets": "Tower Hamlets",
-}
+from boroughs import BOROUGHS, BOROUGH_NAMES, completed_tags
 
 RESULTS = Path("results")
 DATA = Path("data")
@@ -915,6 +939,7 @@ def build_index(tags: list[str], entities: dict[str, dict], stats: dict,
             {"tag": t, "name": display_name(t), "file": f"borough_{t}.json"}
             for t in tags
         ],
+        "overviewFile": "overview.json",
         "minN": min_n,
         "minLengthM": min_length_m,
         "stats": totals,
@@ -926,12 +951,123 @@ def build_index(tags: list[str], entities: dict[str, dict], stats: dict,
     }
 
 
+def build_pmtiles(
+        out_path: Path,
+        lines_by_tag: dict[str, dict[str, list[list[list[float]]]]],
+        streets: dict[str, dict],
+        min_n: int,
+        min_length_m: float,
+        min_zoom: int,
+        max_zoom: int) -> tuple[bool, int, int]:
+    """Write every street line to a PMTiles vector archive via GDAL.
+
+    One feature per street entity (a LineString, or a MultiLineString when the
+    street spans several borough slices), layer name ``streets``. Duplicate
+    segments (the same street coords appearing in more than one borough file)
+    are kept once; distinct slices are all kept so cross-borough streets stay
+    whole. Properties are ``id`` (street entity id), ``boroughs`` (pipe-joined
+    tags) and ``rankable`` (1/0, using the same filter as the index ranking).
+
+    Returns ``(produced, n_features, n_lines)``. Missing ``ogr2ogr`` or the
+    PMTiles driver is a warning, not an error: ``produced`` is False and the
+    caller must not advertise the file in the index.
+    """
+    if shutil.which("ogr2ogr") is None:
+        print("WARNING: ogr2ogr not found on PATH; skipping PMTiles "
+              "generation (install GDAL with the PMTiles driver)")
+        return False, 0, 0
+
+    by_id: dict[str, list[list[list[float]]]] = {}
+    seen: set[tuple] = set()
+    for tag in lines_by_tag:
+        for eid, segs in lines_by_tag[tag].items():
+            bucket = by_id.setdefault(eid, [])
+            for seg in segs:
+                key = (eid, tuple((round(x, 7), round(y, 7)) for x, y in seg))
+                if key in seen:
+                    continue
+                seen.add(key)
+                bucket.append(seg)
+
+    features: list[dict] = []
+    n_lines = 0
+    for eid, segs in by_id.items():
+        if not segs:
+            continue
+        st = streets.get(eid, {})
+        length_m = st.get("length_m", 0.0) or 0.0
+        is_rankable = (
+            int(st.get("n", 0)) >= min_n
+            and not (0 < length_m < min_length_m))
+        geometry = (
+            {"type": "LineString", "coordinates": segs[0]}
+            if len(segs) == 1
+            else {"type": "MultiLineString", "coordinates": segs}
+        )
+        features.append({
+            "type": "Feature",
+            "properties": {
+                "id": str(eid),
+                "boroughs": "|".join(st.get("boroughs", [])),
+                "rankable": 1 if is_rankable else 0,
+            },
+            "geometry": geometry,
+        })
+        n_lines += len(segs)
+
+    if not features:
+        print("WARNING: no street lines to tile; skipping PMTiles generation")
+        return False, 0, 0
+
+    collection = {"type": "FeatureCollection", "features": features}
+    with tempfile.TemporaryDirectory(prefix="streets_pmtiles_") as tmpdir:
+        geojson_path = Path(tmpdir) / "streets.geojson"
+        geojson_path.write_text(
+            json.dumps(collection, separators=(",", ":")))
+        cmd = [
+            "ogr2ogr", "-f", "PMTiles", str(out_path), str(geojson_path),
+            "-nln", "streets",
+            "-dsco", f"MINZOOM={min_zoom}",
+            "-dsco", f"MAXZOOM={max_zoom}",
+            "-dsco", "TYPE=overlay",
+        ]
+        print("PMTiles: " + " ".join(cmd))
+        try:
+            proc = subprocess.run(
+                cmd, check=True, capture_output=True, text=True)
+        except FileNotFoundError:
+            print("WARNING: ogr2ogr disappeared while running; skipping "
+                  "PMTiles generation")
+            return False, 0, 0
+        except subprocess.CalledProcessError as exc:
+            stderr = (exc.stderr or "").strip()
+            print("WARNING: PMTiles generation failed (GDAL PMTiles driver "
+                  "missing or ogr2ogr error); skipping")
+            if stderr:
+                for line in stderr.splitlines():
+                    print(f"    {line}")
+            return False, 0, 0
+
+    warning = (proc.stderr or "").strip()
+    if warning:
+        for line in warning.splitlines():
+            print(f"PMTiles warning: {line}")
+
+    size = out_path.stat().st_size if out_path.exists() else 0
+    print(f"PMTiles: layer=streets, zoom {min_zoom}-{max_zoom}, "
+          f"{len(features)} features / {n_lines} line segments, "
+          f"{size / 1024 / 1024:.2f} MB -> {out_path}")
+    return True, len(features), n_lines
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tags",
-                    default="camden,hackney,haringey,islington,tower_hamlets")
+    ap.add_argument("--tags", default="all",
+                    help="comma-separated borough tags, or 'all' for every "
+                         "registered tag with a venues/venues_merged CSV")
     ap.add_argument("--outdir", default="webapp/static/data",
-                    help="directory for london.json + borough_<tag>.json")
+                    help="directory for london.json + borough_<tag>.json + "
+                         "overview.json")
     ap.add_argument("--venues-out", default="results/london_venues.csv")
     ap.add_argument("--streets-out", default="results/london_streets.csv")
     ap.add_argument("--min-n", type=int, default=6,
@@ -939,8 +1075,29 @@ def main() -> None:
     ap.add_argument("--min-length-m", type=float, default=200.0,
                     help="minimum OSM length (m) for a street to be ranked; "
                          "streets with unknown length (0) stay rankable")
+    ap.add_argument("--per-borough-mb", type=float, default=3.0,
+                    help="simplify each borough file until that file fits")
+    ap.add_argument("--overview-mb", type=float, default=4.0,
+                    help="size budget for overview.json (rankable street lines)")
     ap.add_argument("--max-mb", type=float, default=16.0,
-                    help="stop simplifying once the summed payload fits")
+                    help="soft warning threshold for the summed payload "
+                         "(does not fail the run)")
+    ap.add_argument("--include-features", action="store_true",
+                    help="also emit the legacy buffered ribbon `features` "
+                         "array in each borough file (unused by the current "
+                         "webapp; off by default for a much smaller payload)")
+    ap.add_argument("--pmtiles", action=argparse.BooleanOptionalAction,
+                    default=True,
+                    help="write a PMTiles vector archive of every street line "
+                         "(layer `streets`; properties id, boroughs, "
+                         "rankable) alongside the index; --no-pmtiles "
+                         "disables it and removes any existing archive")
+    ap.add_argument("--pmtiles-name", default="streets.pmtiles",
+                    help="PMTiles filename written into --outdir")
+    ap.add_argument("--pmtiles-min-zoom", type=int, default=9,
+                    help="PMTiles minimum zoom (GDAL MINZOOM dataset option)")
+    ap.add_argument("--pmtiles-max-zoom", type=int, default=14,
+                    help="PMTiles maximum zoom (GDAL MAXZOOM dataset option)")
     ap.add_argument("--cuisine-edits", default=None,
                     help="verified web-search cuisine edits applied to every "
                          "per-borough frame before combining; defaults to the "
@@ -955,13 +1112,20 @@ def main() -> None:
                     help="write the applied edit rows here for auditing")
     args = ap.parse_args()
 
-    tags = [t.strip() for t in args.tags.split(",") if t.strip()]
+    if args.tags.strip().casefold() == "all":
+        tags = completed_tags()
+        skipped = [tag for tag in BOROUGHS if tag not in tags]
+        if skipped:
+            print("registered tags skipped for lack of data: "
+                  + ", ".join(skipped))
+    else:
+        tags = [t.strip() for t in args.tags.split(",") if t.strip()]
     if not tags:
-        ap.error("--tags must name at least one borough")
-    unknown = [t for t in tags if t not in BOROUGH_NAMES]
+        ap.error("--tags resolved to no boroughs with data")
+    unknown = [t for t in tags if t not in BOROUGHS]
     if unknown:
         raise SystemExit(f"unknown borough tag(s): {', '.join(unknown)} "
-                         f"(known: {', '.join(BOROUGH_NAMES)})")
+                         f"(known: {', '.join(BOROUGHS)})")
 
     cuisine_edits = None
     if not args.no_cuisine_edits:
@@ -1208,7 +1372,9 @@ def main() -> None:
 
     outdir = Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)
-    max_bytes = args.max_mb * 1024 * 1024
+    per_borough_bytes = args.per_borough_mb * 1024 * 1024
+    overview_max_bytes = args.overview_mb * 1024 * 1024
+    max_bytes = args.max_mb * 1024 * 1024  # soft total warning only
 
     # the index (stats, search strings, families) does not depend on ribbon
     # simplification, so serialise it once and reuse its byte count each try.
@@ -1216,52 +1382,153 @@ def main() -> None:
                         families_fine, length_by_street,
                         venues_by_street_counts, union, boundaries,
                         args.min_n, args.min_length_m)
+
+    # PMTiles context geometry: every street line (rankable or not). Generate
+    # it *before* the index is serialised so `pmtiles` advertises a real file.
+    pmtiles_path = outdir / args.pmtiles_name
+    if args.pmtiles:
+        produced, _n_feat, _n_lines = build_pmtiles(
+            pmtiles_path, lines_by_tag, index["streets"],
+            args.min_n, args.min_length_m,
+            args.pmtiles_min_zoom, args.pmtiles_max_zoom)
+        if produced:
+            index["pmtiles"] = args.pmtiles_name
+    elif pmtiles_path.exists():
+        pmtiles_path.unlink()
+        print(f"PMTiles: removed existing {pmtiles_path} (--no-pmtiles)")
+
     index_text = json.dumps(index, separators=(",", ":"))
     index_bytes = len(index_text.encode("utf-8"))
 
     # per-attempt: re-simplify the ribbons only; lines + venues are fixed.
-    chosen: tuple[float, int, int, dict[str, list[dict]], dict[str, str]] | None = None
+    # Each borough independently takes the first (finest) attempt whose own
+    # serialised file fits --per-borough-mb; the loop stops once every tag is
+    # settled. A borough that never fits falls back to the coarsest attempt.
+    attempts: list[tuple[float, int, dict[str, list[dict]],
+                         dict[str, str], dict[str, int]]] = []
+    chosen_attempt: dict[str, int] = {}
     for tolerance, dp in SIMPLIFY_ATTEMPTS:
-        features_by_tag = build_features_by_tag(
-            ways, tolerance, dp, entity_id_by_way, entities)
+        features_by_tag = (
+            build_features_by_tag(ways, tolerance, dp, entity_id_by_way,
+                                  entities)
+            if args.include_features else {})
         borough_texts: dict[str, str] = {}
+        borough_sizes: dict[str, int] = {}
         for tag in tags:
             payload = {
                 "tag": tag,
                 "name": display_name(tag),
-                "features": features_by_tag.get(tag, []),
+                # `features` is legacy buffered ribbon geometry: the current
+                # webapp draws the city map from `streetLines`, so including
+                # it only bloats the payload. Emit it only on request.
                 "streetLines": lines_by_tag.get(tag, {}),
                 "venuesByStreet": venues_by_tag.get(tag, {}),
             }
-            borough_texts[tag] = json.dumps(payload, separators=(",", ":"))
-        total = index_bytes + sum(
-            len(text.encode("utf-8")) for text in borough_texts.values())
-        if chosen is None or total < chosen[2]:
-            chosen = (tolerance, dp, total, features_by_tag, borough_texts)
+            if args.include_features:
+                payload["features"] = features_by_tag.get(tag, [])
+            text = json.dumps(payload, separators=(",", ":"))
+            borough_texts[tag] = text
+            borough_sizes[tag] = len(text.encode("utf-8"))
+        attempts.append(
+            (tolerance, dp, features_by_tag, borough_texts, borough_sizes))
+        for tag in tags:
+            if (tag not in chosen_attempt
+                    and borough_sizes[tag] <= per_borough_bytes):
+                chosen_attempt[tag] = len(attempts) - 1
+        total = index_bytes + sum(borough_sizes.values())
         print(f"try simplify={tolerance} dp={dp}: "
-              f"{total / 1024 / 1024:.1f} MB total")
-        if total <= max_bytes:
+              f"{total / 1024 / 1024:.1f} MB total, largest borough "
+              f"{max(borough_sizes.values()) / 1024 / 1024:.1f} MB")
+        if len(chosen_attempt) == len(tags):
             break
 
-    assert chosen is not None
-    tolerance, dp, total, features_by_tag, borough_texts = chosen
+    assert attempts
+    for tag in tags:
+        chosen_attempt.setdefault(tag, len(attempts) - 1)
+    chosen_texts = {tag: attempts[chosen_attempt[tag]][3][tag] for tag in tags}
+    chosen_sizes = {tag: attempts[chosen_attempt[tag]][4][tag] for tag in tags}
+    chosen_features = {
+        tag: attempts[chosen_attempt[tag]][2].get(tag, []) for tag in tags}
+
+    for tag in tags:
+        if chosen_sizes[tag] > per_borough_bytes:
+            print(f"WARNING: {tag} is "
+                  f"{chosen_sizes[tag] / 1024 / 1024:.2f} MB after the "
+                  f"coarsest simplification (budget "
+                  f"{args.per_borough_mb} MB; not fatal)")
+
+    # overview.json: simplified lines for rankable streets only, merged and
+    # deduped across boroughs by street id, then simplified as coarsely as the
+    # overview budget allows (coarsest attempt first).
+    rankable_lines: dict[str, list[list[list[float]]]] = {}
+    seen_lines: dict[str, set[tuple]] = {}
+    for tag in tags:
+        for eid, segs in lines_by_tag.get(tag, {}).items():
+            st = stats.get(eid)
+            if st is None or not rankable(st):
+                continue
+            bucket = rankable_lines.setdefault(eid, [])
+            seen = seen_lines.setdefault(eid, set())
+            for seg in segs:
+                key = tuple((round(x, 7), round(y, 7)) for x, y in seg)
+                if key in seen:
+                    continue
+                seen.add(key)
+                bucket.append(seg)
+
+    overview: dict | None = None
+    overview_bytes = 0
+    overview_choice: tuple[float, int] | None = None
+    for tolerance, dp in reversed(SIMPLIFY_ATTEMPTS):
+        lines: dict[str, list[list[list[float]]]] = {}
+        for eid, segs in rankable_lines.items():
+            simplified_segs = []
+            for seg in segs:
+                simplified = LineString(seg).simplify(
+                    tolerance, preserve_topology=False)
+                coords = [[round(x, dp), round(y, dp)]
+                          for x, y in simplified.coords]
+                if len(coords) >= 2:
+                    simplified_segs.append(coords)
+            if simplified_segs:
+                lines[eid] = simplified_segs
+        candidate = {"streetLines": lines}
+        size = len(
+            json.dumps(candidate, separators=(",", ":")).encode("utf-8"))
+        print(f"try overview simplify={tolerance} dp={dp}: "
+              f"{size / 1024 / 1024:.2f} MB "
+              f"({len(lines)} rankable streets)")
+        # start from (and fall back to) the coarsest attempt
+        if overview is None:
+            overview, overview_bytes, overview_choice = (
+                candidate, size, (tolerance, dp))
+        if size <= overview_max_bytes:
+            overview, overview_bytes, overview_choice = (
+                candidate, size, (tolerance, dp))
+            break
+
+    assert overview is not None and overview_choice is not None
     index_path = outdir / "london.json"
+    overview_path = outdir / "overview.json"
     index_path.write_text(index_text)
-    for tag, text in borough_texts.items():
+    overview_path.write_text(
+        json.dumps(overview, separators=(",", ":")))
+    for tag, text in chosen_texts.items():
         (outdir / f"borough_{tag}.json").write_text(text)
 
+    total = index_bytes + overview_bytes + sum(chosen_sizes.values())
     n_ranked = n_rankable
-    n_features = sum(len(f) for f in features_by_tag.values())
+    n_features = sum(len(f) for f in chosen_features.values())
     if total > max_bytes:
-        print(f"WARNING: still {total / 1024 / 1024:.1f} MB after the last "
-              f"simplification (max {args.max_mb} MB)")
+        print(f"WARNING: summed payload is {total / 1024 / 1024:.1f} MB "
+              f"(soft threshold --max-mb {args.max_mb} MB; not fatal)")
     # correctness: every council has a file and a boroughs entry
     for tag in tags:
         assert (outdir / f"borough_{tag}.json").exists(), tag
         assert any(b["tag"] == tag for b in index["boroughs"]), tag
     # correctness: every ribbon's entity id is searchable in the index
     missing = {feat["properties"]["id"]
-               for feats in features_by_tag.values() for feat in feats}
+               for feats in chosen_features.values() for feat in feats}
     missing -= index["streets"].keys()
     if missing:
         print(f"WARNING: {len(missing)} feature street id(s) missing from "
@@ -1279,14 +1546,27 @@ def main() -> None:
     print(f"features: {n_features}")
     print(f"streets in index: {len(index['streets'])}")
     print(f"streets with stats: {len(stats)} ({n_ranked} rankable)")
-    print(f"chosen simplification: tolerance={tolerance} deg, coords dp={dp}, "
-          f"{total / 1024 / 1024:.1f} MB total")
-    print(f"  {index_path}: {index_bytes / 1024 / 1024:.2f} MB")
+    print("chosen simplification (per borough):")
     for tag in tags:
-        size = len(borough_texts[tag].encode("utf-8"))
+        tolerance, dp = attempts[chosen_attempt[tag]][:2]
+        print(f"  {tag}: tolerance={tolerance} deg, coords dp={dp}, "
+              f"{chosen_sizes[tag] / 1024 / 1024:.2f} MB")
+    print(f"overview: tolerance={overview_choice[0]} deg, "
+          f"coords dp={overview_choice[1]}, "
+          f"{overview_bytes / 1024 / 1024:.2f} MB "
+          f"({len(rankable_lines)} rankable streets)")
+    print(f"  {index_path}: {index_bytes / 1024 / 1024:.2f} MB")
+    print(f"  {overview_path}: {overview_bytes / 1024 / 1024:.2f} MB")
+    for tag in tags:
+        size = chosen_sizes[tag]
         print(f"  {outdir / f'borough_{tag}.json'}: "
               f"{size / 1024 / 1024:.2f} MB")
     print(f"  total: {total / 1024 / 1024:.2f} MB")
+    if args.pmtiles and pmtiles_path.exists():
+        pmtiles_size = pmtiles_path.stat().st_size
+        print(f"  {pmtiles_path}: {pmtiles_size / 1024 / 1024:.2f} MB")
+        print(f"  total incl. PMTiles: "
+              f"{(total + pmtiles_size) / 1024 / 1024:.2f} MB")
     print(f"wrote {venues_out}")
 
     # ------------------------------------------------------ analysis table

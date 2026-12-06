@@ -1,0 +1,13 @@
+street,n,kinds,simpson,shannon,effective_kinds,top_mix
+London Road,25,8,0.854,1.989,7.3,"cafe_dessert:5, east_asian:4, chicken_burgers:4, indian_south_asian:4, italian:3, southeast_asian:2"
+Turnham Green Terrace,9,7,0.84,1.889,6.6,"cafe_dessert:2, east_asian:2, british_irish:1, european_other:1, southeast_asian:1, italian:1"
+High Street,54,10,0.83,1.981,7.2,"indian_south_asian:16, cafe_dessert:10, east_asian:8, turkish_middle_eastern:5, italian:5, chicken_burgers:4"
+Kingsley Road,10,7,0.82,1.834,6.3,"turkish_middle_eastern:3, chicken_burgers:2, italian:1, cafe_dessert:1, indian_south_asian:1, east_asian:1"
+Hampton Road West,13,7,0.817,1.818,6.2,"italian:4, indian_south_asian:2, turkish_middle_eastern:2, cafe_dessert:2, european_other:1, chicken_burgers:1"
+Chiswick High Road,39,7,0.815,1.786,6.0,"cafe_dessert:11, italian:7, turkish_middle_eastern:7, east_asian:6, chicken_burgers:4, southeast_asian:3"
+Twickenham Road,12,6,0.806,1.705,5.5,"british_irish:3, indian_south_asian:3, turkish_middle_eastern:2, east_asian:2, african_caribbean:1, chicken_burgers:1"
+Staines Road,30,9,0.802,1.867,6.5,"indian_south_asian:10, chicken_burgers:7, cafe_dessert:3, italian:3, turkish_middle_eastern:2, british_irish:2"
+Great West Road,19,6,0.77,1.59,4.9,"indian_south_asian:6, italian:5, cafe_dessert:4, chicken_burgers:2, turkish_middle_eastern:1, other:1"
+Bath Road,27,5,0.722,1.415,4.1,"indian_south_asian:10, cafe_dessert:9, turkish_middle_eastern:3, chicken_burgers:3, latin_american:2"
+Devonshire Road,6,4,0.722,1.33,3.8,"italian:2, east_asian:2, cafe_dessert:1, european_other:1"
+Gunnersbury Lane,6,4,0.722,1.33,3.8,"italian:2, turkish_middle_eastern:2, british_irish:1, east_asian:1"
