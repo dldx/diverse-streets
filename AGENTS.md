@@ -36,7 +36,9 @@ notes). Extend as the project grows.
 ```
 scripts/          fetch_osm.py / fetch_fhrs.py / analyze.py / export_viz.py,
                   merge_fsq.py / confirm_matches_jev.py / resolve_review.py,
-                  combine_boroughs.py (uv)
+                  combine_boroughs.py / find_ambiguous_cuisine.py /
+                  analyse_cuisine_priority.py / resolve_cuisine_web.py /
+                  export_cuisine_review.py (uv)
 data/             raw downloads (gitignored) — OSM + FHRS JSON per --tag, FSQ parquet
 results/          per-tag and combined venue/street CSVs (committed)
 openwiki/         OKF knowledge bundle
@@ -81,6 +83,45 @@ Substitute the real names — e.g. `tower_hamlets` uses
   venues to the borough; `out geom` member ways are **open ring fragments** —
   stitch with `shapely.ops.linemerge` + `polygonize` (naive per-way
   `Polygon()` union is invalid and throws `GEOS TopologyException`).
+
+### Zone 3 expansion (complete)
+
+Status: **24 of 24 authorities built (Stages 1–6 complete)**.
+
+The dataset was extended from the five boroughs above to the **24
+authorities in the Zones 1–3 envelope**, in six resumable stages. The
+authoritative `tag → OSM boundary → FHRS authority ID` mapping lives in
+`scripts/boroughs.py`; run `uv run scripts/run_borough.py --tag X` repeatedly
+(it skips completed steps). The payload is ~57.7 MiB, split into lazy-loaded
+per-borough files (`london.json` 8.83 MiB index + `overview.json` 0.64 MiB + 24
+borough files); `run_borough.py` remains the resumable per-borough driver.
+Plan, stage table, follow-ups, webapp scaling design and naming traps:
+[`openwiki/results/zone-3-expansion-plan.md`](openwiki/results/zone-3-expansion-plan.md).
+
+### Web-search cuisine verification (optional enrichment)
+
+Two-pass: `combine_boroughs.py` builds the combined inventory **first**, the
+web-search pass runs on `results/london_venues.csv`, then
+`combine_boroughs.py` runs **again** to apply the edits into the final payload.
+`combine_boroughs.py` auto-applies `results/cuisine_overrides.csv` (committed,
+PII-minimal) on every run; use `--no-cuisine-edits` to reproduce the pre-edit
+baseline.
+
+```sh
+# 1. combined inventory (pass 1)
+uv run scripts/combine_boroughs.py --no-cuisine-edits
+# 2. ambiguous-cuisine inventory (adds the chain flag) + priority queue
+uv run scripts/find_ambiguous_cuisine.py --venues results/london_venues.csv --parquet data/fsq_places_gb.parquet --out results/ambiguous_cuisine_pois.csv
+uv run scripts/analyse_cuisine_priority.py --resolutions results/cuisine_web_resolutions_full.csv --inventory results/ambiguous_cuisine_pois.csv --venues results/london_venues.csv --out results/cuisine_priority_queue.csv
+# 3. resumable web pass (chains excluded by default) — see the script for all flags
+uv run scripts/resolve_cuisine_web.py --provider firecrawl --fallback-provider searchapi_ddg --max-fallbacks 8 --venue-format --scrape-low --max-scrapes 20 --queue results/cuisine_priority_top300.csv --skip-existing --limit 100 --out results/cuisine_web_resolutions_full.csv --workers 3 --rpm 8 --no-scrape
+# 4. operator exports → build/refresh results/cuisine_overrides.csv
+uv run scripts/export_cuisine_review.py --in results/cuisine_web_resolutions_full.csv --changes results/cuisine_changes.csv --review results/cuisine_review_queue.csv
+# 5. final payload (pass 2; auto-applies the overrides)
+uv run scripts/combine_boroughs.py
+```
+
+Full stage-by-stage map: [`openwiki/methods/full-pipeline.md`](openwiki/methods/full-pipeline.md).
 
 ## Verification tooling
 
@@ -161,8 +202,37 @@ Substitute the real names — e.g. `tower_hamlets` uses
   drops lunch-market/yard segments (Brunswick Centre 55 m, Neal's Yard 68 m,
   Canada Square 121 m, …) from the raw/length/density ranks — 206 of the 550
   streets with stats are rankable in the current five-borough payload.
+- **`combine_boroughs.py` payload flags**: `--include-features` (default
+  **off**) restores the legacy buffered-ribbon `features` array in
+  `borough_<tag>.json`; it is not emitted by default (the webapp never read it,
+  and dropping it cuts the JSON payload ~57.71 → 18.36 MiB raw).
+  `--pmtiles`/`--no-pmtiles` (default **on**) writes
+  `webapp/static/data/streets.pmtiles` for the city map's non-rankable context
+  geometry, built by **GDAL 3.11** (`ogr2ogr -f PMTiles`, layer `streets`); this
+  runs locally in the combine step, **not** in CI, so `ogr2ogr` must be present
+  on the build machine. `--no-pmtiles` omits the archive (and the index's
+  `pmtiles` key) and the webapp falls back to the GeoJSON path.
 - All Python steps run through **`uv run …`** (no global env in the sandbox);
   webapp bun commands still need the cache/TMPDIR vars listed below.
+
+**Web-search cuisine / verified edits**
+- The web pass **excludes chains by default** (`--exclude-chains`;
+  `--include-chains` opts back in) — a chain branch is not a cuisine signal.
+  The `chain` flag rides from `london_venues.csv` through the inventory into the
+  resolver.
+- Targeted scraping is **~1 Firecrawl credit per URL** and only fires on
+  low-confidence rows (`--scrape-low`, capped by `--max-scrapes`); the initial
+  search stays snippet-only (`--no-scrape`). Firecrawl search is ~2 credits per
+  request, SearchApi DDG Light ~1.
+- `results/cuisine_overrides.csv` is **committed and PII-minimal** (ids, names,
+  borough, cuisine labels/confidences; no addresses/postcodes/streets) and is
+  the canonical edit set. The full `results/cuisine_changes.csv`, the ambiguous
+  inventory, the priority queue and the audit CSV are **gitignored** (PII).
+- A full re-run always starts from raw per-borough CSVs, so `stale` is normally
+  0; a row whose current pair no longer equals `current_*` is left untouched
+  (safe no-op) rather than overwritten. Re-export the changes when upstream
+  labels move. `--cuisine-edits-skip-review` applies only
+  `needs_review=false` edits.
 
 **d3-geo / geometry**
 - d3-geo wants **clockwise exterior rings** (spherical convention): a CCW ring
@@ -183,6 +253,18 @@ Substitute the real names — e.g. `tower_hamlets` uses
 - `~/.bun` is read-only in this sandbox: every bun package command needs
   `BUN_INSTALL_CACHE_DIR=$PWD/.tmp/cache TMPDIR=$PWD/.tmp`.
 - Latest SvelteKit uses **`#lib/...` imports** (`$lib` was removed).
+- **Tailwind v4 (CSS-first)**: config lives in `webapp/src/app.css`
+  (`@import 'tailwindcss'` + `@theme` tokens); plugin `@tailwindcss/vite`; there
+  is **no `tailwind.config.js`**.
+- **All component styling is Tailwind utilities** — the old scoped `<style>`
+  block is gone. Use the `@theme` tokens and `cn()` from `#lib/utils.js` (clsx +
+  tailwind-merge). Import helper modules as `#lib/...`, not `$lib`.
+- Importing Tailwind fixes the `base < components` layer order, which subtly
+  changes layerchart's scatter gridline/tick strokes (cosmetic, accepted).
+- Preflight shims for headings/lists/links/`code` and the `.page`
+  `content-box` rule live in `app.css`; MapLibre popup theming lives there too.
+- bun installs for Tailwind need the usual
+  `BUN_INSTALL_CACHE_DIR=$PWD/.tmp/cache TMPDIR=$PWD/.tmp`.
 - **Never statically import the payload** (`import data from '…json'`, as the
   old `streets_london.json` did). Vite dev inlines the module's sourcemap as
   ~69 MB of base64 on top of the 14 MB JSON and serves an **83.6 MB** JS module;
@@ -212,9 +294,39 @@ Substitute the real names — e.g. `tower_hamlets` uses
   layerchart raycast). The map is now **flat** — the WebGL 3D `lift`/z-ordering
   tiers are gone — but pan/zoom works. The inset tooltip is a MapLibre `Popup`,
   not an absolutely-positioned HTML tooltip.
-- v1 uses OpenFreeMap's hosted tiles; a **self-hosted PMTiles + R2** setup is
-  the later option (GitHub Pages can't hold a >100 MiB archive and doesn't
-  support Git LFS).
+- v1 uses OpenFreeMap's hosted basemap tiles; the **city-map context geometry**
+  is now a locally built **PMTiles** archive (see the next bullets). A
+  self-hosted PMTiles basemap + R2 remains a later option (GitHub Pages can't
+  hold a >100 MiB archive and doesn't support Git LFS).
+- **PMTiles is the city-map context source.** Use **`pmtiles@4.5.0`**, import
+  its `Protocol` lazily, and call `maplibregl.addProtocol('pmtiles', …)`
+  **before** adding the source (otherwise the `pmtiles://` URL has no handler).
+  The archive is `webapp/static/data/streets.pmtiles`, layer **`streets`**;
+  reference it through an absolute `asset()` URL (`pmtiles://` + base path).
+  `<script>` imports the lib lazily so it lands in its own small chunk.
+- **Tiles carry only non-rankable context** (`streets-vec-dim`, filter
+  `rankable == 0`, `minzoom: 9`); **`overview.json` stays the client-coloured
+  rankable overlay** (`streets-casing`/`streets-ranked` + a lens-reduced dim
+  layer) because colour depends on the active cuisine lens/metric and cannot be
+  baked into tiles. Tile vs overlay is disjoint by construction (the lens can
+  only reduce rankability).
+- **Borough filter** applies to both tile and overlay layers via
+  `['!=', ['index-of', ['concat','|',['get','boroughs'],'|'],
+  ['concat','|',tag,'|']], -1]` — `boroughs` is pipe-joined tags, so this
+  matches a tag exactly (no substring false positives). Switching boroughs must
+  **not** load a whole borough file for the city map; hover/click on tile
+  features resolve stats from `index.streets[id]` by id.
+- **Fallback when `pmtiles` is absent** (index has no `pmtiles` key, or the
+  request fails): use the previous overview + per-borough GeoJSON path
+  unchanged. The per-street inset still fetches the selected street's borough
+  file(s) for `venuesByStreet`/line.
+- **GitHub Pages Range reliability**: Pages does not document dependable `206`
+  semantics. Test the deployed archive with
+  `curl -H 'Range: bytes=0-1023' <url>`; if it is unreliable, serve the archive
+  from R2/CDN. The 6.91 MiB archive is under the repo's 100 MB file limit.
+- **MapLibre container must not use `absolute inset-0`** — MapLibre forces
+  `position: absolute` on its container, leaving the canvas 300 px inside a
+  taller box. Use **`h-full w-full`** instead (fit zoom rose 8.26 → 9.23).
 - Svelte keyed `{#each}` throws `each_key_duplicate` at runtime — key street
   entries by the spatial `id`, never by `name`/`label` alone (see the
   Pipeline/data gotcha above).
@@ -343,6 +455,10 @@ Combined bundle (`results/london_venues.csv`, `results/london_streets.csv`,
   entity), 550 with stats, **206 rankable (n ≥ 6 and length 0 or ≥ 200 m)**;
   22,454 ribbons. `results/london_streets.csv` and `london.json` agree on
   `boroughs` (entity way tags ∪ venue borough tags).
+- **205 venue rows now carry `cuisine_source="web"`** after the verified
+  web-search edits (198 PII-minimal override rows; chains were excluded from
+  the web pass), so `results/london_venues.csv` and the payload inherit the
+  corrected cuisine labels.
 - Venue assignment diagnostics: the longest-phrase address re-match reassigned
   367 venues; venues >400 m from their entity fell **234 → 43 (pre-cap) → 11
   (post-cap)**, max assigned distance 944 m.
@@ -367,6 +483,21 @@ Combined bundle (`results/london_venues.csv`, `results/london_streets.csv`,
   remaining boroughs, then all of Greater London via the FHRS bulk CSV +
   Geofabrik extract.
 
+### Current results (Zone 3, 24 authorities)
+
+The full Zones 1–3 build supersedes the five-borough figures above
+([plan + follow-ups](openwiki/results/zone-3-expansion-plan.md)):
+
+- 35,811 rows → 35,734 after dedupe; 9,480 chains removed → **26,254
+  independents, 17,235 scored (66%)**; **38,407 street entities** (4,374 names
+  split), 2,038 with stats, **692 rankable**; payload **18.36 MiB JSON**
+  (`features` dropped; `london.json` 8.83 MiB + `overview.json` 0.64 MiB + 24
+  borough files) **+ 6.91 MiB PMTiles**; first-load transfer **~1.9 MiB**
+  (index gzip 1.08 + overview gzip 0.12 + ~0.72 tiles). A
+  `--include-features` build restores the old 57.71 MiB payload.
+- Raw Simpson top: High Road Leytonstone 0.893 (54); length-adjusted: Stoney
+  Street 1.217; kinds/100 m: George Street (CR0) 3.943 (34).
+
 ## Skills available in this repo (.agents/skills/)
 
 | Skill | Location | Use when |
@@ -379,4 +510,7 @@ Combined bundle (`results/london_venues.csv`, `results/london_streets.csv`,
   (note `~/.bun` is read-only — see bun gotcha above).
 - Git repo on branch `main`; `.gitignore` excludes `/data/` (root only),
   `.tmp/`, `webapp/{node_modules,.svelte-kit,build}/`.
-- Toolchain: **uv** for Python, **bun** for the webapp (no npm).
+- Toolchain: **uv** for Python, **bun** for the webapp (no npm). Secrets live in
+  `.env` (loaded by `load_env`): `FSQ_ACCESS_TOKEN`, `TYPESAFE_API_KEY`,
+  `FIRECRAWL_API_KEY` (Firecrawl search/scrape), `SEARCHAPI_API_KEY` (SearchApi
+  DuckDuckGo Light). See `.env.example`.

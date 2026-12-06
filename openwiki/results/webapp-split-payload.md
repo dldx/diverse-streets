@@ -249,6 +249,22 @@ minimum-length rule exists and how the adjusted/density metrics are built.
 - `bun run check` and `bun run build` pass; the production build emits the
   static `data/` assets alongside the client bundle.
 
+## Later changes (2026-12-06)
+
+The descriptions above are the historical split-payload design and remain
+accurate for the index + `streetLines`/`venuesByStreet` structure. Two things
+have since changed:
+
+- Borough files **no longer carry `features`** (the buffered ribbon polygons the
+  webapp never read); this cut the JSON payload from 57.71 MiB to 18.36 MiB
+  raw. `--include-features` restores the old output.
+- The city map now uses **`streets.pmtiles`** (a GDAL-built archive served by
+  HTTP Range requests) for **non-rankable context** lines, while
+  **`overview.json`** remains the client-coloured **rankable** overlay. Colour
+  still depends on the cuisine lens/metric, so only context lines are tiled.
+
+Details and measurements: [Webapp PMTiles City Map](/results/webapp-pmtiles-city-map.md).
+
 ## Related
 
 - [London five boroughs](/results/london-five-boroughs.md) — the dataset and leaderboards this payload serves
