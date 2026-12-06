@@ -2,6 +2,7 @@
 	import { onMount, untrack } from 'svelte';
 	import { asset } from '$app/paths';
 	import { cn } from '#lib/utils.js';
+	import { logDiversityT, RAW_DOMAIN } from '#lib/colorScale.js';
 	import { scaleSequential } from 'd3-scale';
 	import { interpolateViridis } from 'd3-scale-chromatic';
 	import { Points, ScatterChart, Tooltip } from 'layerchart';
@@ -131,6 +132,8 @@
 	let metric = $state<Metric>('raw');
 	let boroughTag = $state('all');
 	let selected = $state<string | null>(null);
+	/** transient scatter-hover preview only — never the pinned selection */
+	let hoveredId = $state<string | null>(null);
 	/** enabled cuisine families; seeded once the index arrives */
 	let active = $state<string[]>([]);
 
@@ -229,6 +232,7 @@
 		if (tag !== boroughTag) {
 			boroughTag = tag;
 			selected = null;
+			hoveredId = null;
 		}
 		// With PMTiles the city map no longer needs the per-borough geometry — the
 		// tiles + overview cover it; only the per-street inset still does (and that
@@ -475,8 +479,14 @@
 		if (hi > 1.5 * Math.max(p95, 1e-9)) return metric === 'density' ? [0, p95] : [lo, p95];
 		return metric === 'density' ? [0, hi] : [lo, hi];
 	});
-	const cScale = $derived(scaleSequential(interpolateViridis).domain(metricDomain));
-	const rawScale = scaleSequential(interpolateViridis).domain([0, 1]);
+	// length/density keep a linear (p95-clamped) d3 ramp; raw Simpson uses a
+	// log scale on the concentration (1 - Simpson = Σp²) so the most diverse
+	// streets get much more of the yellow end. Bar widths stay linear on
+	// `metricDomain`; only the colour is log-scaled.
+	const contScale = $derived(scaleSequential(interpolateViridis).domain(metricDomain));
+	const rawScale = (v: number) =>
+		interpolateViridis(logDiversityT(v, RAW_DOMAIN[0], RAW_DOMAIN[1]));
+	const cScale = (v: number) => (metric === 'raw' ? rawScale(v) : contScale(v));
 
 	// one visual record per street under the active lens + metric: the city map
 	// joins these to the loaded centre-lines by id
@@ -646,10 +656,50 @@
 			.map(([f, count]) => ({ f, count }));
 	});
 
+	function resetMapFamilies() {
+		if (legendClickTimer) {
+			clearTimeout(legendClickTimer);
+			legendClickTimer = null;
+		}
+		hiddenFamilies = [];
+	}
+
 	function toggleMapFamily(f: string) {
 		hiddenFamilies = hiddenFamilies.includes(f)
 			? hiddenFamilies.filter((x) => x !== f)
 			: [...hiddenFamilies, f];
+	}
+
+	// The legend supports both single- and double-click on the same button: a
+	// single click toggles a family, a double-click solos it. A short timer
+	// debounces so the first click of a double-click doesn't also toggle; the
+	// second click cancels the pending toggle and the dblclick handler solos.
+	let legendClickTimer: ReturnType<typeof setTimeout> | null = null;
+	function onLegendClick(f: string) {
+		if (legendClickTimer) {
+			clearTimeout(legendClickTimer);
+			legendClickTimer = null;
+			return;
+		}
+		legendClickTimer = setTimeout(() => {
+			legendClickTimer = null;
+			toggleMapFamily(f);
+		}, 220);
+	}
+	function onLegendDblClick(f: string) {
+		if (legendClickTimer) {
+			clearTimeout(legendClickTimer);
+			legendClickTimer = null;
+		}
+		soloMapFamily(f);
+	}
+	/** true when f is shown and every other family on the street is hidden */
+	function isSolo(f: string): boolean {
+		return !hiddenFamilies.includes(f) && mapFamilies.every((i) => i.f === f || hiddenFamilies.includes(i.f));
+	}
+	/** hide every family except f; if f is already soloed, restore all */
+	function soloMapFamily(f: string) {
+		hiddenFamilies = isSolo(f) ? [] : mapFamilies.filter((i) => i.f !== f).map((i) => i.f);
 	}
 
 	// reset the street-map legend dimming when the selection changes
@@ -657,7 +707,7 @@
 		const id = mapId;
 		if (id !== lastMapId) {
 			lastMapId = id ?? '';
-			hiddenFamilies = [];
+			resetMapFamilies();
 		}
 	});
 
@@ -871,12 +921,21 @@
 		return () => document.removeEventListener('click', onDocClick);
 	});
 
-	// yellow centre-line overlay for the selected street (empty when none picked)
+	// yellow centre-line overlay for the previewed/pinned street (empty when none).
+	// A hovered scatter point previews from the already-loaded `overview` geometry, so
+	// hover needs no borough fetch; the pinned selection still uses the full `mapLines`.
+	const previewId = $derived(hoveredId ?? selected);
+	const previewLines = $derived.by(() => {
+		const id = previewId;
+		if (!id) return [] as number[][][];
+		if (id === selected) return mapLines;
+		return overview?.streetLines[id] ?? [];
+	});
 	const selectedLineFC = $derived.by((): FeatureCollection => {
-		if (!selected) return EMPTY_FC;
+		if (!previewId) return EMPTY_FC;
 		return {
 			type: 'FeatureCollection',
-			features: mapLines.map((line) => ({
+			features: previewLines.map((line) => ({
 				type: 'Feature' as const,
 				properties: {},
 				geometry: { type: 'LineString' as const, coordinates: line }
@@ -1480,14 +1539,15 @@
 			leaderboard and detail card all follow.
 		</p>
 		<div class="gran mb-2.5 flex flex-wrap gap-1.5" role="group" aria-label="cuisine granularity">
-			<button class={cn('chip cursor-pointer rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft', !fine && 'border-accent text-accent')} onclick={() => (fine = false)}>broad families</button>
-			<button class={cn('chip cursor-pointer rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft', fine && 'border-accent text-accent')} onclick={() => (fine = true)}>specific cuisines</button>
+			<button class={cn('chip cursor-pointer rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft', !fine && 'border-accent text-accent')} onclick={() => { hoveredId = null; fine = false; }}>broad families</button>
+			<button class={cn('chip cursor-pointer rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft', fine && 'border-accent text-accent')} onclick={() => { hoveredId = null; fine = true; }}>specific cuisines</button>
 		</div>
 		<div class="toggles flex flex-wrap gap-1.5">
 			{#each families as f (f)}
 				<button
 					class={cn('chip cursor-pointer rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft', !active.includes(f) && 'opacity-35 line-through')}
 					onclick={() => {
+						hoveredId = null;
 						active = active.includes(f) ? active.filter((x) => x !== f) : [...active, f];
 					}}
 				>
@@ -1496,20 +1556,22 @@
 			{/each}
 		</div>
 		<div class="gran mt-3.5 mb-2.5 flex flex-wrap gap-1.5" role="group" aria-label="normalisation">
-			<button class={cn('chip cursor-pointer rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft', metric === 'raw' && 'border-accent text-accent')} onclick={() => (metric = 'raw')}>
+			<button class={cn('chip cursor-pointer rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft', metric === 'raw' && 'border-accent text-accent')} onclick={() => { hoveredId = null; metric = 'raw'; }}>
 				raw Simpson
 			</button>
-			<button class={cn('chip cursor-pointer rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft', metric === 'length' && 'border-accent text-accent')} onclick={() => (metric = 'length')}>
+			<button class={cn('chip cursor-pointer rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft', metric === 'length' && 'border-accent text-accent')} onclick={() => { hoveredId = null; metric = 'length'; }}>
 				length-adjusted
 			</button>
-			<button class={cn('chip cursor-pointer rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft', metric === 'density' && 'border-accent text-accent')} onclick={() => (metric = 'density')}>
+			<button class={cn('chip cursor-pointer rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft', metric === 'density' && 'border-accent text-accent')} onclick={() => { hoveredId = null; metric = 'density'; }}>
 				kinds / 100 m
 			</button>
 		</div>
 		<p class="hint mt-1.5 mb-0 text-[0.78rem] text-ink-dim">
 			raw = the pairwise Simpson index; length-adjusted = score ÷ the value expected for a
 			street of that length (&gt;1 = more diverse than expected); density = cuisine kinds per
-			100 m. Raw Simpson is already only weakly length-dependent.
+			100 m. Raw Simpson is already only weakly length-dependent. The raw map colour ramp is
+			log-scaled on the concentration so the most diverse streets stand out; length-adjusted
+			and density ramps stay linear.
 		</p>
 	</section>
 
@@ -1531,14 +1593,14 @@
 				{metric === 'length' ? 'above length' : metric === 'density' ? 'many kinds' : 'very mixed'}
 			</span>
 		</div>
-		<div class="map relative h-[58vh] min-h-[320px] max-h-[640px] cursor-pointer overflow-hidden rounded-xl bg-map sm:h-[62vh] sm:min-h-[380px]" role="img" aria-label="Map of streets coloured by cuisine diversity">
+		<div class="map relative h-[58vh] min-h-[320px] max-h-[640px] cursor-pointer overflow-hidden rounded-xl bg-map sm:h-[62vh] sm:min-h-[380px]" role="img" aria-label="Map of streets coloured by cuisine diversity" data-preview-id={previewId ?? ''}>
 			<div bind:this={cityMapEl} class="map-canvas h-full w-full"></div>
 			{#if !cityMapReady}
 				<p class={cn('hint absolute inset-0 m-0 grid place-items-center p-4 text-[0.78rem] text-ink-dim pointer-events-none', 'map-loading')}>rendering the map…</p>
 			{/if}
 		</div>
 		<p class="hint mt-1.5 mb-0 text-[0.78rem] text-ink-dim">
-			Dimmed streets have fewer than {MIN_N} venues or are shorter than {Math.round(MIN_LENGTH_M)} m — too small a sample or too short a street to score honestly.
+			Dimmed streets have fewer than {MIN_N} venues or are shorter than {Math.round(MIN_LENGTH_M)} m — too small a sample or too short a street to score honestly. In <strong>raw</strong> mode the colour ramp is log-scaled on the concentration (1 − Simpson = Σp²), so the most diverse streets get more of the yellow end; length-adjusted and density stay linear (with a percentile clamp).
 		</p>
 	</section>
 
@@ -1546,7 +1608,7 @@
 	<section class="card rounded-2xl border border-line bg-panel p-4 sm:p-5" aria-labelledby="scatter-title">
 		<div class="sec-head flex flex-wrap items-baseline justify-between gap-2">
 			<h2 id="scatter-title" class="mt-0 mb-2.5 text-[1.05rem]">Size vs. raw diversity</h2>
-			<p class="hint mt-1.5 mb-0 text-[0.78rem] text-ink-dim">every scored street · y = raw Simpson (fixed across metrics) · tap a point for its breakdown{active.length < families.length ? ' · scores reflect your active cuisines' : ''}</p>
+			<p class="hint mt-1.5 mb-0 text-[0.78rem] text-ink-dim">every scored street · y = raw Simpson (fixed across metrics) · tap a point for its breakdown · hover a point to preview it on the map{active.length < families.length ? ' · scores reflect your active cuisines' : ''}</p>
 		</div>
 		<div class="scatter h-[280px] text-ink-muted sm:h-[340px]">
 			<ScatterChart
@@ -1568,6 +1630,8 @@
 						{#snippet children({ points })}
 							{#each points as pt (pt.data.id)}
 								{@const sel = pt.data.id === selected}
+								<!-- route through selectStreet (not bare `selected =`): it loads
+								     the street's geometry and scrolls the detail card into view -->
 								<circle
 									class="scat-pt cursor-pointer transition-[r,stroke-width] duration-[120ms] hover:[r:7]"
 									cx={pt.x}
@@ -1579,7 +1643,15 @@
 									stroke-width={sel ? 2 : 0.8}
 									role="button"
 									aria-label="{pt.data.label ?? pt.data.name}: {pt.data.n} venues, diversity {pt.data.simpson.toFixed(2)}"
-									onclick={() => (selected = pt.data.id)}
+									data-street-id={pt.data.id}
+									onpointerenter={() => (hoveredId = pt.data.id)}
+									onpointerleave={() => {
+										if (hoveredId === pt.data.id) hoveredId = null;
+									}}
+									onclick={() => {
+										hoveredId = null;
+										selectStreet(pt.data.id);
+									}}
 								/>
 							{/each}
 						{/snippet}
@@ -1599,9 +1671,9 @@
 			</ScatterChart>
 		</div>
 		<p class="hint mt-1.5 mb-0 text-[0.78rem] text-ink-dim">
-			Points follow the raw-Simpson Viridis ramp (independent of the metric toggle). The right
-			side of the plot is crowded and still low — more venues does <em>not</em> mean more
-			variety, which is the whole point.
+			Points follow the same log-scaled raw-Simpson Viridis ramp (fixed across the metric
+			toggle). The right side of the plot is crowded and still low — more venues does
+			<em>not</em> mean more variety, which is the whole point.
 		</p>
 	</section>
 
@@ -1651,7 +1723,10 @@
 				</div>
 
 				{#if hasStreetGeometry}
-					<div class="street-map-wrap relative overflow-hidden rounded-xl bg-map">
+					<div
+						class="street-map-wrap relative overflow-hidden rounded-xl bg-map"
+						data-visible-venues={streetVenueFC.features.length}
+					>
 						<div
 							bind:this={streetMapEl}
 							class="street-map-canvas aspect-[800/420] w-full touch-manipulation bg-map"
@@ -1669,17 +1744,23 @@
 				{/if}
 
 				{#if mapFamilies.length}
-					<div class="street-legend mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="filter venues by cuisine family">
+					<div
+						class="street-legend mt-2.5 flex flex-wrap gap-1.5"
+						role="group"
+						aria-label="filter venues by cuisine family"
+						data-hidden-families={hiddenFamilies.join('|')}
+					>
 						<button
 							class={cn('chip cursor-pointer rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft', hiddenFamilies.length === 0 && 'border-accent text-accent')}
-							onclick={() => (hiddenFamilies = [])}
+							onclick={() => resetMapFamilies()}
 						>
 							all
 						</button>
 						{#each mapFamilies as item (item.f)}
 							<button
 								class={cn('chip cursor-pointer rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft', hiddenFamilies.includes(item.f) && 'opacity-35 line-through')}
-								onclick={() => toggleMapFamily(item.f)}
+								onclick={() => onLegendClick(item.f)}
+								ondblclick={() => onLegendDblClick(item.f)}
 								aria-pressed={!hiddenFamilies.includes(item.f)}
 							>
 								<span
@@ -1692,7 +1773,8 @@
 					</div>
 				{/if}
 				<p class="hint mt-1.5 mb-0 text-[0.78rem] text-ink-dim">
-					Every independent venue on the street (chains excluded, matching the index). FHRS
+					Click a cuisine to hide/show it; double-click to show only that cuisine. Every
+					independent venue on the street (chains excluded, matching the index). FHRS
 					geocodes are postcode centroids, so coincident dots are nudged apart for display.
 				</p>
 			</div>

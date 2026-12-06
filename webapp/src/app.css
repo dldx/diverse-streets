@@ -139,3 +139,14 @@
 	text-transform: uppercase;
 	color: #7dd3fc;
 }
+
+/*
+ * layerchart draws its hover-highlight markers on top of custom `marks`
+ * (e.g. the scatter points) and they would otherwise swallow the click; let
+ * pointer events reach our own markers underneath.
+ */
+.lc-highlight-point,
+.lc-highlight-line,
+.lc-highlight-area {
+	pointer-events: none;
+}
