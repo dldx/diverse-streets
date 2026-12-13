@@ -31,6 +31,26 @@ if (!EXE) {
 
 // One browser for all scenarios — launching four SwiftShader chromiums back-to-back
 // OOMs this sandbox's 3.7 GB and kills the last scenario's browser.
+// This sandbox routes all outbound traffic through an authenticated HTTP proxy
+// ($https_proxy/$http_proxy) which Chromium ignores, so forward it explicitly;
+// localhost (the dev server) stays direct via `bypass`.
+function envProxy() {
+  const raw =
+    process.env.https_proxy ?? process.env.HTTPS_PROXY ?? process.env.http_proxy ?? process.env.HTTP_PROXY;
+  if (!raw) return undefined;
+  try {
+    const u = new URL(raw);
+    return {
+      server: `${u.protocol}//${u.hostname}:${u.port}`,
+      username: decodeURIComponent(u.username),
+      password: decodeURIComponent(u.password),
+      bypass: 'localhost,127.0.0.1'
+    };
+  } catch {
+    return undefined;
+  }
+}
+
 let browser = null;
 async function withBrowser(fn) {
   if (!browser) {
@@ -38,6 +58,7 @@ async function withBrowser(fn) {
       executablePath: EXE,
       args: ['--disable-crash-reporter', '--disable-crashpad'],
       ignoreDefaultArgs: ['--enable-crash-reporter'],
+      proxy: envProxy(),
     });
   }
   return fn();
@@ -55,6 +76,9 @@ async function scenario(name, setup, opts = {}) {
       const page = await context.newPage();
       page.on('pageerror', (e) => errors.push('[pageerror] ' + e.message + ' | ' + (e.stack || '').split('\n')[1]));
       page.on('console', (m) => { if (m.type() === 'error') errors.push('[console.error] ' + m.text()); });
+      // Chromium auto-requests /favicon.ico on a fresh context; the app ships none,
+      // so that one 404 would pollute the "no errors" signal. Serve a stub.
+      await page.route('**/favicon.ico', (r) => r.fulfill({ status: 204 }));
       await page.goto(process.env.DBG_URL ?? 'http://localhost:5173/', {
         waitUntil: 'load',
         timeout: 60000
@@ -141,6 +165,34 @@ async function applyMetric(page, name, expectedTitle) {
   throw new Error(`metric ${name} never applied (title="${title}")`);
 }
 
+// The scatter follows the metric toggle: the title re-plots per metric and the
+// points must survive the re-plot (null-metric streets drop out for the
+// length-based metrics, so only assert > 0, not a fixed count).
+const SCATTER_TITLES = {
+  'length-adjusted': 'Size vs. length-adjusted diversity',
+  'kinds / 100 m': 'Size vs. richness density',
+  'rarity-weighted': 'Size vs. rarity-weighted diversity',
+  'raw Simpson': 'Size vs. raw diversity'
+};
+
+async function assertScatter(page, expectedTitle) {
+  const deadline = Date.now() + 30000;
+  let state = { title: '', nPts: 0 };
+  while (Date.now() < deadline) {
+    state = await page.evaluate(() => ({
+      title: (document.querySelector('#scatter-title')?.textContent ?? '')
+        .replace(/\s+/g, ' ')
+        .trim(),
+      nPts: document.querySelectorAll('circle.scat-pt').length
+    }));
+    if (state.title === expectedTitle && state.nPts > 0) return state.nPts;
+    await page.waitForTimeout(400);
+  }
+  throw new Error(
+    `scatter never showed "${expectedTitle}" (title="${state.title}", points=${state.nPts})`
+  );
+}
+
 await scenario('metric toggle + leaderboard changes', async (page) => {
   // capture errors during the toggle cycle so we can assert the colour-refresh
   // path (raw → length → density → raw) leaves the city map healthy.
@@ -152,16 +204,19 @@ await scenario('metric toggle + leaderboard changes', async (page) => {
   const expected = {
     'length-adjusted': 'Most diverse for their length',
     'kinds / 100 m': 'Most cuisine kinds per 100 m',
+    'rarity-weighted': 'Most unusually mixed streets',
     'raw Simpson': 'Most diverse streets'
   };
   const tops = [];
-  for (const name of ['length-adjusted', 'kinds / 100 m', 'raw Simpson', 'length-adjusted']) {
+  for (const name of ['length-adjusted', 'kinds / 100 m', 'rarity-weighted', 'raw Simpson', 'length-adjusted']) {
     const t = await applyMetric(page, name, expected[name]);
     const f = (await first.textContent())?.trim();
+    const nPts = await assertScatter(page, SCATTER_TITLES[name]);
     tops.push(f);
-    console.log(`  [${name}] title="${t}" top="${f}"`);
+    console.log(`  [${name}] title="${t}" top="${f}" scatter-points=${nPts}`);
   }
-  if (tops[0] === tops[2]) throw new Error('metric toggles did not change the leaderboard');
+  // tops[0] = length-adjusted, tops[3] = raw Simpson — the two must disagree
+  if (tops[0] === tops[3]) throw new Error('metric toggles did not change the leaderboard');
 
   // copy: both the map hint and the metric hint must advertise the log ramp
   const hints = await page.evaluate(() => {
@@ -179,7 +234,7 @@ await scenario('metric toggle + leaderboard changes', async (page) => {
   }
   console.log('  map + metric hints mention the log scale');
 
-  // colour-refresh path: raw → length → density → raw keeps the city map alive
+  // colour-refresh path: raw → length → density → rarity → raw keeps the city map alive
   const waitCanvas = async () => {
     const deadline = Date.now() + 30000;
     let c = 0;
@@ -190,7 +245,7 @@ await scenario('metric toggle + leaderboard changes', async (page) => {
     return c;
   };
   if ((await waitCanvas()) < 1) throw new Error('city map canvas never appeared');
-  for (const name of ['raw Simpson', 'length-adjusted', 'kinds / 100 m', 'raw Simpson']) {
+  for (const name of ['raw Simpson', 'length-adjusted', 'kinds / 100 m', 'rarity-weighted', 'raw Simpson']) {
     await applyMetric(page, name, expected[name]);
     const c = await page.evaluate(
       () => document.querySelectorAll('.map canvas.maplibregl-canvas').length
@@ -199,7 +254,7 @@ await scenario('metric toggle + leaderboard changes', async (page) => {
     if (c < 1) throw new Error(`city map canvas missing after toggling to "${name}"`);
   }
   if (cycErrors.length) throw new Error('errors during metric cycle: ' + cycErrors.join(' | '));
-  console.log('  city map rendered through raw→length→density→raw with 0 console errors');
+  console.log('  city map rendered through raw→length→density→rarity→raw with 0 console errors');
 });
 
 // F: mobile metric toggle — no horizontal overflow in board / stat grid

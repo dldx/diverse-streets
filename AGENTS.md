@@ -378,9 +378,10 @@ popup tooltip; local family legend; `scrollZoom` off, no rotation, attribution
 off) followed by plain-English score, mix bars, venue sample, formula → scatter
 (layerchart `ScatterChart`, Simpson vs venue count — the only remaining
 layerchart use) → **combined London leaderboard** → method & caveats. A
-**metric toggle** switches raw Simpson / length-adjusted / kinds-per-100 m and
-reacts to the active cuisine lens (map, leaderboard, detail and hero chip
-follow; the scatter stays on raw Simpson). Streets that fail the ranking filters
+**metric toggle** switches raw Simpson / length-adjusted / kinds-per-100 m /
+rarity-weighted and reacts to the active cuisine lens (map, leaderboard,
+detail, hero chip and the size-vs-diversity scatter all follow). Streets that
+fail the ranking filters
 (`n < minN`, or `0 < length_m < minLengthM`) still render the map/legend but
 show a "not ranked" note instead of a rank/score (raw Simpson only when
 `n >= 2`); chains are excluded from the venue markers. Mobile-first single
@@ -497,6 +498,10 @@ The full Zones 1–3 build supersedes the five-borough figures above
   `--include-features` build restores the old 57.71 MiB payload.
 - Raw Simpson top: High Road Leytonstone 0.893 (54); length-adjusted: Stoney
   Street 1.217; kinds/100 m: George Street (CR0) 3.943 (34).
+- **Rarity-weighted top:** Chalk Farm Road 21.4 (57); family-lens: Totterdown
+  Street 10.4 (8) — effective cuisine count with city-wide rarity weights
+  (fine 120 labels, cap at ≤10 venues); nearly length-neutral (r = 0.12).
+  See `openwiki/methods/rarity-weighted-diversity.md`.
 
 ## Skills available in this repo (.agents/skills/)
 

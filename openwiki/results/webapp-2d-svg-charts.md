@@ -17,11 +17,11 @@ sources:
 
 The webapp is a single SSR'd page (`webapp/src/routes/+page.svelte`): hero →
 Simpson explainer → cuisine lenses → hand-rolled d3-geo SVG map → **2D
-scatter (layerchart v2 `ScatterChart`)** of street Simpson index (y) vs
-venue count (x) → detail card → leaderboard. The scatter recomputes under
-the active cuisine lens (same `recompute()` as everything else) and
-click-selecting a point drives the same `selected` state as the map and
-leaderboard.
+scatter (layerchart v2 `ScatterChart`)** of the active diversity metric (y)
+vs venue count (x) → detail card → leaderboard. The scatter recomputes under
+the active cuisine lens and metric toggle (same `recompute()` as everything
+else) and click-selecting a point drives the same `selected` state as the map
+and leaderboard.
 
 ## layerchart v2 `ScatterChart` patterns that work
 

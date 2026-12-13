@@ -132,3 +132,4 @@ numeric sorts do not float them above ranked rows; the JSON payload keeps `0`.
 - [Webapp split payload](/results/webapp-split-payload.md) — where the index fields ship and how the min-length filter reaches the client
 - [Simpson diversity index](/methods/simpson-diversity-index.md) — the raw metric being normalised
 - [Street assignment](/methods/street-assignment.md) — how venues reach a street before lengths are summed
+- See also [Rarity-weighted diversity](/methods/rarity-weighted-diversity.md) — the fourth lens; near length-neutral (r = 0.12), so no length-adjusted variant was built.

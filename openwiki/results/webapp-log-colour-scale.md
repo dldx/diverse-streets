@@ -66,8 +66,9 @@ const cScale = (v: number) => (metric === 'raw' ? rawScale(v) : contScale(v));
 - **Leaderboard mini-bar**: the bar background is `cScale(mv)`; the **width**
   still uses the linear `metricDomain` (raw domain stays `[0, 1]`), so width
   encodes the actual value proportionally while colour uses the log ramp.
-- **Scatter**: points are raw Simpson only, so they use `rawScale(simpson)`
-  directly (log-scaled, fixed across the metric toggle).
+- **Scatter**: points use `cScale(metric)` so colours match the map's
+  active-metric ramp (raw still passes through the log-scaled `rawScale`;
+  length/density use `contScale`).
 
 Length-adjusted and density are untouched: `metricDomain` keeps its
 data-driven min/max with the p95 clamp, and `contScale` maps them linearly
@@ -76,8 +77,9 @@ through Viridis.
 # Copy
 
 The map hint and the metric hint now say the raw ramp is log-scaled on the
-concentration; the scatter caption says the points use the same log-scaled ramp
-(fixed across metrics).
+concentration; the scatter caption is metric-aware (y = the active metric),
+and the scatter's points follow `cScale(metric)` — under raw that is still the
+log-scaled ramp.
 
 # Verification
 

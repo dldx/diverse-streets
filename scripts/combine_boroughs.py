@@ -148,6 +148,114 @@ def rarefied_richness(counts, m: int = 12) -> float | None:
     return sum(1.0 - _comb_or_zero(n - c, m) / denom for c in counts) if denom else None
 
 
+def compute_rarity_weights(union: pd.DataFrame) -> dict:
+    """City-wide rarity weights for the rarity-weighted diversity metric.
+
+    Mirrors the scoring universe of ``export_viz.stats_from_df`` exactly
+    (non-chain rows with a known family other than ``pub_bar``) and derives,
+    independently for the fine labels (``specific`` falling back to
+    ``family``) and for the families, the self-information of each cuisine
+    label:
+
+        bits[c] = min(log2((N+1)/(n_c+1)), log2(N/10))
+
+    where N is the universe size and n_c the count of label c; the cap stops
+    absent/singleton artefact labels from dominating. ``meanBits`` is the
+    prevalence-weighted mean surprise (the bits carried by a random venue
+    from the city); the per-label weight used by the street metric is the
+    normalised bit score ``bits[c] / meanBits``.
+
+    Missing information is not an exotic cuisine: the literal ``"unknown"``
+    label (venues whose cuisine evidence stayed inconclusive) is pinned to
+    that level's ``meanBits`` after it is computed, so an unresolved cuisine
+    neither excites nor bores — it weighs exactly like the average venue
+    (ŵ = 1) and contributes average surprise. ``meanBits`` itself stays as
+    computed from the raw bits (no renormalisation). At each level the
+    override is applied to the same rounded values the map ships, so client
+    and CSV stay consistent; if ``"unknown"`` is absent the override is a
+    no-op (no fake label is injected).
+
+    Returns ``{"fine": {"bits": {...}, "meanBits": float},
+    "family": {"bits": {...}, "meanBits": float}}``. Bits and meanBits are
+    rounded to 4 decimals — the webapp ships them as-is and recomputes the
+    weights client-side, so the street metrics here must derive from the same
+    rounded values.
+    """
+    df = union
+    if "chain" in df.columns:
+        df = df[~df["chain"].fillna(False)]
+    known = df[df["family"].notna() & (df["family"] != "pub_bar")]
+    n_total = len(known)
+    if n_total == 0:
+        print("rarity weights: empty scoring universe; no weight maps built")
+        return {"fine": {"bits": {}, "meanBits": 0.0},
+                "family": {"bits": {}, "meanBits": 0.0}}
+
+    def level_bits(labels) -> tuple[dict[str, float], float, int]:
+        counts = Counter(labels)
+        cap = math.log2(n_total / 10.0)
+        bits: dict[str, float] = {}
+        capped_labels: set[str] = set()
+        for label, count in counts.items():
+            raw = math.log2((n_total + 1) / (count + 1))
+            if raw > cap:
+                capped_labels.add(str(label))
+            bits[str(label)] = round(min(raw, cap), 4)
+        mean_bits = round(sum(
+            count / n_total * bits[str(label)]
+            for label, count in counts.items()), 4)
+        # The literal "unknown" label is missing information, not a cuisine:
+        # pin it to meanBits so it weighs exactly like the average venue
+        # (ŵ = bits/meanBits = 1) and contributes average surprise. meanBits
+        # itself stays as computed from the raw bits (no renormalisation); if
+        # "unknown" is absent this is a no-op (never inject a fake label).
+        if "unknown" in bits:
+            bits["unknown"] = mean_bits
+            capped_labels.discard("unknown")
+        # the cap count is derived after the override, so it matches the map
+        # that ships (a capped "unknown" is demoted to average surprise).
+        return bits, mean_bits, len(capped_labels)
+
+    fine_bits, fine_mean, fine_capped = level_bits(
+        known["specific"].fillna(known["family"]))
+    family_bits, family_mean, family_capped = level_bits(known["family"])
+    print(f"rarity weights: universe {n_total} scored venues, "
+          f"{len(fine_bits)} fine labels ({fine_capped} at the cap), "
+          f"{len(family_bits)} families ({family_capped} at the cap), "
+          f"meanBits fine={fine_mean} family={family_mean}")
+    return {
+        "fine": {"bits": fine_bits, "meanBits": fine_mean},
+        "family": {"bits": family_bits, "meanBits": family_mean},
+    }
+
+
+def rarity_metrics(counts: dict[str, int], weights: dict) -> tuple[float, float]:
+    """Rarity-weighted diversity of one street's cuisine counts.
+
+    ``rarity`` is the weighted Hill number of order 2,
+    ``1 / sum(q_c**2 / w_c)`` with ``q_c = count_c / n`` and the normalised
+    weight ``w_c = bits[c] / meanBits``: Simpson-consistent, interpretable as
+    the effective number of equally-rare cuisines. ``surprise`` is the raw
+    prevalence-weighted self-information ``sum(q_c * bits[c])`` in bits. A
+    label missing from the weight map is weighted at 1.0 and contributes no
+    surprise.
+    """
+    bits: dict[str, float] = weights.get("bits", {})
+    mean_bits = weights.get("meanBits", 0.0)
+    n = sum(counts.values())
+    if n < 2 or mean_bits <= 0:
+        return 0.0, 0.0
+    inv = 0.0
+    surprise = 0.0
+    for label, count in counts.items():
+        q = count / n
+        b = bits.get(label)
+        inv += q * q / (b / mean_bits if b is not None else 1.0)
+        if b is not None:
+            surprise += q * b
+    return 1.0 / inv, surprise
+
+
 def load_venues(tag: str) -> pd.DataFrame:
     merged = RESULTS / f"{tag}_venues_merged.csv"
     raw = RESULTS / f"{tag}_venues.csv"
@@ -922,7 +1030,7 @@ def build_features_by_tag(ways, tolerance: float, dp: int,
 
 def build_index(tags: list[str], entities: dict[str, dict], stats: dict,
                 totals: dict, stats_by_borough: dict,
-                families_fine: dict[str, str],
+                families_fine: dict[str, str], rarity: dict,
                 length_by_street: dict[str, float],
                 venue_counts: dict[str, int], union: pd.DataFrame,
                 boundaries: dict, min_n: int, min_length_m: float) -> dict:
@@ -932,7 +1040,9 @@ def build_index(tags: list[str], entities: dict[str, dict], stats: dict,
     OSM way, every id that has diversity stats and every id that has venues.
     Stats-only streets (name absent from the OSM ways) use the plain name as
     their id. Each entry carries both the display `name` and a disambiguating
-    `label` (e.g. ``High Street (N8)``) for split names.
+    `label` (e.g. ``High Street (N8)``) for split names. The `rarity` block
+    carries the city-wide bits/meanBits weight maps (fine labels and families)
+    for the rarity-weighted diversity metric.
     """
     borough_tags = street_borough_tags(entities, union)
 
@@ -985,6 +1095,7 @@ def build_index(tags: list[str], entities: dict[str, dict], stats: dict,
         "statsByBorough": stats_by_borough,
         "families": families,
         "familiesFine": families_fine,
+        "rarity": rarity,
         "bbox": bbox,
         "streets": streets,
     }
@@ -1229,6 +1340,11 @@ def main() -> None:
     n_after = len(union)
     union = analyze.flag_chains(union)
 
+    # city-wide rarity weights for the rarity-weighted diversity metric: the
+    # universe mirrors export_viz.stats_from_df's scoring filter (which only
+    # reads chain/family/specific below), so compute it once, here.
+    rarity_weights = compute_rarity_weights(union)
+
     # load street geometry once; the per-attempt loop only re-simplifies it
     elements_by_tag = {}
     boundaries = {}
@@ -1338,6 +1454,18 @@ def main() -> None:
           f"per-borough street entries, "
           f"{sum(venues_by_street_counts.values())} venues")
 
+    # guard: street mixes should only hold labels the weight maps know (both
+    # sides derive from the same union); any straggler falls back to weight 1.
+    missing_labels = sorted(
+        {label for v in stats.values() for label in v["mix_fine"]
+         if label not in rarity_weights["fine"]["bits"]}
+        | {label for v in stats.values() for label in v["mix"]
+           if label not in rarity_weights["family"]["bits"]})
+    if missing_labels:
+        print(f"WARNING: {len(missing_labels)} cuisine label(s) missing from "
+              f"the rarity weight maps (weight 1.0 fallback): "
+              f"{', '.join(missing_labels)}")
+
     for street, v in stats.items():
         length_m = round(length_by_street.get(street, 0.0), 1)
         v["length_m"] = length_m
@@ -1351,6 +1479,14 @@ def main() -> None:
             if v["n"] >= 2 else 0)
         rarefied = rarefied_richness(list(v["mix"].values()), m=12)
         v["kinds_rarefied_12"] = None if rarefied is None else round(rarefied, 2)
+        rarity_fine, surprise_fine = rarity_metrics(
+            v["mix_fine"], rarity_weights["fine"])
+        rarity_family, surprise_family = rarity_metrics(
+            v["mix"], rarity_weights["family"])
+        v["rarity_fine"] = round(rarity_fine, 3)
+        v["surprise_fine"] = round(surprise_fine, 2)
+        v["rarity_family"] = round(rarity_family, 3)
+        v["surprise_family"] = round(surprise_family, 2)
 
     def rankable(v: dict) -> bool:
         """n >= min_n and not a known-too-short street (unknown length ok)."""
@@ -1399,6 +1535,7 @@ def main() -> None:
     for v in stats.values():
         v["rank_length_adjusted"] = 0
         v["rank_density"] = 0
+        v["rank_rarity"] = 0
     adjusted = sorted(
         (s for s, v in stats.items()
          if rankable(v) and v.get("simpson_length_ratio") is not None),
@@ -1411,6 +1548,11 @@ def main() -> None:
         key=lambda s: -stats[s]["kinds_per_100m"])
     for rank, street in enumerate(densest, start=1):
         stats[street]["rank_density"] = rank
+    rarest = sorted(
+        (s for s, v in stats.items() if rankable(v)),
+        key=lambda s: -stats[s]["rarity_fine"])
+    for rank, street in enumerate(rarest, start=1):
+        stats[street]["rank_rarity"] = rank
 
     outdir = Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)
@@ -1421,7 +1563,7 @@ def main() -> None:
     # the index (stats, search strings, families) does not depend on ribbon
     # simplification, so serialise it once and reuse its byte count each try.
     index = build_index(tags, entities, stats, gtotals, stats_by_borough,
-                        families_fine, length_by_street,
+                        families_fine, rarity_weights, length_by_street,
                         venues_by_street_counts, union, boundaries,
                         args.min_n, args.min_length_m)
 
@@ -1619,6 +1761,10 @@ def main() -> None:
             "simpson_expected_length": v["simpson_expected_length"],
             "simpson_length_ratio": v["simpson_length_ratio"],
             "kinds_rarefied_12": v["kinds_rarefied_12"],
+            "rarity_simpson_fine": v["rarity_fine"],
+            "surprise_bits_fine": v["surprise_fine"],
+            "rarity_simpson_family": v["rarity_family"],
+            "surprise_bits_family": v["surprise_family"],
             "top_mix": ", ".join(f"{k}:{c}"
                                  for k, c in list(v["mix"].items())[:6]),
             # blank rather than 0 for unranked streets, so numeric sorts do
@@ -1626,12 +1772,14 @@ def main() -> None:
             "rank_raw": v.get("rank", 0) or None,
             "rank_length_adjusted": v["rank_length_adjusted"] or None,
             "rank_density": v["rank_density"] or None,
+            "rank_rarity": v["rank_rarity"] or None,
         })
     streets_out = Path(args.streets_out)
     streets_out.parent.mkdir(parents=True, exist_ok=True)
     streets_df = pd.DataFrame(rows)
     # nullable integers: ranked values stay integers, unranked stay empty
-    for col in ("rank_raw", "rank_length_adjusted", "rank_density"):
+    for col in ("rank_raw", "rank_length_adjusted", "rank_density",
+                "rank_rarity"):
         streets_df[col] = streets_df[col].astype("Int64")
     streets_df.to_csv(streets_out, index=False)
     n_with_length = sum(1 for v in stats.values() if v["length_m"] > 0)
@@ -1664,6 +1812,8 @@ def main() -> None:
 
     print_top("length-adjusted (simpson / expected)", "simpson_length_ratio")
     print_top("density (kinds / 100 m)", "kinds_per_100m")
+    print_top("rarity-weighted (fine)", "rarity_fine")
+    print_top("rarity-weighted (family)", "rarity_family")
 
 
 if __name__ == "__main__":

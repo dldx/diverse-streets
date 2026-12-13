@@ -228,8 +228,8 @@ display-only. See [Webapp Split Payload](/results/webapp-split-payload.md).
 - a **borough selector** — "All five boroughs" plus each borough individually;
 - a **combined London leaderboard** (per-borough totals shown in the stats copy);
 - a **metric toggle** — raw Simpson / length-adjusted / kinds per 100 m — which
-  recomputes against the active cuisine lens; the map, leaderboard and detail
-  card follow it (the scatter stays on raw Simpson);
+  recomputes against the active cuisine lens; the map, leaderboard, detail
+  card and scatter all follow it;
 - per-street stats live in the index's `streets` map (including `minN` /
   `minLengthM`), while each feature carries only `length_m` and the borough
   properties; rankable means `n ≥ minN` and not `0 < length_m < minLengthM`.

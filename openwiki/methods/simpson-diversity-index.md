@@ -70,3 +70,4 @@ The question here is per-*street*, not per-hex. Two adjustments:
 
 - [Street Assignment](/methods/street-assignment.md) defines the "area" over which this index is computed.
 - [FHRS Open Data](/data/fhrs-open-data.md) and [OSM Food POIs](/data/osm-food-pois.md) supply the venues.
+- See also [Rarity-weighted diversity](/methods/rarity-weighted-diversity.md) — the distinctiveness lens on top of this index (each cuisine weighted by how rare it is city-wide).

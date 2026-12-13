@@ -71,6 +71,8 @@
 		statsByBorough: Record<string, Stats>;
 		families: string[];
 		familiesFine: Record<string, string>;
+		/** city-wide cuisine rarity (surprise in bits) per lens scale */
+		rarity?: Record<RarityLevel, RarityTable>;
 		/** south, west, north, east */
 		bbox: [number, number, number, number];
 		/** id -> per-street stats */
@@ -88,7 +90,13 @@
 		borough: string;
 		borough_tag: string;
 	};
-	type PolyProps = StreetStats & { borough: string; rank: number };
+	type PolyProps = StreetStats & {
+		borough: string;
+		rank: number;
+		/** rarity-weighted effective kinds + city-wide surprise (bits), from recompute */
+		rarity?: number | null;
+		surprise?: number | null;
+	};
 	type GeoFeature = Feature<{ type: 'Polygon'; coordinates: number[][][] }, FeatureProps>;
 
 	type BoroughData = {
@@ -128,7 +136,7 @@
 	// granularity: score against broad families or finest known cuisines
 	let fine = $state(false);
 	// which normalisation the ranking / map / detail use
-	type Metric = 'raw' | 'length' | 'density';
+	type Metric = 'raw' | 'length' | 'density' | 'rarity';
 	let metric = $state<Metric>('raw');
 	let boroughTag = $state('all');
 	let selected = $state<string | null>(null);
@@ -364,6 +372,34 @@
 		return -counts.reduce((s, [, v]) => s + (v / n) * Math.log(v / n), 0);
 	}
 
+	/** which lens scale a rarity table covers (the two are not comparable) */
+	type RarityLevel = 'fine' | 'family';
+	/** `bits[c]` = city-wide surprise of cuisine c; `meanBits` = prevalence-weighted mean */
+	type RarityTable = { bits: Record<string, number>; meanBits: number };
+	/** rarity-weighted effective kinds (q=2 Hill number with per-cuisine weights);
+	 *  a label missing from `bits` weighs 1 (bits = meanBits); n < 2 / no table → null */
+	function rarityOf(counts: [string, number][], lvl: RarityTable | undefined): number | null {
+		const n = counts.reduce((s, [, v]) => s + v, 0);
+		if (n < 2 || !lvl) return null;
+		let sum = 0;
+		for (const [c, v] of counts) {
+			sum += (v / n) ** 2 / ((lvl.bits[c] ?? lvl.meanBits) / lvl.meanBits);
+		}
+		return 1 / sum;
+	}
+	/** city-wide surprise (bits) of the street's cuisine draw; a label missing from
+	 *  `bits` contributes 0; n < 2 / no table → null */
+	function surpriseOf(counts: [string, number][], lvl: RarityTable | undefined): number | null {
+		const n = counts.reduce((s, [, v]) => s + v, 0);
+		if (n < 2 || !lvl) return null;
+		let bits = 0;
+		for (const [c, v] of counts) {
+			const b = lvl.bits[c];
+			if (b != null) bits += (v / n) * b;
+		}
+		return bits;
+	}
+
 	// --- cuisine toggles: recompute every street's index client-side (what-if lens)
 	// (`active` is seeded from the index in `loadIndex`)
 
@@ -394,7 +430,15 @@
 	function recompute(p: PolyProps): PolyProps {
 		const counts = countsFor(p);
 		const { d, n } = simpsonOf(counts);
-		return { ...p, n, simpson: Math.max(0, d), kinds: counts.length };
+		const rarity = index?.rarity?.[fine ? 'fine' : 'family'];
+		return {
+			...p,
+			n,
+			simpson: Math.max(0, d),
+			kinds: counts.length,
+			rarity: rarityOf(counts, rarity),
+			surprise: surpriseOf(counts, rarity)
+		};
 	}
 
 	// ---- length normalisation (client-side, reacts to the active lens) --------
@@ -427,6 +471,7 @@
 
 	/** the selected metric's value for a recomputed street (null = undefined) */
 	function metricValue(p: PolyProps): number | null {
+		if (metric === 'rarity') return p.rarity ?? null;
 		if (metric === 'density') {
 			return (p.length_m ?? 0) > 0 ? p.kinds / (p.length_m / 100) : null;
 		}
@@ -452,6 +497,7 @@
 	function metricUnit(): string {
 		if (metric === 'length') return '× expected for its length';
 		if (metric === 'density') return 'cuisine kinds / 100 m';
+		if (metric === 'rarity') return 'rarity-weighted effective kinds';
 		return '/ 1.00 Simpson index';
 	}
 
@@ -1298,11 +1344,21 @@
 
 	// ------------------------------------------------- scatter: size vs diversity
 
-	// x = venue count, y = RAW Simpson under the active lens — deliberately kept
-	// raw so points stay comparable across the metric toggle; small first so
-	// big streets draw on top
-	const scatterPts = $derived(ranked.map(recompute).sort((a, b) => a.n - b.n));
+	// x = venue count, y = the ACTIVE metric under the active lens — raw keeps
+	// points comparable across lenses, the metric toggle re-plots the y axis;
+	// streets without a value for the metric (e.g. length-based ones on unknown
+	// length) drop out; small first so big streets draw on top
+	const scatterPts = $derived(
+		scored.filter((p) => p.metric != null).sort((a, b) => a.n - b.n)
+	);
 	const scatterMaxN = $derived(Math.max(10, ...scatterPts.map((p) => p.n)));
+	// no clamping — a stretched axis is fine, clipped points are not
+	const scatterYDomain = $derived.by(() => {
+		if (metric === 'raw') return [0, 1];
+		const vals = scatterPts.map((p) => p.metric as number);
+		if (!vals.length) return [0, 1];
+		return [0, Math.max(...vals)];
+	});
 
 	// --------------------------------------------------------------- explainer
 
@@ -1565,13 +1621,18 @@
 			<button class={cn('chip cursor-pointer rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft', metric === 'density' && 'border-accent text-accent')} onclick={() => { hoveredId = null; metric = 'density'; }}>
 				kinds / 100 m
 			</button>
+			<button class={cn('chip cursor-pointer rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft', metric === 'rarity' && 'border-accent text-accent')} onclick={() => { hoveredId = null; metric = 'rarity'; }}>
+				rarity-weighted
+			</button>
 		</div>
 		<p class="hint mt-1.5 mb-0 text-[0.78rem] text-ink-dim">
 			raw = the pairwise Simpson index; length-adjusted = score ÷ the value expected for a
 			street of that length (&gt;1 = more diverse than expected); density = cuisine kinds per
-			100 m. Raw Simpson is already only weakly length-dependent. The raw map colour ramp is
-			log-scaled on the concentration so the most diverse streets stand out; length-adjusted
-			and density ramps stay linear.
+			100 m; rarity = an effective cuisine count where each cuisine is weighted by how rare
+			it is city-wide (its surprise in bits), so an even mix of rare cuisines outranks an
+			even mix of common ones at the same Simpson score. Raw Simpson is already only weakly
+			length-dependent. The raw map colour ramp is log-scaled on the concentration so the
+			most diverse streets stand out; length-adjusted, density and rarity ramps stay linear.
 		</p>
 	</section>
 
@@ -1583,14 +1644,14 @@
 		</div>
 		<div class="legend mb-2 flex items-center gap-2.5" aria-hidden="true">
 			<span class="word text-[0.72rem] italic text-ink-dim">
-				{metric === 'length' ? 'below length' : metric === 'density' ? 'few kinds' : 'one kind of place'}
+				{metric === 'length' ? 'below length' : metric === 'density' ? 'few kinds' : metric === 'rarity' ? 'common mix' : 'one kind of place'}
 			</span>
 			<div
 				class="ramp h-2.5 max-w-[380px] flex-1 rounded-[5px]"
 				style="background: linear-gradient(to right, #440154, #3b528b, #21918c, #5ec962, #fde725)"
 			></div>
 			<span class="word text-[0.72rem] italic text-ink-dim">
-				{metric === 'length' ? 'above length' : metric === 'density' ? 'many kinds' : 'very mixed'}
+				{metric === 'length' ? 'above length' : metric === 'density' ? 'many kinds' : metric === 'rarity' ? 'rare mix' : 'very mixed'}
 			</span>
 		</div>
 		<div class="map relative h-[58vh] min-h-[320px] max-h-[640px] cursor-pointer overflow-hidden rounded-xl bg-map sm:h-[62vh] sm:min-h-[380px]" role="img" aria-label="Map of streets coloured by cuisine diversity" data-preview-id={previewId ?? ''}>
@@ -1600,23 +1661,31 @@
 			{/if}
 		</div>
 		<p class="hint mt-1.5 mb-0 text-[0.78rem] text-ink-dim">
-			Dimmed streets have fewer than {MIN_N} venues or are shorter than {Math.round(MIN_LENGTH_M)} m — too small a sample or too short a street to score honestly. In <strong>raw</strong> mode the colour ramp is log-scaled on the concentration (1 − Simpson = Σp²), so the most diverse streets get more of the yellow end; length-adjusted and density stay linear (with a percentile clamp).
+			Dimmed streets have fewer than {MIN_N} venues or are shorter than {Math.round(MIN_LENGTH_M)} m — too small a sample or too short a street to score honestly. In <strong>raw</strong> mode the colour ramp is log-scaled on the concentration (1 − Simpson = Σp²), so the most diverse streets get more of the yellow end; length-adjusted, density and rarity stay linear (with a percentile clamp).
 		</p>
 	</section>
 
 	<!-- ============================== size vs diversity scatter -->
 	<section class="card rounded-2xl border border-line bg-panel p-4 sm:p-5" aria-labelledby="scatter-title">
 		<div class="sec-head flex flex-wrap items-baseline justify-between gap-2">
-			<h2 id="scatter-title" class="mt-0 mb-2.5 text-[1.05rem]">Size vs. raw diversity</h2>
-			<p class="hint mt-1.5 mb-0 text-[0.78rem] text-ink-dim">every scored street · y = raw Simpson (fixed across metrics) · tap a point for its breakdown · hover a point to preview it on the map{active.length < families.length ? ' · scores reflect your active cuisines' : ''}</p>
+			<h2 id="scatter-title" class="mt-0 mb-2.5 text-[1.05rem]">
+				{metric === 'length'
+					? 'Size vs. length-adjusted diversity'
+					: metric === 'density'
+						? 'Size vs. richness density'
+						: metric === 'rarity'
+							? 'Size vs. rarity-weighted diversity'
+							: 'Size vs. raw diversity'}
+			</h2>
+			<p class="hint mt-1.5 mb-0 text-[0.78rem] text-ink-dim">every scored street with a value for this metric · y = {metric === 'raw' ? 'raw Simpson' : metric === 'length' ? 'Simpson ÷ length-expected' : metric === 'density' ? 'kinds per 100 m' : 'rarity-weighted kinds'} · tap a point for its breakdown · hover a point to preview it on the map{active.length < families.length ? ' · scores reflect your active cuisines' : ''}</p>
 		</div>
 		<div class="scatter h-[280px] text-ink-muted sm:h-[340px]">
 			<ScatterChart
 				data={scatterPts}
 				x={(d) => d.n}
-				y={(d) => d.simpson}
+				y={(d) => d.metric ?? 0}
 				xDomain={[0, scatterMaxN]}
-				yDomain={[0, 1]}
+				yDomain={scatterYDomain}
 				padding={{ left: 36, bottom: 28, top: 14, right: 14 }}
 				grid={{ x: false, y: true }}
 				highlight={{ lines: false, points: true, axis: 'none' }}
@@ -1637,12 +1706,12 @@
 									cx={pt.x}
 									cy={pt.y}
 									r={sel ? 8 : 5}
-									fill={rawScale(pt.data.simpson)}
+									fill={cScale(pt.data.metric ?? 0)}
 									fill-opacity={sel ? 1 : 0.9}
 									stroke={sel ? '#ffd166' : '#0b0e14'}
 									stroke-width={sel ? 2 : 0.8}
 									role="button"
-									aria-label="{pt.data.label ?? pt.data.name}: {pt.data.n} venues, diversity {pt.data.simpson.toFixed(2)}"
+									aria-label="{pt.data.label ?? pt.data.name}: {pt.data.n} venues, {fmtMetric(pt.data.metric)}"
 									data-street-id={pt.data.id}
 									onpointerenter={() => (hoveredId = pt.data.id)}
 									onpointerleave={() => {
@@ -1658,12 +1727,12 @@
 					</Points>
 				{/snippet}
 				{#snippet tooltip({ context })}
-					{@const tip = context?.tooltip?.data as PolyProps | undefined}
+					{@const tip = context?.tooltip?.data as (PolyProps & { metric: number | null }) | undefined}
 					{#if tip}
 						<Tooltip.Root>
 							<div class="scat-tip grid gap-0.5">
 								<strong class="text-ink">{tip.label ?? tip.name}</strong>
-								<span class="text-[0.75rem] text-ink-muted">{tip.simpson.toFixed(2)} · {tip.n} venues · {tip.kinds} kinds</span>
+								<span class="text-[0.75rem] text-ink-muted">{fmtMetric(tip.metric)} · {tip.n} venues · {tip.kinds} kinds</span>
 							</div>
 						</Tooltip.Root>
 					{/if}
@@ -1671,9 +1740,10 @@
 			</ScatterChart>
 		</div>
 		<p class="hint mt-1.5 mb-0 text-[0.78rem] text-ink-dim">
-			Points follow the same log-scaled raw-Simpson Viridis ramp (fixed across the metric
-			toggle). The right side of the plot is crowded and still low — more venues does
-			<em>not</em> mean more variety, which is the whole point.
+			Points use the same Viridis ramp as the map for the active metric — raw stays
+			log-scaled on the concentration (1 − Simpson = Σp²), the others stay linear with a
+			percentile clamp. Under raw Simpson the right side of the plot is crowded and still
+			low — more venues does <em>not</em> mean more variety, which is the whole point.
 		</p>
 	</section>
 
@@ -1798,6 +1868,9 @@
 							<strong>{s.metric.toFixed(1)} cuisine kinds per 100 m</strong> over {Math.round(lenM)} m
 							— {s.metric > areaMedian ? 'well above' : 'around'} the area's median
 							({areaMedian.toFixed(1)}/100m).
+						{:else if metric === 'rarity' && s.metric != null}
+							<strong>{s.metric.toFixed(1)} rarity-weighted kinds</strong> — an effective count
+							where rarer cuisines weigh more than common ones
 						{:else}
 							That's {s.simpson > areaMedian ? 'well above' : 'around'} the area's median
 							street ({areaMedian.toFixed(2)}).
@@ -1913,7 +1986,9 @@
 				? 'Most diverse for their length'
 				: metric === 'density'
 					? 'Most cuisine kinds per 100 m'
-					: 'Most diverse streets'}
+					: metric === 'rarity'
+						? 'Most unusually mixed streets'
+						: 'Most diverse streets'}
 		</h2>
 		<ol class="board m-0 grid list-none gap-1 p-0">
 			{#each leaderboard as p (p.id)}
@@ -1944,6 +2019,7 @@
 			<li><strong>Coverage:</strong> {Math.round(dataStats.coverage * 100)}% of {dataStats.venuesTotal} independent venues in {area} could be assigned a cuisine ({dataStats.venuesScored} scored); {dataStats.cuisineFromFsq} of those cuisines were filled from Foursquare OS Places.</li>
 			<li><strong>Strengths of the index:</strong> it captures variety <em>and</em> balance — a street of 37 Italians + 3 others scores 0.14, an even six-way mix scores 0.83.</li>
 			<li><strong>Length normalisation:</strong> street lengths are OSM way lengths inside {area} (boundary-truncated, with cross-borough streets aggregated by name). The Simpson index is a pairwise probability, so it is only weakly length-dependent: over rankable streets with a known length (and at least {MIN_N} venues), corr(Simpson, log length) ≈ 0.27, corr(cuisine kinds, log length) ≈ 0.48 and corr(kinds, log n) ≈ 0.89. The real length/sampling effect is on <em>richness</em>, which is why we also show a length-adjusted Simpson (score ÷ the OLS-expected score for that length) and a per-100 m richness density.</li>
+			<li><strong>Rarity weighting:</strong> each cuisine also carries a city-wide surprise weight in bits (log2 of 1 ÷ its share among the 17,235 scored independents, capped so cuisines with ≤10 venues city-wide can't dominate — 29 of 120 fine labels hit the cap). The rarity score is an effective cuisine count (the same Simpson maths) with rare cuisines weighted above common ones, computed separately for broad families and fine labels (the two scales are not comparable); everyday families like cafe/coffee automatically count less, and venues whose specific cuisine couldn't be resolved count as average (weight 1). Example: an even &#123;italian, japanese, turkish, lebanese, cafe&#125; street scores 4.4, while an even &#123;uyghur, afghan, laotian, polish, brazilian&#125; street scores 9.3 — same Simpson (0.8), same venue count. The score is nearly length-neutral (corr with log length ≈ 0.12 vs 0.27 for raw Simpson).</li>
 		</ul>
 		<p class="footnote text-[0.75rem] text-ink-dim">
 			Data: © Food Standards Agency (OGL) · © OpenStreetMap contributors (ODbL) · © Foursquare (Apache 2.0).
