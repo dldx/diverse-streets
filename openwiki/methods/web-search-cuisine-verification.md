@@ -1375,6 +1375,36 @@ round-robin by per-borough rank, so every chunk spans all 19.
   Tested with a stub browser that fails after the first query: the rows after
   the failure were held back for retry.
 
+### London-wide medium tier, chunks 1–4 (2026-12-13)
+
+After the Zone-3 quota, the risk-sorted queue (`results/cuisine_priority_queue.csv`,
+`--skip-existing`) resumed in 200-row chunks. A scratch loop stops when the
+provider is disabled mid-run, the queue is empty, or the resolver errors.
+
+| | rows | change | backfill | confirm | no_evidence |
+|---|---|---|---|---|---|
+| chunk 1 | 200 | 86 | 3 | 106 | 5 |
+| chunk 2 | 200 | 68 | 7 | 115 | 10 |
+| chunk 3 | 200 | 74 | 3 | 112 | 11 |
+| chunk 4 | 200 | 77 | 6 | 113 | 4 |
+| **total** | **800** | **305** | **19** | **446** | **30** |
+
+- Edit rate 40.5%, matching the model's medium-bucket estimate. 164
+  needs_review. Change confidence: 133 ≥ 0.8, 112 in 0.6–0.8, 79 < 0.6. 23
+  boroughs, led by Westminster 206 and Southwark 76.
+- Still 0 credits: 1,370 consecutive keyless searches since the Zone-3
+  quota began.
+- **Jev timeout crash:** the first chunk-4 attempt died on a
+  `TypeSafeAPITimeoutError` (90 s, after the SDK's own retries). The
+  exception propagated out of `pool.map` and the whole chunk was discarded;
+  completed rows were not written. Judgments already cached in
+  `data/jev_cuisine_cache.json` made the re-run cheaper (33 search-cache
+  hits). **Fix:** `resolve_safe()` catches per-row exceptions and leaves that
+  row unwritten for `--skip-existing` to retry. Tested with a stub that times
+  out on one row: 5 written, 1 held back.
+- Resolutions 1,794 → **2,594**; overrides 818 → **1,142** (+324, 81
+  `needs_review=true`); review queue 640.
+
 # Prioritising which POIs to search (2026-12-02)
 
 Web searches cost credits, so the 607 processed non-chain rows were treated as

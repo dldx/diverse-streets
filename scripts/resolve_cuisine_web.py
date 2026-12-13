@@ -1533,14 +1533,29 @@ def main() -> None:
             out["needs_review"] = "true"
         return out
 
+    def resolve_safe(row: dict) -> dict | None:
+        # One row's failure (e.g. a Jev/TypeSafe timeout after its own retries)
+        # must not abort the batch and discard every finished row. Returning
+        # None leaves the row unwritten, so --skip-existing retries it next run.
+        try:
+            return resolve(row)
+        except Exception as exc:  # noqa: BLE001
+            print(f"  row failed (retry later): {(row.get('name') or '').strip()!r}: "
+                  f"{type(exc).__name__}: {str(exc)[:120]}")
+            return None
+
     try:
         if selected:
             with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
-                new_rows = list(pool.map(resolve, selected))
+                results = list(pool.map(resolve_safe, selected))
         else:
-            new_rows = []
+            results = []
     finally:
         close_browser()  # disposes our isolated context; Chrome keeps running
+    n_failed = sum(r is None for r in results)
+    new_rows = [r for r in results if r is not None]
+    if n_failed:
+        print(f"not written : {n_failed} rows raised an error (retry later)")
 
     # A row whose browser search never ran (gate closed after a block, Chrome
     # unreachable, CDP failure) carries no evidence about the venue. Writing it

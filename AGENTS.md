@@ -517,18 +517,19 @@ The full Zones 1–3 build supersedes the five-borough figures above
   edits (High Road Leytonstone was 0.893 before them, now 0.888);
   length-adjusted: Stoney Street 1.217; kinds/100 m: George Street (CR0) 3.943
   (34).
-- **787 venues carry `cuisine_source="web"`** (818 override rows; the
-  2026-12-13 browser_ddg batches added 147 + 217 + 256). The ambiguous-cuisine
-  inventory covers all 24 authorities: 4,361 primary non-chain venues, 1,794
-  resolved (all `high`-risk rows plus the top 30 per Zone-3 authority),
-  **~2,570 still queued** (medium + low risk, after duplicate-venue dedupe).
-  Coverage is uneven: 57–74% in the original five, 12–55% in Zone 3.
+- **1,117 venues carry `cuisine_source="web"`** (1,142 override rows; the
+  2026-12-13 browser_ddg batches added 147 + 217 + 256 + 324). The
+  ambiguous-cuisine inventory covers all 24 authorities: 4,361 primary
+  non-chain venues, 2,594 resolved (all `high`-risk rows, the top 30 per
+  Zone-3 authority, then 800 medium-risk rows London-wide), **~1,770 still
+  queued** (medium + low risk, after duplicate-venue dedupe).
 - Rebuilding the inventory can **re-assign venues to other streets**, so
   never join edits on `(name, street)` alone. The export carries
   `fsq_place_id` and `build_cuisine_overrides.py` prefers it. The inventory
   can also hold one venue twice under different streets: the resolver dedupes
   selection and `--skip-existing` on name+street **or** FSQ id+name
-  (`venue_keys()`). Rows whose browser search never ran (Chrome unreachable) are not written, so an interrupted run loses nothing:
+  (`venue_keys()`). Rows whose browser search never ran (Chrome unreachable) are not written, and neither are rows that raise (e.g. a
+  Jev/TypeSafe timeout), so an interrupted run or API hiccup loses nothing:
   re-run with `--skip-existing`.
 - **Rarity-weighted top:** Chalk Farm Road 22.9 (57); family-lens: Totterdown
   Street 10.4 (8) — effective cuisine count with city-wide rarity weights

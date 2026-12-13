@@ -259,6 +259,20 @@ batch). Pass-2 `combine_boroughs.py`:
 - Rarity-weighted (fine): Chalk Farm Road 22.88, then Portobello Road 21.68.
 - Payload diff: `london.json` + 19 borough files.
 
+# Refresh with medium-tier chunks 1–4 (2026-12-13)
+
+Overrides 818 → **1,142** (+324). Pass-2 `combine_boroughs.py`:
+
+- Per-frame sums: applied 1,086, backfill 33, already 13, stale 15,
+  chain_skipped 47, applied needs_review 309.
+- **1,117 union venues** carry `cuisine_source="web"` (was 787).
+- Raw Simpson changed on **85** streets; 692 rankable (2,039 with stats, +1
+  from a backfill). South End (CR0) 0.893 stays #1, then High Road (NW10)
+  0.891. Top-20 churn: Tooting High Street and Stoke Newington High Street
+  entered; Barking Road (#2 entity) and Brixton Hill left.
+- Rarity-weighted (fine): Chalk Farm Road 23.26, then Upper Street 21.78.
+- Payload diff: `london.json` + 23 borough files.
+
 # Caveats
 
 - The full edit export (`results/cuisine_changes.csv`), the ambiguous-venue
