@@ -273,6 +273,21 @@ Overrides 818 → **1,142** (+324). Pass-2 `combine_boroughs.py`:
 - Rarity-weighted (fine): Chalk Farm Road 23.26, then Upper Street 21.78.
 - Payload diff: `london.json` + 23 borough files.
 
+# Refresh with medium-tier chunks 5–7 (2026-12-13)
+
+Overrides 1,142 → **1,384** (+242). Pass-2 `combine_boroughs.py`:
+
+- Per-frame sums: applied 1,334, backfill 34, already 15, stale 18,
+  chain_skipped 51, applied needs_review 387.
+- **1,366 union venues** carry `cuisine_source="web"` (was 1,117).
+- Raw Simpson changed on **67** streets; 692 rankable (2,040 with stats).
+  South End (CR0) 0.893 still #1. Top-20 churn: Atlantic Road and High
+  Street (#27 entity) entered; Station Road (#28) and Westow Hill left.
+- **Rarity-weighted leaders changed.** Fine lens: Upper Street 21.76 now
+  leads Chalk Farm Road 21.58 and Portobello Road 21.41. Family lens: Stoney
+  Street 10.48 now leads Totterdown Street 10.43.
+- Payload diff: `london.json` + 24 borough files.
+
 # Caveats
 
 - The full edit export (`results/cuisine_changes.csv`), the ambiguous-venue

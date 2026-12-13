@@ -4,11 +4,15 @@ fsq_place_id,name,borough_tag,current_family,current_specific,new_family,new_spe
 69408369b9c5366b7b31a607,1Singh's Corner,ealing,other,vegetarian,indian_south_asian,indian,0.97,0.88,false,browser_ddg
 5d163034b990ec0023667714,215 Hackney,hackney,cafe_dessert,coffee,turkish_middle_eastern,middle eastern,0.75,0.96,false,firecrawl
 5c06591aba57b4002c63ebb1,26 Furnival Street,city_of_london,italian,pizza,mediterranean,mediterranean,0.42,0.71,false,browser_ddg
+65195d6ef5bd1c1c4eeb8777,35nine,hammersmith_and_fulham,cafe_dessert,cafe,cafe_dessert,breakfast,0.87,0.42,true,browser_ddg
+5adc61d41213844299e1e24a,40 Cafe & Bistro,richmond_upon_thames,cafe_dessert,coffee,cafe_dessert,cafe,0.98,0.51,true,browser_ddg
+6741e9354da64b0a1fc7a1b8,404 Bakery,hammersmith_and_fulham,cafe_dessert,bakery,cafe_dessert,cake,1.0,0.51,true,browser_ddg
 6808e2d9226e75031333c5c6,40cakes,greenwich,cafe_dessert,dessert,cafe_dessert,cake,1.0,0.82,false,browser_ddg
 64172667b53f9f4b76a535bd,A Fallen Poete,tower_hamlets,cafe_dessert,coffee,cafe_dessert,cafe,0.99,0.66,false,firecrawl
 66983db5bd9f2e1bfc697f22,Abla,hackney,turkish_middle_eastern,kebab,turkish_middle_eastern,turkish,0.96,0.66,false,searchapi_ddg
 530b0630498e233d6936f4e0,Abokado,tower_hamlets,east_asian,japanese,east_asian,sushi,0.99,0.75,false,firecrawl
 5ae852d486bc490039784c70,Acoustic Brasserie,hackney,cafe_dessert,cafe,mediterranean,mediterranean,0.42,0.95,false,firecrawl
+4cd52c3ca5b346880f488c50,Adam's Café,hammersmith_and_fulham,cafe_dessert,breakfast,mediterranean,moroccan,0.68,0.42,true,browser_ddg
 694083fab9c5366b7b34d77b,Afghan Sheeryakh,ealing,cafe_dessert,ice cream,cafe_dessert,afghan,0.96,0.61,false,browser_ddg
 694083fab9c5366b7b34d77b,Afghan Sheeryakh Organic Ice Cream,ealing,cafe_dessert,ice cream,cafe_dessert,afghan,0.9,0.86,false,browser_ddg
 6931197d3ec5af05687c4152,Aik sitar,westminster,southeast_asian,thai,indian_south_asian,indian,0.98,0.97,false,browser_ddg
@@ -18,8 +22,10 @@ fbf45a5c3e974ba23d5da83f,Al Kababgi Mezze & Grill,westminster,turkish_middle_eas
 4dc563f1c65b89d3ca6c82b2,Al Madina Cafe,westminster,cafe_dessert,cafe,turkish_middle_eastern,lebanese,0.94,1.0,false,browser_ddg
 60a2693f3aa5491c1654e96b,Al Phoenic,wandsworth,southeast_asian,vietnamese,turkish_middle_eastern,lebanese,0.95,1.0,false,browser_ddg
 4c06ba49b4aa0f4751906462,Al Santo,hammersmith_and_fulham,mediterranean,mediterranean,italian,italian,0.86,0.81,false,browser_ddg
+4b977eacf964a520ef0535e3,Al's cafe,southwark,cafe_dessert,cafe,cafe_dessert,british,0.75,0.41,true,browser_ddg
 6921ac104b50f24de9934b50,Al-Beik Restaurant,ealing,turkish_middle_eastern,kebab,turkish_middle_eastern,middle eastern,0.98,0.78,false,browser_ddg
 6940894eb9c5366b7b512d3b,Al-Ikhwaan,tower_hamlets,chicken_burgers,american,chicken_burgers,fried chicken,0.97,0.88,false,firecrawl
+6940942bb9c5366b7b85ffaa,Alam Bakes,waltham_forest,cafe_dessert,dessert,cafe_dessert,bakery,0.99,0.8,false,browser_ddg
 68a58305cadc3b7e2344feb4,Alba x Whitechapel Gallery,tower_hamlets,other,sandwich,cafe_dessert,cafe,0.91,0.65,false,searchapi_ddg
 6693beeb7e940264406dcc6c,Albers,hackney,cafe_dessert,cafe,european_other,european,0.89,0.96,false,firecrawl
 4aeffc1ef964a5206eda21e3,Albion,tower_hamlets,european_other,french,cafe_dessert,cafe,0.68,0.35,true,firecrawl
@@ -31,10 +37,13 @@ fbf45a5c3e974ba23d5da83f,Al Kababgi Mezze & Grill,westminster,turkish_middle_eas
 69ff0a1a8fb99217f1a545bd,Alma Nine Elms / Tomo Sushi,wandsworth,east_asian,sushi,east_asian,japanese,1.0,0.74,false,browser_ddg
 4b63473df964a520606f2ae3,Alma's restaurant pizzeria,southwark,italian,pizza,italian,italian,1.0,0.66,false,browser_ddg
 66c70bdc498a9f5f340b6ca6,Almari,tower_hamlets,cafe_dessert,cafe,cafe_dessert,coffee,0.99,0.56,true,firecrawl
+67d58a6e8d0e697181214993,AM Bistro Café,barnet,cafe_dessert,cafe,cafe_dessert,greek,0.33,0.9,false,browser_ddg
 629a215787f02f6f02e603b9,Amala Chai,camden,other,street food,indian_south_asian,tea,0.46,0.83,false,firecrawl
+4bed8adc6e8c20a178857061,Amico Bio,city_of_london,italian,italian,italian,vegetarian,0.96,0.63,false,browser_ddg
 5f5e36780bf2df5fc071d192,Amora gusto,southwark,italian,italian,mediterranean,spanish,0.96,0.83,false,browser_ddg
 5a8b726bc97f285cf64c0d24,Amrutha Lounge,wandsworth,southeast_asian,thai,unknown,vegetarian,0.48,0.53,true,browser_ddg
 4b89054cf964a520871832e3,Angus Steak House,westminster,cafe_dessert,tea,british_irish,steakhouse,0.69,0.95,false,browser_ddg
+60b79028c12ac12b67a86098,Anya Cafe,kensington_and_chelsea,cafe_dessert,coffee,cafe_dessert,cafe,0.99,0.73,false,browser_ddg
 5734bb18cd102222053da082,Aqua Mediterranean Bar & Grill,bromley,italian,pizza,mediterranean,mediterranean,0.87,0.93,false,browser_ddg
 4b917b01f964a520b3bf33e3,Arabesque,camden,turkish_middle_eastern,middle eastern,turkish_middle_eastern,lebanese,0.96,0.49,true,firecrawl
 4ebd26757ee5326f021e7f34,Arches Cafe,tower_hamlets,cafe_dessert,cafe,cafe_dessert,breakfast,0.63,0.33,true,firecrawl
@@ -45,6 +54,7 @@ fbf45a5c3e974ba23d5da83f,Al Kababgi Mezze & Grill,westminster,turkish_middle_eas
 670af5e773085925e34c344f,Asador bar and grill,westminster,east_asian,korean,latin_american,argentinian,1.0,0.98,false,browser_ddg
 4f9309c7e4b0f08d3fd91efb,Asher Africana,brent,african_caribbean,african,indian_south_asian,indian,0.86,0.69,false,browser_ddg
 4fa3d6b6e4b0ed0280c65746,Asian take away,southwark,turkish_middle_eastern,turkish,indian_south_asian,indian,0.76,0.9,false,browser_ddg
+691b9f9d6f4dce19b6044dd7,Asil Bistro,barnet,european_other,french,turkish_middle_eastern,turkish,0.89,0.84,false,browser_ddg
 4d5f61db5b276dcb357807c6,Astral Cafe,westminster,chicken_burgers,fried chicken,italian,italian,0.59,0.69,false,browser_ddg
 61fd33077c84195db9fd8953,Athens Grill and Coffee,haringey,cafe_dessert,coffee,mediterranean,greek,0.73,0.98,false,firecrawl
 5d9496c7fa1cec0008c7fc0e,Atis,hackney,other,salad,other,sandwich,0.9,0.68,false,firecrawl
@@ -54,6 +64,7 @@ fbf45a5c3e974ba23d5da83f,Al Kababgi Mezze & Grill,westminster,turkish_middle_eas
 6a6a782147c16b48143af1c8,Aura Cafe Restaurant,barnet,turkish_middle_eastern,turkish,italian,italian,0.96,0.93,false,browser_ddg
 54132eec498e4967f8dc37a6,Authentic Kebabs,lewisham,turkish_middle_eastern,kebab,turkish_middle_eastern,turkish,0.98,0.5,true,browser_ddg
 69408d82b9c5366b7b65a1c3,Avanti,ealing,other,diner,italian,unknown,0.39,0.33,true,browser_ddg
+6752576f17b4580a49e946b1,Avobar,westminster,cafe_dessert,coffee,cafe_dessert,cafe,0.95,0.47,true,browser_ddg
 619a7e32aa93180e0e6e0399,Aya & Suki,hackney,turkish_middle_eastern,middle eastern,turkish_middle_eastern,mediterranean,0.59,0.59,true,firecrawl
 67c1ac50ecf6d11f2dde8eb4,Ayva Bistro,hackney,european_other,french,cafe_dessert,unknown,0.45,0.58,true,firecrawl
 6852be7d582f2d2cc3e35685,Açai And The Tribe,kensington_and_chelsea,cafe_dessert,cafe,latin_american,brazilian,0.58,0.89,false,browser_ddg
@@ -63,8 +74,10 @@ fbf45a5c3e974ba23d5da83f,Al Kababgi Mezze & Grill,westminster,turkish_middle_eas
 70b2ebb7ac5a42201443f57c,Bacari,city_of_london,cafe_dessert,cafe,cafe_dessert,italian,0.88,0.35,true,browser_ddg
 31dc1a9e88dd4cb1642104d7,Bagel Town,newham,other,sandwich,cafe_dessert,unknown,0.6,0.39,false,browser_ddg
 4b4c6959f964a52081b226e3,Bagelmania,city_of_london,other,sandwich,cafe_dessert,bakery,0.52,0.61,false,browser_ddg
+69408842b9c5366b7b4bbcb1,Bake with Monia,southwark,cafe_dessert,bakery,cafe_dessert,italian,0.72,0.83,false,browser_ddg
 68cfef53a12c121d8da32e41,Bamboo Basket,westminster,east_asian,chinese,east_asian,cantonese,1.0,0.76,false,browser_ddg
 64c66e3a09bff65e04e2d16c,Banana Tree O2,greenwich,southeast_asian,indonesian,southeast_asian,asian,0.98,0.74,false,browser_ddg
+5a7daf4a61e53b12d1befe03,Banh,city_of_london,cafe_dessert,coffee,southeast_asian,vietnamese,0.94,1.0,false,browser_ddg
 54677fcd498e524c16587352,Banh Mi Etc,hackney,southeast_asian,thai,southeast_asian,vietnamese,1.0,1.0,false,firecrawl
 66ec61d274ac616700ab9f11,BAO City,city_of_london,east_asian,dumplings,east_asian,taiwanese,1.0,1.0,false,browser_ddg
 4ad9b76ef964a520811a21e3,Bar Bruno,westminster,cafe_dessert,cafe,cafe_dessert,sandwich,0.85,0.55,true,browser_ddg
@@ -76,15 +89,19 @@ fbf45a5c3e974ba23d5da83f,Al Kababgi Mezze & Grill,westminster,turkish_middle_eas
 4adc60e0f964a520ef2b21e3,Battersea Grill,wandsworth,other,diner,british_irish,british,0.83,0.96,false,browser_ddg
 62efe23c7691775c717da0f6,Be'la Cafe,haringey,other,vegetarian,turkish_middle_eastern,turkish,0.72,0.83,false,firecrawl
 5f2ac2c11007ac701a2fb413,Be-oom,islington,cafe_dessert,coffee,cafe_dessert,tea,0.67,0.7,false,firecrawl
+653666e6a9de901f28f4ce91,Bean Bistro,barnet,european_other,french,cafe_dessert,cafe,0.87,0.69,false,browser_ddg
 63d4e691931d9a28a6cc3a59,Beans & Cream Bistro,islington,european_other,french,cafe_dessert,unknown,0.43,0.73,true,searchapi_ddg
 66c37f0c9e8870259062d4ff,Bean’s Café,hackney,cafe_dessert,cafe,cafe_dessert,vegetarian,0.96,0.79,false,firecrawl
 6522ad8073f52a7b4fd8aacb,Bebe Bob,westminster,chicken_burgers,fried chicken,european_other,french,0.75,0.76,false,browser_ddg
+6af9bdf8bdfeb671c40e0bf4,BEIJA-FLOR COFFEE,lewisham,cafe_dessert,coffee,cafe_dessert,brazilian,0.67,0.71,false,browser_ddg
+52ee4ae411d2275feae04e8c,Beirut Street Kitchen,richmond_upon_thames,cafe_dessert,cafe,turkish_middle_eastern,lebanese,0.97,1.0,false,browser_ddg
 694091e2b9c5366b7b792bdb,Beiruty,ealing,turkish_middle_eastern,middle eastern,turkish_middle_eastern,lebanese,0.96,0.92,false,browser_ddg
 650dd24a3e905911f47d913a,Beleaf,ealing,cafe_dessert,tea,cafe_dessert,juice,0.8,0.69,false,browser_ddg
 649f55e20b38693a3ef1645b,Bell & Viv,islington,latin_american,mexican,latin_american,latin american,0.94,0.54,true,searchapi_ddg
 68d94095f737af5f93aff4e2,Belt Noodles Skewer & Beer,westminster,east_asian,japanese,east_asian,noodles,0.99,0.42,true,browser_ddg
 6853f53f4ee0047123bab025,Bentore,tower_hamlets,east_asian,japanese,east_asian,korean,0.99,1.0,false,firecrawl
 66bc69ddc26a8c076378f178,Bermondsey blend,southwark,other,international,british_irish,british,0.48,0.65,false,browser_ddg
+5da620a08cf2d900073e51df,Bertie Blossoms,kensington_and_chelsea,european_other,european,mediterranean,tapas,0.88,0.96,false,browser_ddg
 4e3827f5d22d4cf95ee81151,Best Mangal Kebab and Cafe Bar,hackney,turkish_middle_eastern,kebab,turkish_middle_eastern,turkish,1.0,0.74,false,firecrawl
 63a5be82fd159053d3d4abf6,BFI Café,lambeth,other,sandwich,cafe_dessert,cafe,0.78,0.72,false,browser_ddg
 4babce6cf964a52028cb3ae3,Bianca Pizzeria,haringey,italian,italian,italian,pizza,1.0,0.65,false,firecrawl
@@ -92,12 +109,15 @@ fbf45a5c3e974ba23d5da83f,Al Kababgi Mezze & Grill,westminster,turkish_middle_eas
 67b8d5e85bee0f24bc1fbe53,BIG BOWL NOODLE BAR,camden,east_asian,noodles,east_asian,chinese,0.98,0.52,true,firecrawl
 5a6df0aa0f013c2fb0d861ed,Big Boys Cafe,ealing,cafe_dessert,cafe,cafe_dessert,british,0.63,0.64,false,browser_ddg
 5632332b498ea2b7147805c7,Big Easy,tower_hamlets,chicken_burgers,american,chicken_burgers,barbecue,0.49,0.82,false,firecrawl
+657c862874015601fe5cad00,Big Penny Brews,newham,cafe_dessert,coffee,british_irish,british,0.77,0.51,true,browser_ddg
+6745f98422ca54600b0229d1,BIJA,westminster,cafe_dessert,coffee,cafe_dessert,indonesian,0.87,0.73,false,browser_ddg
 68613358db0e6d1b9a2ddd4f,Bikanervala,hounslow,other,vegetarian,indian_south_asian,indian,1.0,0.98,false,browser_ddg
 4face3f7e4b03d095660b35f,Birley Sandwiches,tower_hamlets,other,sandwich,other,deli,0.96,0.57,true,firecrawl
 69408072b9c5366b7b23e40e,Biryani Box,brent,east_asian,asian,indian_south_asian,pakistani,0.96,0.67,false,browser_ddg
 646cede41117422cf16a3116,Biryani Hub,hounslow,indian_south_asian,pakistani,indian_south_asian,indian,1.0,0.93,false,browser_ddg
 6a751d57c5fb9f02d8d1259f,Biryani Nation Grand and Dessert Nation,hounslow,cafe_dessert,dessert,indian_south_asian,indian,0.95,0.99,false,browser_ddg
 69408f18b9c5366b7b6e76e5,BIRYANI WALI LTD,camden,chicken_burgers,fried chicken,indian_south_asian,indian,0.58,0.67,false,firecrawl
+5fb68f605e25237e72b39c92,Bistro and baker,southwark,european_other,french,cafe_dessert,bakery,0.9,0.71,false,browser_ddg
 4bd211ad9854d13a07e0fa4d,Bistrot Passage Cafe,islington,cafe_dessert,cafe,european_other,french,0.62,0.58,true,firecrawl
 2f6e33b2ee334ec4c2f79059,Biters,bromley,cafe_dessert,cafe,other,international,0.45,0.35,true,browser_ddg
 524f0e1c93cd7c60acf7f56a,Black Cat Cafe,hackney,chicken_burgers,burger,cafe_dessert,vegetarian,0.59,0.87,false,firecrawl
@@ -106,13 +126,19 @@ fbf45a5c3e974ba23d5da83f,Al Kababgi Mezze & Grill,westminster,turkish_middle_eas
 51f273c6498e41af759832c5,Blue Boar,westminster,cafe_dessert,tea,british_irish,british,0.99,0.93,false,browser_ddg
 4bd729f0f009ef3bee400c33,Blue Check Cafe,brent,cafe_dessert,cafe,british_irish,british,0.98,0.62,false,browser_ddg
 4ac518dcf964a52058a920e3,Blue Door Bistro,camden,european_other,french,european_other,european,0.86,0.74,false,firecrawl
+4b5877faf964a520365928e3,Blue Ginger,brent,east_asian,chinese,indian_south_asian,indian,0.95,0.99,false,browser_ddg
 5149ecf3e4b008ba3958fbc1,Blue Jay Cafe,croydon,cafe_dessert,cafe,african_caribbean,caribbean,0.99,0.73,false,browser_ddg
+4ac518d6f964a52031a820e3,Bluebird Chelsea,kensington_and_chelsea,european_other,european,british_irish,british,0.91,0.98,false,browser_ddg
+4ac518e3f964a520c3aa20e3,Blueprint cafe,southwark,cafe_dessert,cafe,british_irish,british,0.77,0.86,false,browser_ddg
 53683683498e2748cac74a56,Blues Kitchen Shoreditch,hackney,cafe_dessert,coffee,other,barbecue,0.69,0.99,false,firecrawl
+63125ca8b18e3028b7af5059,"Bob Bob Ricard City, Level 3",city_of_london,european_other,russian,british_irish,french,0.43,0.6,false,browser_ddg
 6467966b8adc830bb2be0d20,BOBA,westminster,cafe_dessert,tea,cafe_dessert,bubble tea,0.87,0.93,false,browser_ddg
 6457b765f00bd40296edd2c9,BoBAR Bow,tower_hamlets,cafe_dessert,tea,cafe_dessert,bubble tea,0.95,0.93,false,firecrawl
 694091b2b9c5366b7b782559,Bold Food & Bar,islington,other,diner,mediterranean,mediterranean,0.74,0.9,false,firecrawl
 5157081fe4b044dc76a70c7b,Bonnane Restaurant,newham,italian,pizza,italian,italian,1.0,0.73,false,browser_ddg
+4ae348bbf964a520d89221e3,Bonnington Cafe,lambeth,cafe_dessert,cafe,cafe_dessert,vegetarian,0.88,0.84,false,browser_ddg
 5ce69d121fa7630039e59637,Bottega Italia,islington,indian_south_asian,indian,italian,italian,0.97,0.97,false,firecrawl
+6738a1e48ca41b15a399e7b7,Boxcar Bread & Wine,westminster,cafe_dessert,coffee,cafe_dessert,cafe,1.0,0.51,true,browser_ddg
 5ab57aa175a6ea024c652ef6,Brat,hackney,european_other,european,european_other,spanish,0.66,0.76,false,firecrawl
 4ee90052775b712266b52027,Bread and Bean,islington,cafe_dessert,coffee,cafe_dessert,cafe,1.0,0.53,true,firecrawl
 4e1ed9ddae60cd553deae5cd,Bread Street Kitchen & Bar / Street Pizza,city_of_london,italian,pizza,british_irish,british,0.89,0.74,false,browser_ddg
@@ -141,12 +167,14 @@ fbf45a5c3e974ba23d5da83f,Al Kababgi Mezze & Grill,westminster,turkish_middle_eas
 4b890b21f964a520a61932e3,Cafe 338,tower_hamlets,cafe_dessert,cafe,cafe_dessert,british,0.5,0.72,false,searchapi_ddg
 59e4d696dd84424274ad7f77,Cafe At West Six Garden Centre,hammersmith_and_fulham,cafe_dessert,coffee,cafe_dessert,cafe,0.99,0.73,false,browser_ddg
 5c448460a0215b002ce42b6e,Cafe Babka,camden,other,sandwich,cafe_dessert,unknown,0.81,0.48,false,firecrawl
+4ac518bef964a52006a320e3,Cafe Boheme,westminster,cafe_dessert,cafe,european_other,french,1.0,1.0,false,browser_ddg
 4b1614a3f964a520d1b623e3,Cafe Boulangerie,lewisham,cafe_dessert,cafe,cafe_dessert,sandwich,0.88,0.61,false,browser_ddg
 69408c48b9c5366b7b5ead90,Cafe Boulevard,tower_hamlets,chicken_burgers,american,cafe_dessert,unknown,0.56,0.59,false,firecrawl
 65f55c961b54533d993b30f3,Cafe britaly,southwark,cafe_dessert,cafe,italian,italian,0.8,0.76,false,browser_ddg
 5662fe67498e1a6141c1a789,Cafe Chic,bromley,indian_south_asian,indian,cafe_dessert,unknown,0.6,0.57,false,browser_ddg
 506ac702e4b0dcfc950fce65,Cafe Colbert,kensington_and_chelsea,cafe_dessert,cafe,european_other,french,0.87,0.98,false,browser_ddg
 4ca99c3bb0b8236a1bb7bee6,Cafe De Fred,kensington_and_chelsea,cafe_dessert,cafe,cafe_dessert,french,0.92,0.58,true,browser_ddg
+4e26c58518380c0d4df9a02b,Cafe De Livio,city_of_london,cafe_dessert,cafe,cafe_dessert,italian,0.5,0.71,false,browser_ddg
 606afe5643186223edf434d3,CAFE DE NATA,camden,cafe_dessert,cafe,cafe_dessert,portuguese,0.99,0.99,false,firecrawl
 56e2c5d2498ef45e2c897e04,Cafe De Provence,camden,cafe_dessert,cafe,european_other,french,0.55,0.91,false,firecrawl
 55029423498eb85d12f0448a,Cafe Deluxe,greenwich,cafe_dessert,cafe,european_other,romanian,0.92,0.95,false,browser_ddg
@@ -155,6 +183,7 @@ fbf45a5c3e974ba23d5da83f,Al Kababgi Mezze & Grill,westminster,turkish_middle_eas
 5123e2d6e4b007a5229e1963,Cafe Grill,tower_hamlets,turkish_middle_eastern,lebanese,indian_south_asian,unknown,0.75,0.49,false,firecrawl
 5411e361498e349436197aac,Cafe Havana,croydon,cafe_dessert,cafe,unknown,cuban,0.3,0.28,true,browser_ddg
 4c0bf4cdbbc676b030534cd5,Cafe Helen,westminster,cafe_dessert,cafe,turkish_middle_eastern,shawarma,0.81,0.82,false,browser_ddg
+5c56c664475abd002c8ffd99,Cafe Jumo,kensington_and_chelsea,cafe_dessert,cafe,cafe_dessert,coffee,0.99,0.68,false,browser_ddg
 698646235664ac1073c6b66b,Cafe Kowloon,hackney,cafe_dessert,cafe,east_asian,cantonese,0.99,0.89,false,firecrawl
 5974e46312c8f0189a680bf9,Cafe La Viet,brent,cafe_dessert,cafe,southeast_asian,vietnamese,1.0,1.0,false,browser_ddg
 4ba4bbd1f964a52027b038e3,Cafe Louche,hammersmith_and_fulham,cafe_dessert,cafe,cafe_dessert,coffee,0.94,0.6,false,browser_ddg
@@ -165,7 +194,10 @@ fbf45a5c3e974ba23d5da83f,Al Kababgi Mezze & Grill,westminster,turkish_middle_eas
 4dda615aae60680f154c4c46,Cafe Ola,ealing,chicken_burgers,burger,unknown,indian,0.4,0.43,true,browser_ddg
 4e774344ae60c32851e987b3,Cafe On The Hill,lambeth,cafe_dessert,coffee,cafe_dessert,cafe,0.9,0.51,true,browser_ddg
 5b951f90e1f228002cfc961b,Cafe Palestina,camden,cafe_dessert,cafe,turkish_middle_eastern,middle eastern,0.85,0.61,false,firecrawl
+4c2a69c08abca593d29efe1f,Cafe Paolo,ealing,cafe_dessert,cafe,cafe_dessert,breakfast,0.76,0.57,true,browser_ddg
+57025a60498e2196f62e9548,Cafe Pedlar,lambeth,cafe_dessert,cafe,cafe_dessert,bakery,1.0,0.45,true,browser_ddg
 6668891d7764c7318ea3bff3,Cafe Petiole,westminster,cafe_dessert,cafe,cafe_dessert,vegetarian,0.94,0.68,false,browser_ddg
+56b06da4498eb0837b7825cb,Cafe piazza,southwark,cafe_dessert,cafe,cafe_dessert,european,0.36,0.61,false,browser_ddg
 52f3768711d2f1897c4ed645,Cafe Plus,camden,cafe_dessert,cafe,cafe_dessert,breakfast,0.81,0.61,false,firecrawl
 4b4f946af964a520390c27e3,Cafe Rio,camden,latin_american,mexican,latin_american,brazilian,0.94,0.98,false,firecrawl
 5725f5c1498e5efa10a065a7,Cafe Rossio,brent,cafe_dessert,cafe,cafe_dessert,portuguese,0.66,0.32,true,browser_ddg
@@ -174,6 +206,7 @@ fbf45a5c3e974ba23d5da83f,Al Kababgi Mezze & Grill,westminster,turkish_middle_eas
 69187cec6f3c3a198c3ce1e0,Cafe Seek,tower_hamlets,cafe_dessert,coffee,cafe_dessert,japanese,0.96,0.64,false,firecrawl
 69187cec6f3c3a198c3ce1e0,Cafe Seek,tower_hamlets,cafe_dessert,cafe,cafe_dessert,japanese,0.81,0.96,false,firecrawl
 4ad5c1dcf964a520600321e3,Cafe Sol,lambeth,cafe_dessert,cafe,latin_american,mexican,1.0,1.0,false,browser_ddg
+4b89bffdf964a520614d32e3,Cafe TPT,westminster,cafe_dessert,cafe,east_asian,chinese,0.99,0.71,false,browser_ddg
 53ccf540498e3cb77ac8e534,Cafe Zee,ealing,other,sandwich,cafe_dessert,cafe,0.91,0.84,false,browser_ddg
 88c07cb4dd6044c7beac7660,Cafesa,ealing,other,snack,cafe_dessert,cafe,0.96,0.61,false,browser_ddg
 4b17a3ccf964a520c4c623e3,Caffe Mimmo,richmond_upon_thames,cafe_dessert,coffee,italian,pizza,0.67,0.75,false,browser_ddg
@@ -185,21 +218,29 @@ fbf45a5c3e974ba23d5da83f,Al Kababgi Mezze & Grill,westminster,turkish_middle_eas
 684dafa226338a2f3cd0c0dd,Café Hebe,hackney,cafe_dessert,coffee,cafe_dessert,cafe,0.98,0.59,true,firecrawl
 62f7de7f24eefd367ea3b445,Café KOKO,camden,cafe_dessert,cafe,italian,italian,0.96,0.97,false,firecrawl
 68da74e8583bac3ff99932ed,Café Mama and Sons,camden,cafe_dessert,ice cream,southeast_asian,filipino,0.45,0.87,false,firecrawl
+66054f89d0d44055e609d172,Café Nova,richmond_upon_thames,cafe_dessert,cafe,cafe_dessert,turkish,0.67,0.46,true,browser_ddg
 5b951f90e1f228002cfc961b,Café Palestina,camden,cafe_dessert,cafe,turkish_middle_eastern,middle eastern,0.57,0.74,false,firecrawl
 690f2a299f14a832e9658c28,Café Tamra Earlsfield,wandsworth,other,sandwich,turkish_middle_eastern,lebanese,0.76,0.86,false,browser_ddg
 53ccf540498e3cb77ac8e534,Café Zee,ealing,other,sandwich,cafe_dessert,cafe,0.91,0.55,true,browser_ddg
 686e434b57e702328d38e706,CAKE BOX CAMDEN,camden,cafe_dessert,dessert,cafe_dessert,cake,1.0,0.8,false,firecrawl
 4bd2bd7c77b29c74a54e8f82,Cake Boy,wandsworth,cafe_dessert,coffee,cafe_dessert,cake,1.0,0.29,true,browser_ddg
+4c8b6a043dc2a1cdb9deb532,Cake Create,barnet,cafe_dessert,dessert,cafe_dessert,cake,1.0,0.81,false,browser_ddg
 6925c38d3d1f501edf3120af,Cakeberry London,ealing,cafe_dessert,dessert,cafe_dessert,bakery,0.96,0.47,true,browser_ddg
+694083a9b9c5366b7b3316fb,Cakes & Bakes,waltham_forest,cafe_dessert,dessert,cafe_dessert,cake,1.0,0.76,false,browser_ddg
 50687a36e4b0f6898fb50462,Cakes & Bakes East Ham,newham,cafe_dessert,dessert,cafe_dessert,cake,0.89,0.83,false,browser_ddg
+df494d670792480b9d0ff4f8,Cakes & Bakes Original,newham,cafe_dessert,dessert,cafe_dessert,cake,1.0,0.57,true,browser_ddg
+694084cab9c5366b7b391070,Cakes & Treats,hounslow,cafe_dessert,dessert,cafe_dessert,cake,1.0,0.6,false,browser_ddg
 60e9fdba77663d33228dd80b,Camden Beer Hall,camden,chicken_burgers,burger,italian,pizza,0.41,0.55,true,firecrawl
 4ad42d64f964a52063e720e3,Camia Delicatessen,hackney,other,sandwich,other,deli,0.98,0.6,false,firecrawl
+5750a32e498ef7770f64d662,Canaletes,brent,mediterranean,spanish,mediterranean,tapas,1.0,0.71,false,browser_ddg
+4b8ff84af964a5201e6d33e3,Candy Cafe,westminster,cafe_dessert,dessert,east_asian,taiwanese,0.75,0.66,false,browser_ddg
 4e04e27688772a78dafadd5d,Canton Kitchen,lewisham,other,regional,east_asian,chinese,1.0,0.85,false,browser_ddg
 4b8a7441f964a520666d32e3,Capital Kebab,lambeth,turkish_middle_eastern,kebab,turkish_middle_eastern,turkish,1.0,0.58,true,browser_ddg
 4c532f111b46c9b699b68ccc,capital noodle bar,greenwich,east_asian,noodles,east_asian,chinese,1.0,0.79,false,browser_ddg
 694081ddb9c5366b7b2905d4,Caprinos Pizza,tower_hamlets,chicken_burgers,fried chicken,italian,pizza,0.91,0.98,false,firecrawl
 691b9c7f6f4dce19b60200fb,CARAMEL PATISSERIE,waltham_forest,cafe_dessert,bakery,cafe_dessert,turkish,0.91,0.98,false,browser_ddg
 4b7e8b1bf964a520eef12fe3,Caravan Exmouth Market,islington,cafe_dessert,breakfast,cafe_dessert,international,0.44,0.5,true,firecrawl
+5b49ca77acb00b003978d426,Caravan Fitzrovia,westminster,cafe_dessert,coffee,other,international,0.81,0.91,false,browser_ddg
 4bd9866de914a593c2c656fa,Cardinals of Mayfair,westminster,other,deli,cafe_dessert,cafe,0.3,0.3,true,browser_ddg
 4c9fa7028afca09302220c16,Carolina Pizza,hackney,chicken_burgers,fried chicken,italian,pizza,0.91,0.75,false,firecrawl
 5ac75dc7d1a40245e58c7787,Casa María,westminster,italian,italian,mediterranean,mediterranean,0.66,0.87,false,browser_ddg
@@ -210,6 +251,7 @@ d80016b89b19410bf4b01dd4,Cha Cha'z,hounslow,east_asian,chinese,indian_south_asia
 65d0bd42b721653e74da7acb,Chai Guys Bakehouse,kensington_and_chelsea,cafe_dessert,tea,cafe_dessert,bakery,0.94,0.6,false,browser_ddg
 652004c4bfecaa4df6a64d3d,Chai Spot,ealing,cafe_dessert,coffee,cafe_dessert,tea,0.86,0.46,true,browser_ddg
 63668ec6302dfa28a58a7bad,Chaiiwala Dalston,hackney,cafe_dessert,coffee,indian_south_asian,indian,0.61,0.61,false,firecrawl
+5f9bea2f73f7596604bb0f4a,Chaiiwala Tooting,wandsworth,cafe_dessert,coffee,indian_south_asian,indian,0.89,0.81,false,browser_ddg
 4ac518bff964a52057a320e3,Chamberlain's,city_of_london,east_asian,japanese,british_irish,seafood,0.38,1.0,false,browser_ddg
 4ac518ddf964a52080a920e3,Champor Champor,southwark,east_asian,asian,southeast_asian,thai,1.0,0.79,false,browser_ddg
 4ac518ddf964a52080a920e3,Champor-champor,southwark,east_asian,asian,southeast_asian,unknown,1.0,0.41,false,browser_ddg
@@ -251,9 +293,13 @@ d80016b89b19410bf4b01dd4,Cha Cha'z,hounslow,east_asian,chinese,indian_south_asia
 65a2de66909c533ac2fd1527,Com Com,wandsworth,east_asian,chinese,southeast_asian,vietnamese,0.99,1.0,false,browser_ddg
 5ad1f18e0d8a0f0fbca9e2ec,Comfort and joy,southwark,other,street food,african_caribbean,unknown,0.42,0.57,true,browser_ddg
 4ad21558f964a5204edf20e3,Commercial Tavern,tower_hamlets,italian,pizza,british_irish,unknown,0.71,0.75,false,firecrawl
+678a4ac5f853842a6dba5491,Coodie,southwark,cafe_dessert,cafe,cafe_dessert,dessert,0.89,0.76,false,browser_ddg
 0e1b6cd4d0172ac0842bda55,Cookies And Cream - Basement,newham,cafe_dessert,dessert,cafe_dessert,bakery,0.98,0.78,false,browser_ddg
+62122f317ee3052e424970c1,Cool Beans,lewisham,cafe_dessert,coffee,cafe_dessert,cafe,0.89,0.45,true,browser_ddg
 4cd1590e86cbb713d7f7fa36,Cosmo,croydon,other,international,unknown,asian,0.33,0.68,true,browser_ddg
 4fa44009e4b0cfe54c0e2cfb,Courtesan,lambeth,east_asian,japanese,east_asian,dim sum,0.99,0.87,false,browser_ddg
+63ea4399b021112a30c66d7e,Cream Dream,westminster,european_other,ukrainian,cafe_dessert,bakery,0.89,0.7,false,browser_ddg
+5391a238498e87f1a95a2620,Creams Cafe Ealing,ealing,cafe_dessert,cafe,cafe_dessert,dessert,1.0,0.55,true,browser_ddg
 58f4f23fe1f0aa161481e7f0,Creams Cafe Walthamstow,waltham_forest,cafe_dessert,cafe,cafe_dessert,ice cream,1.0,0.86,false,browser_ddg
 63679063ec03ae58cf489c55,Creamy Cup,newham,other,sandwich,cafe_dessert,unknown,0.54,0.67,false,browser_ddg
 4b9a2d83f964a520e9a235e3,Crepe Affaire,tower_hamlets,cafe_dessert,dessert,cafe_dessert,crepes,0.75,0.91,false,firecrawl
@@ -265,7 +311,9 @@ d80016b89b19410bf4b01dd4,Cha Cha'z,hounslow,east_asian,chinese,indian_south_asia
 66f290aa883c00013f6a1b6e,CRUMB,islington,cafe_dessert,cake,cafe_dessert,bakery,0.97,0.65,false,firecrawl
 68671f5d3d179705d370542c,Crumbs,ealing,other,sandwich,cafe_dessert,bakery,0.73,0.48,true,browser_ddg
 4c9410586b35a1432b1a18dc,Crystal Restaurant,islington,turkish_middle_eastern,kebab,turkish_middle_eastern,turkish,0.91,0.79,false,firecrawl
+4b360ca5f964a520dd2f25e3,Crème De La Crêpe,westminster,cafe_dessert,dessert,european_other,crepes,0.45,0.85,false,browser_ddg
 587ba8e08d8e996e96416ecc,Crêpes à la carte,camden,european_other,french,european_other,crepes,0.98,0.61,false,firecrawl
+50d88f99e4b07f4e6ffe129b,Cuppacha,westminster,cafe_dessert,tea,cafe_dessert,bubble tea,0.94,0.87,false,browser_ddg
 4d2a45dbf7a9224b79d805a0,Cutty Sark Cafe Restaurant & bar,greenwich,chicken_burgers,burger,turkish_middle_eastern,turkish,0.87,0.94,false,browser_ddg
 5b4f2875ad910e002dc7590f,Daddy's Japan Soul Food,lambeth,other,street food,east_asian,japanese,1.0,1.0,false,browser_ddg
 5dc5cceaa8957c0008ac6a43,Daffodil Mulligan,islington,other,international,british_irish,regional,1.0,0.35,true,searchapi_ddg
@@ -273,6 +321,7 @@ d80016b89b19410bf4b01dd4,Cha Cha'z,hounslow,east_asian,chinese,indian_south_asia
 551553c7498e18feb905e39a,Damascene Bakery,hammersmith_and_fulham,cafe_dessert,bakery,turkish_middle_eastern,syrian,0.54,0.82,false,browser_ddg
 624ee80df86bc958bb1f5063,Dan Dan Noodle,tower_hamlets,east_asian,chinese,east_asian,sichuan,1.0,0.95,false,firecrawl
 666f16dd9567725eecb0ec9e,DanDan,merton,east_asian,chinese,east_asian,sichuan,1.0,0.97,false,browser_ddg
+69d171b9cfc3a76123038161,DanDan Battersea,wandsworth,east_asian,chinese,east_asian,sichuan,1.0,0.98,false,browser_ddg
 69408224b9c5366b7b2a9328,DAR'S OF HAMPSTEAD,camden,east_asian,asian,indian_south_asian,indian,1.0,0.95,false,searchapi_ddg
 5cdc63eb28374e002c0a67fb,Darby's,wandsworth,cafe_dessert,bakery,british_irish,gastropub,0.84,0.41,true,browser_ddg
 69408224b9c5366b7b2a9328,Dars NW3 Ltd T/a Dars of Hampstead,camden,east_asian,asian,indian_south_asian,indian,0.99,0.8,false,searchapi_ddg
@@ -294,10 +343,13 @@ fc4e38aa51174135a011ac42,DelisquareD,barnet,other,sandwich,other,deli,0.56,0.5,t
 5f6f54e999b0676341895ef8,Dim Sum Duck,islington,east_asian,chinese,east_asian,dim sum,1.0,0.92,false,firecrawl
 69d9135d1380b739bbcda158,Dim sum lab elephant and castle,southwark,east_asian,cantonese,east_asian,dim sum,1.0,0.74,false,browser_ddg
 633adbeda56b14066b877665,Din Tai Fung,camden,east_asian,chinese,east_asian,taiwanese,1.0,0.98,false,firecrawl
+4d67d99aa88a6ea89253e872,Diners Inn,bromley,cafe_dessert,cafe,british_irish,british,0.83,0.68,false,browser_ddg
+62c978bac5d0506368d557d3,Ding Ding,wandsworth,east_asian,chinese,east_asian,taiwanese,0.95,0.78,false,browser_ddg
 62ceb6245b3bd3326d969305,Ding Tea Lewisham,lewisham,cafe_dessert,tea,cafe_dessert,taiwanese,0.81,0.56,true,browser_ddg
 55edadf5498e6eaf305d746c,Dirty Bones,westminster,chicken_burgers,burger,chicken_burgers,american,0.71,0.96,false,browser_ddg
 55edadf5498e6eaf305d746c,Dirty Bones Carnaby,westminster,chicken_burgers,barbecue,chicken_burgers,american,0.57,0.95,false,browser_ddg
 5c50a83975dcb7002bb2086c,DNR 17,waltham_forest,turkish_middle_eastern,kebab,turkish_middle_eastern,turkish,0.95,0.76,false,browser_ddg
+689157e215be45d869659788,Dolce Napoli,barnet,cafe_dessert,coffee,cafe_dessert,italian,0.78,0.36,true,browser_ddg
 65730c162922ba70752a8bbc,Dom's Subs,city_of_london,chicken_burgers,hot dog,other,sandwich,0.94,0.96,true,browser_ddg
 4bbb59ea98c7ef3b63043402,Don's Cafe,croydon,other,diner,cafe_dessert,cafe,0.76,0.86,false,browser_ddg
 513390e4e4b0680a8c3169f5,Donde Carlos,hammersmith_and_fulham,other,regional,latin_american,colombian,1.0,0.94,false,browser_ddg
@@ -327,6 +379,7 @@ fc4e38aa51174135a011ac42,DelisquareD,barnet,other,sandwich,other,deli,0.56,0.5,t
 58a6ea76e7f1cf280296bc74,Eat O'Clock,islington,other,regional,cafe_dessert,cafe,0.98,0.38,true,firecrawl
 69c7cb300dde0e628a9f0bfd,Eat the Sunshine . Down the Sun,lambeth,cafe_dessert,coffee,cafe_dessert,cafe,0.39,0.36,true,browser_ddg
 5f4d0e3bfdc05b0c71933568,Eat Tokyo Tonkotsu-Ya,westminster,east_asian,japanese,east_asian,ramen,1.0,0.78,false,browser_ddg
+4adf0ee2f964a520517721e3,Eatalia cafe,southwark,cafe_dessert,cafe,italian,italian,1.0,0.99,false,browser_ddg
 5184df46498ed8d0f6853356,Ecklee Grill,merton,turkish_middle_eastern,arab,turkish_middle_eastern,lebanese,0.91,0.91,false,browser_ddg
 60f42ce1d509f33db0fbc72a,Eddie's Bakery,islington,italian,pizza,cafe_dessert,bakery,0.44,0.33,true,firecrawl
 47b1b85064da459ad5e0967f,Eggfree Cake Box,richmond_upon_thames,cafe_dessert,dessert,cafe_dessert,cake,1.0,0.77,false,browser_ddg
@@ -340,14 +393,17 @@ cdafb22850a746f1c3e10451,Egi's Restaurant & Takeaway,lewisham,african_caribbean,
 4ac518c1f964a520b4a320e3,Electric Diner,kensington_and_chelsea,other,diner,other,american,0.98,0.67,false,browser_ddg
 5e33f22548d40100087b5b56,Elie's Cafe,camden,cafe_dessert,cafe,cafe_dessert,salad,0.76,0.64,false,firecrawl
 62d188d06669d14f325aaa73,Elior @ Design Museum,kensington_and_chelsea,indian_south_asian,indian,cafe_dessert,unknown,0.43,0.78,true,browser_ddg
+64cf70cab01d3913c99af301,ELISABETH PATISSERIE BAKERY CAFE LTD,hounslow,cafe_dessert,bakery,cafe_dessert,french,1.0,0.67,false,browser_ddg
 5cd458322bf29b002d5ecc5a,Elvet Steakhouse,newham,cafe_dessert,tea,other,steakhouse,0.56,0.88,false,browser_ddg
 684eb16926338a2f3ca7b390,Emath Cafe,ealing,turkish_middle_eastern,syrian,cafe_dessert,cafe,0.8,0.59,true,browser_ddg
 68f29cbdd17739583838f042,Ember & Cork,islington,mediterranean,mediterranean,turkish_middle_eastern,turkish,0.85,0.9,false,firecrawl
 635a44c01a1cbb5eee04962e,Emi Deli,westminster,italian,italian,other,deli,0.52,0.68,false,browser_ddg
 652bc4da6650ed571ba0a03a,England's Grace,westminster,cafe_dessert,coffee,british_irish,british,0.63,0.72,false,browser_ddg
 5d442a460372ce00070e1829,Englands Lane Cafe,camden,cafe_dessert,coffee,cafe_dessert,cafe,0.99,0.32,true,firecrawl
+5991647ab5461874ace24313,English Rose Cafe & Tea Shop,westminster,cafe_dessert,cafe,cafe_dessert,british,0.76,0.74,false,browser_ddg
 681c940043dc5367d4af36c5,Entree Bakery,kensington_and_chelsea,cafe_dessert,bakery,cafe_dessert,georgian,0.66,0.97,false,browser_ddg
 5a119437805e3f75a4393b06,Ergon Deli And Cafe,newham,cafe_dessert,cafe,mediterranean,greek,0.72,0.99,false,browser_ddg
+58398e78288b6a0d9cfada7d,Ergon Deli And Cafe,westminster,cafe_dessert,cafe,mediterranean,greek,0.88,0.99,false,browser_ddg
 684978c9d789161140113074,Espress-Mo Ltd/Sushi Novu Ltd,hammersmith_and_fulham,other,sandwich,east_asian,japanese,0.96,0.57,true,browser_ddg
 628f3f3a75f19c457b18137b,Estadio Lounge,brent,british_irish,british,mediterranean,tapas,0.34,0.5,true,browser_ddg
 4b009c84f964a520f73f22e3,Euphorium Bakery,camden,southeast_asian,vietnamese,cafe_dessert,bakery,0.87,0.7,false,firecrawl
@@ -364,6 +420,9 @@ fa7c0ef689d04a40f9ecf77c,Exclusive Restaurant and  Bar,lewisham,african_caribbea
 646f4f7cc1a5032afecd291b,Eye Falafel Ltd,tower_hamlets,turkish_middle_eastern,arab,turkish_middle_eastern,falafel,0.78,0.76,false,searchapi_ddg
 5299d326498e4562c607f01a,EZ & Moss,islington,cafe_dessert,coffee,cafe_dessert,vegetarian,1.0,0.87,false,searchapi_ddg
 5720ce2e498ef17d3d65efda,Ezra's Kitchen,haringey,turkish_middle_eastern,turkish,italian,italian,0.54,0.59,true,searchapi_ddg
+4cf8facdcae64150b296a558,Fab Cakes,newham,cafe_dessert,dessert,cafe_dessert,cake,1.0,0.85,false,browser_ddg
+6958e890dd83784d8d4457cb,Farha,waltham_forest,cafe_dessert,coffee,turkish_middle_eastern,middle eastern,0.44,0.95,false,browser_ddg
+62598d09dab25c033c47f214,Farm Girl,kensington_and_chelsea,cafe_dessert,coffee,cafe_dessert,international,0.86,0.62,false,browser_ddg
 4b07fd51f964a520fc0123e3,Farm W5,ealing,other,salad,other,deli,0.77,0.65,false,browser_ddg
 6940896db9c5366b7b51d32f,Farmhouse Pizza,tower_hamlets,chicken_burgers,fried chicken,italian,pizza,0.9,0.89,false,firecrawl
 4b520ba2f964a520c26327e3,Farran Cafe,ealing,cafe_dessert,cafe,turkish_middle_eastern,middle eastern,0.31,0.48,true,browser_ddg
@@ -372,6 +431,7 @@ fa7c0ef689d04a40f9ecf77c,Exclusive Restaurant and  Bar,lewisham,african_caribbea
 4de76efcd4c0086a95095a05,Favour It Chicken Burger,haringey,chicken_burgers,burger,chicken_burgers,fried chicken,1.0,0.5,true,firecrawl
 4cb1d779562d224b09ec2188,Fazenda,tower_hamlets,italian,italian,cafe_dessert,coffee,0.75,0.65,false,firecrawl
 560cfb0b498e963d861e5179,Fez & Bar-B-Q,lambeth,turkish_middle_eastern,kebab,turkish_middle_eastern,turkish,0.94,0.54,true,browser_ddg
+6339addade7e5d4f6d863f71,Filli Cafe,westminster,cafe_dessert,cafe,indian_south_asian,indian,0.81,0.91,false,browser_ddg
 520651ee11d23a9575e08494,Finch Cafe,hackney,cafe_dessert,cafe,turkish_middle_eastern,middle eastern,0.62,0.92,false,firecrawl
 53c79165498e72be1c07541e,Fink's Salt & Sweet,hackney,cafe_dessert,cafe,cafe_dessert,deli,0.89,0.49,true,firecrawl
 6381ec9b9b806e696fa7b285,Fink’s Chatsworth,hackney,cafe_dessert,coffee,cafe_dessert,cafe,0.95,0.42,true,firecrawl
@@ -382,6 +442,7 @@ fa7c0ef689d04a40f9ecf77c,Exclusive Restaurant and  Bar,lewisham,african_caribbea
 560e7b65498eb0212e524b8e,FKABAM,islington,chicken_burgers,barbecue,turkish_middle_eastern,turkish,0.95,0.58,true,firecrawl
 5fd90da1ebd7b913cec89e6c,Flamuri Bar Restaurant,haringey,european_other,french,european_other,balkan,0.74,0.95,false,firecrawl
 58545d455804ea5d62d815c7,Flavas Chicken & Pizza,haringey,italian,pizza,italian,fried chicken,0.33,0.43,true,firecrawl
+618e2ad8d8535c009ff79b3d,Flotsam & Jetsam,southwark,cafe_dessert,coffee,cafe_dessert,cafe,0.97,0.33,true,browser_ddg
 69408f71b9c5366b7b706ac0,Flourish Kitchen,lewisham,african_caribbean,caribbean,african_caribbean,nigerian,1.0,0.93,false,browser_ddg
 4fe74f50e4b08674cab9d135,Forbidden Temple,lambeth,indian_south_asian,indian,unknown,asian,0.47,0.79,true,browser_ddg
 522b73e011d286c02e818fbb,Forest Tavern,newham,chicken_burgers,burger,british_irish,gastropub,0.95,0.7,false,browser_ddg
@@ -396,6 +457,7 @@ db633ce0e79a44c4a0b035d8,Frankies Fish & Chips Ltd.,hounslow,british_irish,briti
 62ea3ae39941987d1f9276ee,Franzè & Evans Café,hackney,cafe_dessert,cafe,cafe_dessert,breakfast,0.95,0.7,false,firecrawl
 60fea1116c710c080747b088,French Crepes,haringey,cafe_dessert,crepes,cafe_dessert,french,0.83,0.59,true,firecrawl
 66925d0afd9c2e69773d4692,Frequency Coffee Aldgate,tower_hamlets,other,sandwich,cafe_dessert,unknown,0.84,0.57,false,firecrawl
+63137f7a9d89197d11ab227e,Fresko,westminster,cafe_dessert,frozen yogurt,cafe_dessert,greek,0.72,0.81,false,browser_ddg
 610e6f5f4644a4264d528ec2,Frida,camden,european_other,french,latin_american,mexican,1.0,1.0,false,firecrawl
 613cc210dc7b552c56eddd05,Frozen River,lambeth,cafe_dessert,tea,cafe_dessert,bubble tea,0.89,0.86,false,browser_ddg
 6415c45467537629019be94c,Frozen River Bubble Tea,islington,cafe_dessert,tea,cafe_dessert,bubble tea,0.85,0.66,false,firecrawl
@@ -418,21 +480,28 @@ db633ce0e79a44c4a0b035d8,Frankies Fish & Chips Ltd.,hounslow,british_irish,briti
 672de89c4e41d65dee19a540,Gibson's,islington,cafe_dessert,cafe,cafe_dessert,coffee,0.99,0.4,true,firecrawl
 58d7d370f8572405208de6fc,Ginger & Mint,newham,other,sandwich,cafe_dessert,vegetarian,0.52,0.6,false,browser_ddg
 4b2a3958f964a5203ba624e3,Giovanni's,camden,other,sandwich,cafe_dessert,unknown,0.34,0.4,true,searchapi_ddg
+4ac518eff964a52095ad20e3,Giuliano,wandsworth,cafe_dessert,cafe,cafe_dessert,deli,0.69,0.81,false,browser_ddg
 66b9cd961484047a1fdd1ce7,Glamarama Green,kensington_and_chelsea,cafe_dessert,coffee,other,unknown,0.56,0.51,false,browser_ddg
 6a0f5f51f06ce24e96d30553,Go Greek Yogurt,westminster,mediterranean,greek,cafe_dessert,frozen yogurt,0.53,0.66,false,browser_ddg
 69408e17b9c5366b7b68ac2f,Golden Bite,barnet,other,diner,mediterranean,greek,0.42,0.95,false,browser_ddg
 4c0a7602ed259521fc221356,Golden Inn,croydon,southeast_asian,malaysian,east_asian,chinese,0.95,0.96,false,browser_ddg
 53bc3b2d498e09a2d6436a55,Golden Phoenix Chinese Restaurant,westminster,east_asian,chinese,east_asian,cantonese,1.0,0.98,false,browser_ddg
+4fddcd6ee4b06434e8e2580a,Golden Pie,wandsworth,cafe_dessert,cafe,british_irish,british,0.95,0.99,false,browser_ddg
 54e44f22498e2bf4dbf6fd24,Goldsmiths Cafe,lewisham,cafe_dessert,coffee,cafe_dessert,breakfast,0.58,0.46,true,browser_ddg
+4e539621d22d7b9b656e4ee7,Golfinhos,lambeth,european_other,portuguese,cafe_dessert,cafe,0.67,0.52,true,browser_ddg
 611b9cbcf2487555e1326945,Gong Cha,westminster,cafe_dessert,tea,cafe_dessert,bubble tea,0.91,0.86,false,browser_ddg
 e8f33887a24a4e63895c2716,Gonuts Bubble Tea,islington,cafe_dessert,tea,cafe_dessert,bubble tea,0.91,0.96,false,firecrawl
 c402348d84cf481850697a99,Good Taste,merton,italian,pizza,east_asian,chinese,0.89,0.97,false,browser_ddg
+5b52fcfe2b9844002c259ee2,Goodcup,southwark,cafe_dessert,coffee,cafe_dessert,cafe,0.92,0.35,true,browser_ddg
 039f662267eb1294704eb558,Goodfillas Sandwich & Coffee House,hounslow,cafe_dessert,coffee,cafe_dessert,sandwich,0.76,0.71,false,browser_ddg
 4b7d74c0f964a52087bf2fe3,Gordon's Café,camden,cafe_dessert,coffee,cafe_dessert,cafe,0.97,0.39,true,firecrawl
+6641be716dc9857998f8bb7f,Gorilla,hammersmith_and_fulham,cafe_dessert,coffee,cafe_dessert,cafe,0.97,0.46,true,browser_ddg
 590327d63731ee43177ea79b,Gospel Oak Cafe,camden,cafe_dessert,cafe,british_irish,british,0.56,0.39,true,firecrawl
 68239549e9970b219b85f3f7,Grandma's Food & Bar,brent,italian,pizza,east_asian,chinese,0.96,0.99,false,browser_ddg
 59997360603d2a7019cd5086,Great Chase,islington,cafe_dessert,coffee,british_irish,british,0.91,0.65,false,firecrawl
 5ac4c2913d47911cdd1b7e52,GReat Grill House,islington,chicken_burgers,barbecue,mediterranean,greek,0.78,1.0,false,firecrawl
+63f9cea821f9786563249948,Green 17 Bistro,waltham_forest,european_other,french,cafe_dessert,cafe,0.81,0.59,true,browser_ddg
+50e73ae8e4b07eb8bf1ec2ed,Green Curry Thai Cafe,wandsworth,indian_south_asian,indian,southeast_asian,thai,1.0,1.0,false,browser_ddg
 67f52e81f6474d247a12e95a,Greenwich Morning,greenwich,other,sandwich,cafe_dessert,bakery,0.9,0.68,false,browser_ddg
 6940898fb9c5366b7b529d7d,Grill Rock,islington,chicken_burgers,burger,chicken_burgers,peri peri,0.98,0.41,true,firecrawl
 5b3b2a583d4791002c906b8c,Grind & Steam,richmond_upon_thames,other,sandwich,cafe_dessert,coffee,0.87,0.53,true,browser_ddg
@@ -442,14 +511,18 @@ c402348d84cf481850697a99,Good Taste,merton,italian,pizza,east_asian,chinese,0.89
 4af9bb38f964a520c41322e3,Guanabana,camden,latin_american,latin american,latin_american,caribbean,0.55,0.65,false,firecrawl
 62289ec327bea1474146a0f2,Gugsu,tower_hamlets,southeast_asian,thai,east_asian,chinese,0.49,0.71,false,firecrawl
 4d70042cb73bb1f7f724b372,Gulen Kebab (Brockley) Limited,lewisham,turkish_middle_eastern,kebab,turkish_middle_eastern,turkish,0.95,0.69,false,browser_ddg
+67cc245c2d45d60a2ec9636f,Gussy's Ice Cream Parlour,barnet,cafe_dessert,coffee,cafe_dessert,ice cream,0.99,0.83,false,browser_ddg
 4ba7e9cbf964a52027be39e3,H`s cafe,southwark,british_irish,british,british_irish,cafe,0.71,0.33,true,browser_ddg
 526c17c911d200fcc92482ee,Hadrian's Italian Cuisine Acton,ealing,italian,italian,italian,pizza,1.0,0.87,false,browser_ddg
 5cc48367fe37400039593efc,Haidilao Hot Pot,westminster,east_asian,chinese,east_asian,hotpot,0.99,0.75,false,browser_ddg
 653bf0715e2a791fe633fbcb,Hainan House,islington,chicken_burgers,fried chicken,east_asian,chinese,0.97,0.87,false,firecrawl
+5bc0647d31fd14002cc31390,Halepi Cafe,westminster,cafe_dessert,breakfast,mediterranean,greek,0.27,0.89,false,browser_ddg
 5d3d244540f74f42280f7a82,Halepi Restaurant & Kebab House,westminster,turkish_middle_eastern,kebab,mediterranean,greek,0.54,0.86,false,browser_ddg
 51b095bc498eb5f915b923cd,Hally's,hammersmith_and_fulham,chicken_burgers,american,cafe_dessert,cafe,0.84,0.62,false,browser_ddg
 f09bcd524e3c4025c19c3990,Halwa Poori House,croydon,indian_south_asian,indian,indian_south_asian,pakistani,1.0,0.92,false,browser_ddg
+4be3b9bbb02ec9b6af4e50c0,Hamilton's Cafe,westminster,cafe_dessert,coffee,cafe_dessert,cafe,0.96,0.45,true,browser_ddg
 4beea9d7e24d20a1d3277314,Haminados,westminster,mediterranean,greek,cafe_dessert,unknown,0.38,0.46,true,browser_ddg
+4efcddbd5c5c51dd2b852b41,Hampstead Spice,barnet,indian_south_asian,bangladeshi,indian_south_asian,indian,0.94,0.8,false,browser_ddg
 5672b15c498e4d44f77d4001,Hanana,richmond_upon_thames,east_asian,japanese,east_asian,sushi,1.0,0.72,false,browser_ddg
 50393826e4b0d21c2087148e,Hanoi Bistro & Kitchen,hackney,european_other,french,southeast_asian,vietnamese,1.0,1.0,false,browser_ddg
 55451fea498ef91e86725d5c,Hanush,southwark,turkish_middle_eastern,kebab,turkish_middle_eastern,lebanese,0.98,1.0,false,browser_ddg
@@ -457,12 +530,14 @@ f09bcd524e3c4025c19c3990,Halwa Poori House,croydon,indian_south_asian,indian,ind
 55338bb2498ea245fa23e34d,Happy Lemon,westminster,cafe_dessert,tea,cafe_dessert,bubble tea,0.87,0.56,true,browser_ddg
 5c1e4b2ed41bb7003995b2d6,Hard Rock Cafe Piccadilly,westminster,indian_south_asian,indian,other,american,0.82,0.98,false,browser_ddg
 5afd60fff8cbd40039aff5c1,Harri's kitchen,southwark,other,sandwich,cafe_dessert,cafe,0.64,0.37,true,browser_ddg
+5a71f6c9cad1b65289fb7cb6,Harrods Roast & Bake,kensington_and_chelsea,cafe_dessert,coffee,cafe_dessert,cafe,0.99,0.39,true,browser_ddg
 68d153a8dc8f3b3c94751dcb,Harry's Covent Garden,westminster,east_asian,japanese,italian,italian,0.99,1.0,false,browser_ddg
 4c9e43770e9bb1f7d38de55f,Harvester,waltham_forest,chicken_burgers,american,british_irish,british,0.8,0.82,false,browser_ddg
 53f09a37498e3f989e94c3e6,HASH E8,hackney,chicken_burgers,american,other,diner,0.3,0.34,true,browser_ddg
 69409363b9c5366b7b81868c,Hatch Cafe & Gelateria,barnet,other,sandwich,cafe_dessert,cafe,0.73,0.35,true,browser_ddg
 58f6f21898fbfc224d58aea5,Hawramen Cafe,camden,east_asian,ramen,unknown,vegetarian,0.32,0.77,true,browser_ddg
 4d3a9c3e49cb236adfd6bb47,Hayes Cafe,bromley,other,sandwich,british_irish,british,0.49,0.58,true,browser_ddg
+669b90a7596796675aeb3eff,Hazel's Cafe,wandsworth,cafe_dessert,cafe,cafe_dessert,crepes,0.83,0.88,false,browser_ddg
 51e05376498e1985e4eda8d4,Heathrow Kebab Centre,hounslow,turkish_middle_eastern,kebab,turkish_middle_eastern,turkish,0.99,0.77,false,browser_ddg
 5f89dd4863a0951c2f0ecbfb,Heddon Yokocho,westminster,east_asian,japanese,east_asian,ramen,1.0,0.91,false,browser_ddg
 609683147832402bfa281ee8,Heisenberg Breakfast Co.,richmond_upon_thames,other,sandwich,other,breakfast,0.76,0.86,false,browser_ddg
@@ -476,6 +551,7 @@ f09bcd524e3c4025c19c3990,Halwa Poori House,croydon,indian_south_asian,indian,ind
 65f1d656ece3846302370258,Hiya Boba,kensington_and_chelsea,cafe_dessert,tea,cafe_dessert,taiwanese,0.73,0.71,false,browser_ddg
 57b5a47438fa113f89416133,Hohaki,tower_hamlets,chicken_burgers,fried chicken,southeast_asian,vietnamese,0.88,0.98,false,browser_ddg
 684974abb616646bb243f2c5,Holland Park Cafe by Daisy Green,kensington_and_chelsea,other,sandwich,cafe_dessert,cafe,0.91,0.84,false,browser_ddg
+618fee7cd63fe75c40c25e17,Home Marylebone,westminster,cafe_dessert,coffee,british_irish,gastropub,0.81,0.96,false,browser_ddg
 5c8ccc20bcbf7a002c9643cd,Hometown Rolls,wandsworth,other,sandwich,british_irish,irish,0.47,0.83,false,browser_ddg
 69398899656d674307241578,Honest Greens,westminster,other,salad,mediterranean,mediterranean,0.94,0.98,false,browser_ddg
 4bafdf6ef964a520dc273ce3,Honest Tom's,wandsworth,british_irish,british,other,snack,0.58,0.54,true,browser_ddg
@@ -483,61 +559,86 @@ f09bcd524e3c4025c19c3990,Halwa Poori House,croydon,indian_south_asian,indian,ind
 6842f4c494e6d11bd0270173,HONG JI,camden,southeast_asian,thai,unknown,dim sum,0.47,0.43,true,browser_ddg
 fc394e475ed04a7ae1bddfbe,Hong Kong House,merton,italian,pizza,east_asian,chinese,0.97,0.96,false,browser_ddg
 4c01a77cf99620a11cf12404,Hong's Noodle Bar,bromley,east_asian,noodles,east_asian,chinese,1.0,0.95,false,browser_ddg
+5077d4a2e4b0602b619a2aa0,Host Cafe,city_of_london,cafe_dessert,cafe,cafe_dessert,coffee,1.0,0.55,true,browser_ddg
 538dc91d498e1f53009e6b5c,Hot munchies,southwark,chicken_burgers,fried chicken,chicken_burgers,american,0.86,0.75,false,browser_ddg
 691b9f0b6f4dce19b603ddd3,Hot n juicy shrimp ldn t/a sion london,southwark,other,diner,other,seafood,0.91,1.0,false,browser_ddg
 4de166b018385df2b00a8797,Hot Wok,islington,southeast_asian,malaysian,east_asian,chinese,0.97,0.98,false,browser_ddg
 524ae20211d20df71d8d1d5a,Hounslow Pizza & Chicken,hounslow,chicken_burgers,fried chicken,italian,pizza,0.29,0.62,false,browser_ddg
+60e5ac3704eacc418b2c8e4f,How Matcha,westminster,cafe_dessert,cafe,cafe_dessert,tea,0.98,0.35,true,browser_ddg
 5942efe2d552c72f8b2ce985,Humble Grape,islington,italian,italian,european_other,european,0.67,0.94,false,browser_ddg
 63eb8f0f1149432b169b3dca,Humdingers,islington,cafe_dessert,bakery,cafe_dessert,cafe,0.99,0.41,true,browser_ddg
 552bd9a6498e18fba40cb655,Hunger Cure Fish and Chip Kebab,hackney,turkish_middle_eastern,kebab,british_irish,fish & chips,0.31,0.6,false,browser_ddg
+5d178d964423320030018901,Héfaure,westminster,cafe_dessert,dessert,cafe_dessert,japanese,0.89,0.42,true,browser_ddg
+ea81ae4483da4d62da398394,I Calabresi,croydon,cafe_dessert,coffee,cafe_dessert,deli,0.71,0.6,false,browser_ddg
 60f1a360a7e4773be5f7c55d,I Scream for Desserts,camden,cafe_dessert,dessert,cafe_dessert,ice cream,1.0,0.66,false,browser_ddg
+0a90a85d0672443ed5e60421,Ideal Sweets,wandsworth,cafe_dessert,bakery,cafe_dessert,pakistani,0.36,0.7,false,browser_ddg
 5310f60d11d29b075628b6ce,Il Funghetto,barnet,italian,pasta,italian,italian,1.0,0.94,false,browser_ddg
 69408904b9c5366b7b4f8ac1,Il mirto bianco,greenwich,other,diner,italian,italian,0.96,0.97,false,browser_ddg
 4bb71f376edc76b038d1311c,Il Molino,wandsworth,cafe_dessert,coffee,cafe_dessert,french,0.9,0.5,true,browser_ddg
 54706988498e6225273c95c0,Imaan Restaurant,newham,indian_south_asian,indian,indian_south_asian,pakistani,0.99,0.99,false,browser_ddg
 6a0245e574edbe38794d2bbd,"Indian Greedy Cow, Burger & Kebabs",tower_hamlets,turkish_middle_eastern,kebab,indian_south_asian,indian,0.98,0.98,false,browser_ddg
 6621754ef1cb3242e8290fba,Interludee / The Real Turkish,lewisham,turkish_middle_eastern,kebab,turkish_middle_eastern,turkish,0.99,0.89,false,browser_ddg
+683b46a7c02943682cbe569e,Intervallo,lewisham,cafe_dessert,coffee,cafe_dessert,italian,0.48,0.84,false,browser_ddg
 64fddc58a91df6555d537f5b,Intrepid Bakers,camden,cafe_dessert,coffee,cafe_dessert,bakery,0.99,0.79,false,browser_ddg
 8a8c0e21f9ef41e835596301,Istanbul Meze Bar and Restaurant,islington,turkish_middle_eastern,kebab,turkish_middle_eastern,turkish,1.0,0.97,false,browser_ddg
 af66586aed34488dfce016eb,Italian Corner,ealing,italian,italian,italian,pizza,1.0,0.76,false,browser_ddg
+5783e162498e42a899db503d,Italian Gardens Cafe,westminster,cafe_dessert,coffee,cafe_dessert,italian,0.67,0.83,false,browser_ddg
 4eb13f010aafa4370cf86a8c,Italian Lira,camden,italian,italian,cafe_dessert,cafe,0.43,0.47,true,browser_ddg
 69408261b9c5366b7b2bdd5c,Ivy's Tiny Tea,waltham_forest,cafe_dessert,tea,cafe_dessert,bubble tea,0.84,0.59,true,browser_ddg
+69409119b9c5366b7b74b5e8,Jalisco,lambeth,european_other,portuguese,latin_american,mexican,0.96,0.97,false,browser_ddg
 5841d04f9850a03d834e3dce,Jamavar,westminster,british_irish,british,indian_south_asian,indian,1.0,1.0,false,browser_ddg
+6adcedf94931e268a9a5235f,Japan Centre,hammersmith_and_fulham,cafe_dessert,coffee,east_asian,japanese,0.95,0.85,false,browser_ddg
 6821053a4110e27dc111bf73,JAPANESE CHICKEN SHOP (HACKNEY BRIDGE),hackney,east_asian,japanese,east_asian,fried chicken,0.97,0.6,false,browser_ddg
 65b4e52756e20a320d5a3c92,Java Fusion,ealing,cafe_dessert,coffee,southeast_asian,malaysian,0.99,0.99,false,browser_ddg
+641c4e8c11b2d722cac36c7d,Java Whiskers Cat Café White City,hammersmith_and_fulham,cafe_dessert,coffee,cafe_dessert,cafe,0.99,0.64,false,browser_ddg
 563e7410cd106f40d12368da,Jaz and Jul's Chocolate House,islington,cafe_dessert,cafe,cafe_dessert,dessert,1.0,0.44,true,browser_ddg
 5c8429fa58002c0039715546,Jefferson's Ice Cream,wandsworth,cafe_dessert,dessert,cafe_dessert,ice cream,1.0,0.99,false,browser_ddg
 4ac518e7f964a5203bab20e3,Jen Café,westminster,cafe_dessert,bubble tea,east_asian,chinese,0.92,0.93,false,browser_ddg
 902ab79a53584855ee7e8fef,Jenny's Cafe & Kebab,hounslow,cafe_dessert,cafe,turkish_middle_eastern,kebab,0.66,0.95,false,browser_ddg
 6873b04910e7a22e838cde24,Ji Chickens,camden,chicken_burgers,fried chicken,east_asian,taiwanese,0.7,0.93,false,browser_ddg
+4c03a3f89a7920a11b1fd079,Jimmy Griddle,wandsworth,cafe_dessert,breakfast,cafe_dessert,diner,0.61,0.46,true,browser_ddg
+5bc0bb8bda5ede002ce6fab6,Joe & The Juice Canary Wharf,tower_hamlets,cafe_dessert,coffee,cafe_dessert,juice,0.9,0.83,false,browser_ddg
 68849e8990653a3962670f77,"Joe \& The Juice, Unit 2",city_of_london,cafe_dessert,coffee,cafe_dessert,juice,0.86,0.9,false,browser_ddg
 7db6cb75794b487b7a80d740,Johnnies 2 Café,lewisham,cafe_dessert,cafe,cafe_dessert,british,0.58,0.54,true,browser_ddg
+6a48e02910579073829986b3,Johnny Boy's,hackney,chicken_burgers,american,other,diner,0.64,0.63,false,browser_ddg
+638c93aba1fde70d5bf715b4,Joie De Vie,barnet,cafe_dessert,cafe,cafe_dessert,french,0.98,0.87,false,browser_ddg
 607b3b5167b5517507796e3c,JoJo's Peri Peri,richmond_upon_thames,chicken_burgers,fried chicken,chicken_burgers,portuguese,0.49,0.79,false,browser_ddg
+6169b3c95c4b4665eb8d960c,Jolene Colebrooke Row,islington,cafe_dessert,coffee,cafe_dessert,bakery,1.0,0.68,false,browser_ddg
+656ddd9e21bb92071d23e97b,Jordan Grill,barnet,mediterranean,mediterranean,turkish_middle_eastern,persian,0.58,0.6,false,browser_ddg
 4acf2d15f964a52097d220e3,Jumbo Eats,westminster,other,sandwich,other,italian,0.38,0.35,true,browser_ddg
+5c56c664475abd002c8ffd99,Jumo,kensington_and_chelsea,cafe_dessert,cafe,cafe_dessert,coffee,1.0,0.6,false,browser_ddg
 4ca8b46aa6e08cfaafc39194,Jungle Braai,waltham_forest,chicken_burgers,barbecue,african_caribbean,african,0.86,0.59,true,browser_ddg
 6403502703b3f73cf6f114c3,Jungle Electric,tower_hamlets,cafe_dessert,coffee,cafe_dessert,vegetarian,0.9,0.42,true,browser_ddg
 4d43c8413616b60c5289ddc2,Jungles Cafe,ealing,cafe_dessert,cafe,cafe_dessert,breakfast,0.75,0.45,true,browser_ddg
 10de0233916c4588ea714ab4,Kahve Dunyasi,westminster,cafe_dessert,coffee,cafe_dessert,turkish,0.74,0.97,false,browser_ddg
+681cbe2311f88f673361f516,Kalimera Cafe,lewisham,cafe_dessert,cafe,mediterranean,greek,0.73,0.98,false,browser_ddg
 5aae6dd589b06a64eb549a22,Kanada Ya,islington,east_asian,japanese,east_asian,ramen,1.0,0.9,false,browser_ddg
 dde6230dcfbb4801cdf21d01,Karamay,hackney,east_asian,chinese,east_asian,uyghur,0.58,0.97,false,browser_ddg
 69407fc5b9c5366b7b205b15,Karamel N22,haringey,mediterranean,mediterranean,unknown,vegetarian,0.46,0.39,true,browser_ddg
 5f38e064a2c91b459c1a0f1a,Kates Cafe And Restaurant,newham,cafe_dessert,cafe,african_caribbean,african,0.91,0.59,true,browser_ddg
+6148a101ceac0f33ce79e921,Katsute,tower_hamlets,cafe_dessert,coffee,cafe_dessert,tea,0.74,0.35,true,browser_ddg
+5af6c40ddb2aeb002cd22e95,Kauboi Ramen,southwark,east_asian,japanese,east_asian,ramen,0.99,0.91,false,browser_ddg
 62d443756a6bda37308a9c85,Kawagishi,greenwich,east_asian,sushi,east_asian,japanese,1.0,0.85,false,browser_ddg
 6888eea439fad81e64fd7606,Kayu Cafe,westminster,cafe_dessert,cafe,cafe_dessert,french,0.95,0.51,true,browser_ddg
 4f9b116be4b05baf776c699f,Kebab Centre,hackney,turkish_middle_eastern,kebab,turkish_middle_eastern,turkish,1.0,0.82,false,browser_ddg
 5042a44ee4b0b6cb2f6e374f,Kebabi,croydon,turkish_middle_eastern,kebab,turkish_middle_eastern,turkish,1.0,0.54,true,browser_ddg
 698a62d71d5f3f1a8d256114,Keerthy Sweet & Savouries,barnet,cafe_dessert,dessert,indian_south_asian,indian,0.95,0.98,false,browser_ddg
+4ad31e36f964a5201ee320e3,Kennington Lane Cafe,lambeth,cafe_dessert,cafe,cafe_dessert,breakfast,0.73,0.6,false,browser_ddg
 61ba41f1d0c3f55f24ecd7b0,Kensington Quarter,kensington_and_chelsea,italian,pizza,cafe_dessert,bakery,0.75,0.65,false,browser_ddg
 4bad04edf964a52019253be3,Kentish Delight,camden,chicken_burgers,burger,turkish_middle_eastern,kebab,0.42,0.95,false,browser_ddg
 5b48f13588a48b0024f45209,Keren View Restaurant,islington,african_caribbean,ethiopian,african_caribbean,eritrean,1.0,0.98,false,browser_ddg
 af61ffffc1864a36565a8de2,Kerwan Turkish Kitchen,newham,turkish_middle_eastern,kebab,turkish_middle_eastern,turkish,1.0,0.97,false,browser_ddg
 69ef48949d957c73eebf6acc,Khaao,camden,other,street food,indian_south_asian,pakistani,1.0,0.99,false,browser_ddg
+4bb07d08f964a520f7473ce3,Khalouk & Taylor Deli,westminster,turkish_middle_eastern,moroccan,other,unknown,0.3,0.47,true,browser_ddg
 973e39de2410473c1e5922fc,Khan Restaurant,newham,chicken_burgers,american,indian_south_asian,pakistani,0.91,0.67,false,browser_ddg
 500882ede4b078f59f4d82b9,Kickin Chicken,waltham_forest,british_irish,fish & chips,chicken_burgers,fried chicken,0.92,0.62,false,browser_ddg
 607ad419c7bc815abedb361d,Kimi Bubble Tea & Patisserie,greenwich,cafe_dessert,tea,cafe_dessert,bubble tea,0.97,0.72,false,browser_ddg
 5d23b93938c7d60024ed7856,King Of Prussia,barnet,italian,pizza,british_irish,british,0.87,0.53,true,browser_ddg
 a235c905734d5269fa518aa1,Kings Darbar,hounslow,indian_south_asian,pakistani,indian_south_asian,indian,0.98,0.75,false,browser_ddg
+4ec63872c2eec7ea9590a0c4,Kings Diner,lewisham,cafe_dessert,cafe,other,diner,0.59,0.61,false,browser_ddg
+69611aa4534b6771b49165b0,Kiss The Hippo Cannon Ltd,city_of_london,cafe_dessert,cafe,cafe_dessert,coffee,0.99,0.84,false,browser_ddg
 53d2a572498e4febaf203562,Kitchen Cafe - House,lambeth,cafe_dessert,cafe,british_irish,british,0.76,0.93,false,browser_ddg
+678cfd7b0e68d57b6fc985e9,Kitty's,islington,cafe_dessert,coffee,cafe_dessert,bakery,1.0,0.39,true,browser_ddg
 67be26426f834520b764d31f,"Knave of Clubs, One Club Row",tower_hamlets,chicken_burgers,burger,british_irish,unknown,0.45,0.57,true,browser_ddg
 6207bcc4f2529766edb65338,Knockbox Cafe,islington,cafe_dessert,cafe,cafe_dessert,coffee,0.99,0.85,false,browser_ddg
 69408d48b9c5366b7b644dbd,Koala Coffee,lambeth,other,diner,cafe_dessert,coffee,0.98,0.37,true,browser_ddg
@@ -547,19 +648,26 @@ a235c905734d5269fa518aa1,Kings Darbar,hounslow,indian_south_asian,pakistani,indi
 690788eb7e5d3f0851dfbc32,Korean peck,southwark,italian,pizza,east_asian,korean,0.99,0.98,false,browser_ddg
 672e201e80a64d034773baca,Koshari Street,city_of_london,turkish_middle_eastern,kebab,turkish_middle_eastern,african,0.6,0.45,true,browser_ddg
 6103f62ca4a8817a7b2cc6f1,Kotta Sushi,westminster,east_asian,japanese,east_asian,sushi,1.0,0.77,false,browser_ddg
+4b483c31f964a520754a26e3,Kowloon Restaurant,westminster,cafe_dessert,bakery,east_asian,cantonese,0.96,0.75,false,browser_ddg
 52af3341498e9ec5f3c48208,Koyla Lahore Karahi,islington,turkish_middle_eastern,kebab,indian_south_asian,pakistani,1.0,1.0,false,browser_ddg
 f72bb220be14446da3ca17a5,Kursal,haringey,cafe_dessert,coffee,italian,italian,0.98,0.96,false,browser_ddg
+5f5c0753df077a2d479bcdfa,KYBELLE CAFE & BAR,hackney,cafe_dessert,cafe,cafe_dessert,mediterranean,0.68,0.47,true,browser_ddg
 4cc9e53a41e75481c3395f84,L'Angolo,brent,cafe_dessert,coffee,italian,italian,0.69,0.57,true,browser_ddg
 510ce3ece4b0bb3c5bab5e89,L'Antica Pizzeria,camden,italian,italian,italian,pizza,1.0,0.71,false,browser_ddg
+5d38a07123f68a0008dededc,L'Atelier Patisserie,lambeth,cafe_dessert,bakery,cafe_dessert,french,1.0,0.88,false,browser_ddg
 4ae46980f964a5206e9a21e3,l'eau a la bouche,hackney,cafe_dessert,cafe,cafe_dessert,french,0.69,0.81,false,browser_ddg
 4b868e54f964a520548f31e3,L'Express City,city_of_london,other,deli,cafe_dessert,unknown,0.58,0.39,false,browser_ddg
+5942ce66ad1ea4018c50371c,L'Oro di Napoli,ealing,italian,pizza,italian,italian,0.99,0.73,false,browser_ddg
 54847f03498ee191fa4225d0,L'oro Di Napoli Ealing,ealing,italian,italian,italian,pizza,0.99,0.8,false,browser_ddg
 53108de6498e1c8d5dc70a95,L'Élysée Express,hammersmith_and_fulham,other,sandwich,european_other,french,0.35,0.48,true,browser_ddg
+53936845498e7b5d5b8b4a6c,La Bodega Negra Bar & Cafe,westminster,cafe_dessert,cafe,latin_american,mexican,1.0,1.0,false,browser_ddg
 4cd29e41a60d224bc92730d1,La Bodega Tapas Bar Ltd,kensington_and_chelsea,mediterranean,spanish,mediterranean,tapas,0.92,0.62,false,browser_ddg
 4b93ce74f964a520a95234e3,La Bruschetta,croydon,italian,italian,italian,cafe,0.35,0.56,true,browser_ddg
 663e73b32f44a26e1fc472dc,La Camionera,hackney,cafe_dessert,coffee,cafe_dessert,colombian,0.57,0.52,true,browser_ddg
 69408d0ab9c5366b7b62eeed,La Casa,waltham_forest,other,diner,unknown,african,0.64,0.45,true,browser_ddg
 4e05f83be4cdefcff6d27d73,La chatica,southwark,latin_american,latin american,latin_american,colombian,1.0,0.98,false,browser_ddg
+62c07420049e8542b80c2533,La Costa,westminster,cafe_dessert,coffee,mediterranean,mediterranean,0.47,0.93,false,browser_ddg
+62c07420049e8542b80c2533,La costa cafe,westminster,cafe_dessert,coffee,mediterranean,mediterranean,0.64,0.97,false,browser_ddg
 513cd467e4b0491058037717,La Farola,islington,mediterranean,tapas,mediterranean,spanish,1.0,0.92,false,browser_ddg
 4b6c0a43f964a520e2202ce3,La Forchetta,islington,cafe_dessert,cafe,italian,italian,0.86,0.9,false,browser_ddg
 612ce41c803eba31d668b1fb,La Gourmandise,barnet,other,sandwich,cafe_dessert,french,0.78,0.87,false,browser_ddg
@@ -567,7 +675,9 @@ f72bb220be14446da3ca17a5,Kursal,haringey,cafe_dessert,coffee,italian,italian,0.9
 6557d7760015fc765ade3b33,La Palombe,kensington_and_chelsea,italian,italian,european_other,french,0.99,1.0,false,browser_ddg
 5d34b8613fa42a0008a124c1,La Parmigiana,wandsworth,italian,pizza,italian,italian,1.0,0.91,false,browser_ddg
 519c7657498e4cf1647ee0ff,La Petite Boulangerie Jade,lewisham,cafe_dessert,coffee,cafe_dessert,french,0.96,0.92,false,browser_ddg
+4f801b5ee4b0acccb7acdd7c,La Rocca,waltham_forest,cafe_dessert,cafe,italian,italian,0.61,0.68,false,browser_ddg
 4bfbbb38633d9c7499520843,La Spezia,croydon,italian,italian,italian,deli,0.57,0.7,false,browser_ddg
+56acc70b498e2a4a61ba6b07,La Violetta,merton,italian,pizza,italian,italian,1.0,0.74,false,browser_ddg
 6016c2835a1c413a680af988,LaBakery,kensington_and_chelsea,cafe_dessert,coffee,cafe_dessert,bakery,0.83,0.32,true,browser_ddg
 66ae1a975ff93e763be91a38,Lady Deni Brunch,greenwich,cafe_dessert,coffee,turkish_middle_eastern,turkish,0.42,0.94,false,browser_ddg
 685fc740e4b47538a1600399,Lady Waffle,newham,other,street food,cafe_dessert,dessert,0.77,0.69,false,browser_ddg
@@ -586,25 +696,34 @@ aad784ca1cea47d2dd49551c,Langano Cafe Restaurant,islington,cafe_dessert,cafe,afr
 4ac518daf964a520e6a820e3,Le Cafe Du Marche,islington,cafe_dessert,cafe,european_other,french,1.0,1.0,false,browser_ddg
 6894c6978d73d906fea91b54,Le Café NAC,westminster,cafe_dessert,cafe,cafe_dessert,french,0.67,0.41,true,browser_ddg
 51654a64e4b01b8e5c28d536,Le Delice,lewisham,cafe_dessert,bakery,cafe_dessert,french,0.99,0.82,false,browser_ddg
+4da2a8a30f578cfae89ea718,Le Delice,waltham_forest,cafe_dessert,cafe,mediterranean,mediterranean,0.43,0.9,false,browser_ddg
 4ac73e91f964a520d0b620e3,Le Peche Mignon,islington,cafe_dessert,coffee,cafe_dessert,french,0.66,0.89,false,browser_ddg
 4c332969213c2d7fc870365d,Le Petit Cafe,westminster,cafe_dessert,cafe,cafe_dessert,european,0.72,0.47,true,browser_ddg
+4af89520f964a520710e22e3,Le Relais De Venise,city_of_london,chicken_burgers,steakhouse,european_other,french,0.78,0.71,false,browser_ddg
 482648a0270b4008bd31eeb1,Le Taj,hounslow,indian_south_asian,sri lankan,indian_south_asian,indian,1.0,1.0,false,browser_ddg
 4af55bd7f964a520eaf821e3,Le Tea Cosy,camden,cafe_dessert,crepes,cafe_dessert,tea,0.96,0.69,false,browser_ddg
 5259c495498e1c2023bb2de0,Legacy,southwark,african_caribbean,ethiopian,african_caribbean,nigerian,0.95,0.88,false,browser_ddg
 4b81544cf964a520b89f30e3,Leila's Cafe,tower_hamlets,other,sandwich,cafe_dessert,unknown,0.39,0.46,true,browser_ddg
 4e52444918381362f72c022b,Lena's Cafe 2,camden,other,salad,cafe_dessert,unknown,0.71,0.72,false,browser_ddg
+55a7a63c498e09d2de0b7194,Lenos & carbon,southwark,latin_american,latin american,latin_american,colombian,1.0,0.98,false,browser_ddg
 57b89e9acd10d4fadda6e744,Leong's Legend,westminster,east_asian,dumplings,east_asian,taiwanese,1.0,1.0,false,browser_ddg
 62167f405d98844fa09c913f,Les Miches,tower_hamlets,other,deli,other,french,0.32,0.66,false,browser_ddg
+680a7238666b913a0c3caf6d,Levent Börek,hounslow,cafe_dessert,coffee,turkish_middle_eastern,turkish,0.66,0.97,false,browser_ddg
 59612106bed483018d22f89c,Lezzet Restaurant,barnet,mediterranean,mediterranean,turkish_middle_eastern,turkish,1.0,1.0,false,browser_ddg
 5391cfaf498e1eb3d52a8a44,Lezziz Charcoal Grill,brent,mediterranean,mediterranean,turkish_middle_eastern,turkish,0.96,0.97,false,browser_ddg
 6940807bb9c5366b7b241239,Lezziz Express,camden,chicken_burgers,barbecue,turkish_middle_eastern,kebab,0.77,0.83,false,browser_ddg
 598084b0898bdc3d1856bb42,Lezziz Gourmet Kitchen,brent,chicken_burgers,fried chicken,chicken_burgers,burger,0.81,0.63,false,browser_ddg
 6ae5ec9dd1be313f45eb2edc,Lianggee,ealing,cafe_dessert,coffee,cafe_dessert,bubble tea,0.96,0.41,true,browser_ddg
 67c321366206832c4955a502,Lilac,camden,cafe_dessert,coffee,cafe_dessert,cafe,0.98,0.49,true,browser_ddg
+53c5768e498ee3d21e84d52e,Lima Cantina,westminster,european_other,european,latin_american,peruvian,1.0,1.0,false,browser_ddg
 4ecd525a4690a03b59d7da07,Lime Orange Restaurant,westminster,east_asian,japanese,east_asian,korean,1.0,1.0,false,browser_ddg
+4d0412cb0e49721e9ee76e7f,Limehouse Kebab,tower_hamlets,turkish_middle_eastern,kebab,turkish_middle_eastern,turkish,1.0,0.57,true,browser_ddg
 4d3040a14db137048a43f95d,Lisboa,camden,other,deli,other,portuguese,0.34,0.49,true,browser_ddg
 5ea850b49847920008317f2b,Lisboa Loja Limited,hounslow,cafe_dessert,cafe,cafe_dessert,portuguese,0.7,0.99,false,browser_ddg
+4b6d34abf964a520716b2ce3,Lisboa Patisserie,kensington_and_chelsea,cafe_dessert,bakery,cafe_dessert,portuguese,0.96,1.0,false,browser_ddg
 b42e397334db4244479b3493,Lite Bite,westminster,other,sandwich,cafe_dessert,cafe,0.47,0.58,true,browser_ddg
+4f78406ce4b00562b692504c,Lithuanian Dishes and Cakes,tower_hamlets,cafe_dessert,dessert,cafe_dessert,european,0.31,0.31,true,browser_ddg
+6974cd4cdbe1565ba34b6dc9,Little Bao,islington,east_asian,chinese,east_asian,taiwanese,1.0,0.55,true,browser_ddg
 650205f3a7e9c8278a8e053d,Little Cellars,southwark,mediterranean,mediterranean,european_other,french,0.63,0.69,false,browser_ddg
 69408cb0b9c5366b7b60e66d,Little Dragons,haringey,east_asian,chinese,east_asian,cantonese,1.0,0.79,false,browser_ddg
 64f5d7bf8cb2c71ca8818e88,Little Garden Cafe,islington,mediterranean,mediterranean,cafe_dessert,unknown,0.56,0.58,false,browser_ddg
@@ -613,16 +732,25 @@ b42e397334db4244479b3493,Lite Bite,westminster,other,sandwich,cafe_dessert,cafe,
 65d7a46833011126467c5c99,Liu Xiaomian,westminster,latin_american,mexican,east_asian,chinese,1.0,0.46,true,browser_ddg
 651eead1af24ba37767fca15,Lobos Tapas Soho,westminster,mediterranean,spanish,mediterranean,tapas,1.0,0.61,false,browser_ddg
 6ae70fac8f72766f2c3023d1,Lola's,kensington_and_chelsea,cafe_dessert,coffee,cafe_dessert,cake,1.0,0.78,false,browser_ddg
+69d0f29f614adf00f7ba4cef,Lola's Cupcakes Broadgate,city_of_london,cafe_dessert,dessert,cafe_dessert,cake,0.99,0.51,true,browser_ddg
 4e07092918a8382643b1bca3,Long White Cloud,hackney,cafe_dessert,coffee,cafe_dessert,cafe,0.97,0.31,true,browser_ddg
 58ac8b6d1b36d431c0cd0142,Lorne Restaurant,westminster,indian_south_asian,indian,british_irish,british,0.68,0.75,false,browser_ddg
+680a0450b18f6267d92931ed,Lot 103,islington,cafe_dessert,coffee,cafe_dessert,cafe,0.99,0.66,false,browser_ddg
+6468d1d573947650ca56c56e,Lovage Cafe & Bistro,haringey,cafe_dessert,cafe,cafe_dessert,breakfast,0.73,0.34,true,browser_ddg
 5b65d575175562002cb4ee90,Love Shack,tower_hamlets,chicken_burgers,burger,other,vegetarian,0.5,0.82,false,browser_ddg
 62e56137db9f082c52c8cd49,Lucky Bubble,hammersmith_and_fulham,cafe_dessert,tea,cafe_dessert,bubble tea,0.9,0.55,true,browser_ddg
+5e2b39a856e62300089a6935,Lyric Cafe And Lyric Bar & Grill,hammersmith_and_fulham,cafe_dessert,cafe,british_irish,unknown,0.75,0.32,false,browser_ddg
 64a4420df9d6640cf5d13cd5,M'eat the Vegans,camden,other,vegetarian,other,international,0.55,0.72,false,browser_ddg
+56753bc4498eae8c7ea1af3c,M's Place,barnet,cafe_dessert,coffee,cafe_dessert,italian,0.87,0.64,false,browser_ddg
 613647f917ce7a2afe62625d,Macellaio RC Soho,westminster,indian_south_asian,indian,italian,italian,1.0,0.88,false,browser_ddg
+55573e2b498ede07443ae4ed,Made in Portugal,waltham_forest,cafe_dessert,cafe,cafe_dessert,portuguese,0.45,0.94,false,browser_ddg
+4ad71b60f964a520b30821e3,Madeira Cafe,lambeth,cafe_dessert,cafe,cafe_dessert,portuguese,0.78,0.71,false,browser_ddg
 55314f52498e17137c5b27b5,Madina Charcoal Grill,tower_hamlets,turkish_middle_eastern,kebab,turkish_middle_eastern,turkish,0.96,0.6,false,browser_ddg
 5839b00bd32b4427a541783d,Magic Falafel,camden,turkish_middle_eastern,arab,turkish_middle_eastern,falafel,0.83,0.81,false,browser_ddg
+697267a2e6ff1926e2769a1d,Magna Cafe,wandsworth,cafe_dessert,cafe,cafe_dessert,mediterranean,0.76,0.94,false,browser_ddg
 4f3f8c66e4b059e3cc089b79,Maida Hill Cafe,westminster,italian,italian,cafe_dessert,cafe,0.94,0.51,true,browser_ddg
 4ac518bcf964a5207aa220e3,Maison Bertaux,westminster,cafe_dessert,coffee,cafe_dessert,french,0.99,0.74,false,browser_ddg
+640332340e5707092b82a9a0,Maison Du Sandwich,lambeth,cafe_dessert,cafe,other,sandwich,0.81,0.94,false,browser_ddg
 591c0e531edc02e068041b99,Maka Restaurant,brent,other,snack,turkish_middle_eastern,middle eastern,0.25,0.75,false,browser_ddg
 68d9290aeb8be3052be7d1ff,Malavenda Cafe,hackney,cafe_dessert,coffee,italian,italian,0.89,0.96,false,browser_ddg
 4c0529cbf423a5934f8ed216,Mama Vics,hackney,african_caribbean,african,african_caribbean,nigerian,1.0,0.71,false,browser_ddg
@@ -632,23 +760,31 @@ b42e397334db4244479b3493,Lite Bite,westminster,other,sandwich,cafe_dessert,cafe,
 4d4e8793a0b0a09368b34e83,Mani's,camden,other,sandwich,cafe_dessert,cafe,0.98,0.84,false,browser_ddg
 5a97ff8ca0215b674c2fb301,Mannoush,waltham_forest,chicken_burgers,fried chicken,turkish_middle_eastern,lebanese,0.94,1.0,false,browser_ddg
 69184a733091a842ed81167d,Maple Brunch Cafe,tower_hamlets,cafe_dessert,cafe,cafe_dessert,breakfast,0.91,0.61,false,browser_ddg
+61cf0673f77e953d57609176,Maple Cafe,bromley,cafe_dessert,cafe,cafe_dessert,breakfast,0.95,0.38,true,browser_ddg
+4bc1bac6f8219c74bdb6b310,Mar Mar Cafe,hammersmith_and_fulham,cafe_dessert,cafe,cafe_dessert,afghan,0.44,0.88,false,browser_ddg
 4acf34cdf964a520b9d220e3,Maramia,kensington_and_chelsea,cafe_dessert,cafe,turkish_middle_eastern,middle eastern,0.77,0.74,false,browser_ddg
 4b75c7fbf964a52048242ee3,Marathon Restaurant,camden,cafe_dessert,cafe,turkish_middle_eastern,turkish,0.91,0.84,false,browser_ddg
 f1910a20726d4c551f5f3d98,Mari Deli & Dining,hammersmith_and_fulham,cafe_dessert,coffee,italian,italian,0.92,0.89,false,browser_ddg
+4af4634df964a520fdf121e3,Maria's market cafe,southwark,cafe_dessert,cafe,british_irish,british,0.73,0.96,false,browser_ddg
 520575e711d205552ea7ba60,Marias Fish & Kebabs,wandsworth,turkish_middle_eastern,kebab,british_irish,fish & chips,0.59,0.86,false,browser_ddg
 5045f1ebe4b0a30df09f947d,Marios Groceries and Cafe,haringey,cafe_dessert,cafe,cafe_dessert,deli,0.75,0.38,true,browser_ddg
 5ce951eed552c7002ca90caa,Markfield Park Cafe,haringey,other,sandwich,cafe_dessert,cafe,0.85,0.96,false,browser_ddg
 582f4b2d7ff1e43c19555e45,Marquis of Wellington,southwark,italian,pizza,british_irish,british,0.9,0.73,false,browser_ddg
+61b48854374cc9171b220090,Martil Cafe,croydon,cafe_dessert,cafe,unknown,moroccan,0.32,0.44,true,browser_ddg
 500851f8e4b0b14ce4461ba6,Massala Indian Takeaway,hackney,latin_american,mexican,indian_south_asian,indian,0.99,1.0,false,browser_ddg
+6659d466410ee12a1d6eb632,Matcha Mochi Cafe,camden,cafe_dessert,cafe,cafe_dessert,japanese,0.83,0.62,false,browser_ddg
 6a02500774edbe38795ef141,Matiz on The Hill,greenwich,other,international,latin_american,spanish,0.55,0.71,false,browser_ddg
 4ba0b188f964a520eb7737e3,Max Cafe,lambeth,other,diner,cafe_dessert,british,0.41,0.41,true,browser_ddg
+4cf666ce1801a1432561e9d4,Mayfair Pasta & Sandwich Bar,westminster,cafe_dessert,cafe,italian,pasta,0.34,0.38,true,browser_ddg
 698dc55e5e5e595eabfdc18a,Mayvn,islington,cafe_dessert,coffee,cafe_dessert,cafe,0.99,0.42,true,browser_ddg
 554df7b0498ebef35699887d,Maze Grill,kensington_and_chelsea,cafe_dessert,tea,unknown,steakhouse,0.45,0.82,true,browser_ddg
 5928a547bcbf7a0a7d49d701,Meatliquor Qw,westminster,chicken_burgers,burger,chicken_burgers,american,0.96,0.57,true,browser_ddg
 6898841b36373c3824ae7d60,Med Bistro Restaurant Bar,hackney,european_other,french,mediterranean,mediterranean,0.62,0.78,false,browser_ddg
 69b3b8283b24f16276a0209b,Meet Bros.,hackney,east_asian,asian,east_asian,steakhouse,0.49,0.72,false,browser_ddg
+5d1fab4f4fa0730023cd8ab5,Meet Fresh,westminster,cafe_dessert,dessert,cafe_dessert,taiwanese,0.84,0.89,false,browser_ddg
 69b3b8283b24f16276a0209b,MeetBros Shoreditch,hackney,east_asian,asian,east_asian,steakhouse,0.35,0.77,false,browser_ddg
 5e4bc0e48cc54e0007f26700,Megan's at the Sorting Office,islington,cafe_dessert,cafe,mediterranean,mediterranean,0.95,1.0,false,browser_ddg
+63bec6fdfa72e3590959cef6,Mehmet Efendi,tower_hamlets,cafe_dessert,dessert,cafe_dessert,turkish,0.4,0.78,false,browser_ddg
 67c84de31c0e853eda0669cb,Melody Brunch & Bistro,tower_hamlets,european_other,french,turkish_middle_eastern,turkish,0.47,0.65,false,browser_ddg
 4e4159cab0fb1399f6eb6240,Menoo Eclectic Foods,kensington_and_chelsea,other,deli,mediterranean,greek,0.88,0.78,false,browser_ddg
 63e52ef736fdc660e316b594,Meow Tea Moment,greenwich,cafe_dessert,tea,cafe_dessert,bubble tea,0.92,0.93,false,browser_ddg
@@ -658,31 +794,48 @@ f1910a20726d4c551f5f3d98,Mari Deli & Dining,hammersmith_and_fulham,cafe_dessert,
 4e948668be7b8f72203ed471,Michaels Fish and Chips and Kebab,wandsworth,turkish_middle_eastern,kebab,turkish_middle_eastern,fish & chips,0.5,0.55,true,browser_ddg
 4e948668be7b8f72203ed471,Michaels Fish Bar & Kebab,wandsworth,turkish_middle_eastern,kebab,unknown,fish & chips,0.32,0.71,true,browser_ddg
 570a1ff2498e59c7204d15bf,Mihbaj Cafe & Kitchen,westminster,cafe_dessert,cafe,turkish_middle_eastern,middle eastern,0.86,0.97,false,browser_ddg
+6351a4d8cf6cbb1d9bae2efd,Milk Beach Soho,westminster,cafe_dessert,breakfast,southeast_asian,mediterranean,0.2,0.59,true,browser_ddg
+66a7860f976c06010aeaef89,Milk Run,wandsworth,cafe_dessert,coffee,cafe_dessert,bakery,0.87,0.7,false,browser_ddg
 59b19043b54618784f0424b4,Miller & Carter,haringey,cafe_dessert,tea,british_irish,steakhouse,0.84,0.99,false,browser_ddg
 5522c8a9498eb4cd79dd6cbb,Miller & Carter Steakhouse,bromley,cafe_dessert,tea,british_irish,steakhouse,0.42,1.0,false,browser_ddg
+67aa077404780c5f975010a7,Milly's Bakery Cafe,islington,cafe_dessert,bakery,mediterranean,greek,0.49,0.99,false,browser_ddg
 267e7426ce31b4f7e52b03fa,Mimik Sushi & Ramen,ealing,east_asian,sushi,east_asian,japanese,1.0,0.51,true,browser_ddg
 5de57b01ffe32c0007b73d73,MIN TEA,westminster,cafe_dessert,tea,cafe_dessert,bubble tea,0.92,0.89,false,browser_ddg
 4c0112f99a950f47e37b08c6,Mirage 2,bromley,british_irish,british,other,diner,0.74,0.79,false,browser_ddg
 de51b9396d074caafd3fe2c8,Mister Patty,brent,italian,pizza,african_caribbean,jamaican,0.96,0.96,false,browser_ddg
+649ab4182ba63a341596a979,Mitsuba,hammersmith_and_fulham,cafe_dessert,coffee,cafe_dessert,japanese,0.72,0.48,true,browser_ddg
+665794003daf114fdd471e28,Moja desserts,southwark,cafe_dessert,dessert,cafe_dessert,ice cream,1.0,0.92,false,browser_ddg
 6374cc26ab114e6bdc5a4551,Momlette,tower_hamlets,cafe_dessert,cafe,indian_south_asian,bengali,0.6,0.85,false,browser_ddg
 694080f8b9c5366b7b26bf96,Mon Sushi,barnet,east_asian,japanese,east_asian,sushi,1.0,0.59,true,browser_ddg
 4ac518baf964a520eda120e3,Mona Lisa Cafe,kensington_and_chelsea,italian,italian,mediterranean,mediterranean,0.7,0.87,false,browser_ddg
 644d34e3f534dc0d59fae77e,Monga,westminster,east_asian,taiwanese,chicken_burgers,fried chicken,0.81,0.92,false,browser_ddg
+5398a2e3498e2320d47a181e,Moniz,hounslow,italian,italian,mediterranean,mediterranean,0.8,0.76,false,browser_ddg
+6309f0e2fac1782400246c1d,Monkey Leaf,lambeth,cafe_dessert,coffee,european_other,european,0.53,0.89,false,browser_ddg
+6309f0e2fac1782400246c1d,Monkey Leaf Cafe,lambeth,cafe_dessert,cafe,european_other,european,0.45,0.85,false,browser_ddg
 5726027f498e719c6f580167,Monohon Ramen,islington,east_asian,japanese,east_asian,ramen,1.0,0.88,false,browser_ddg
+4baf60fff964a52080fb3be3,Montparnasse Cafe,kensington_and_chelsea,cafe_dessert,cafe,cafe_dessert,french,0.9,0.81,false,browser_ddg
+6514708b7953c105d005968c,Moon Lounge Bar And Bistro,bromley,european_other,french,unknown,asian,0.53,0.67,true,browser_ddg
 5828544b7a4d7f479eb815bc,Moor & Hitch,westminster,chicken_burgers,burger,chicken_burgers,american,0.66,0.96,false,browser_ddg
+4dea86e8d164ef597cededd5,Moorish Lounge,croydon,european_other,french,mediterranean,moroccan,0.97,1.0,false,browser_ddg
 59b127574febd505ad1f49e4,More than Just Subs,kensington_and_chelsea,cafe_dessert,coffee,other,sandwich,0.78,0.96,false,browser_ddg
 661039de238ec10804e0c3ae,Motherdough Pizza,tower_hamlets,italian,italian,italian,pizza,1.0,0.88,false,browser_ddg
+4c59440d67ac0f47f6bb034c,Moulin Cafe & Restaurant,brent,cafe_dessert,cafe,cafe_dessert,british,0.75,0.73,false,browser_ddg
 64a96e7886a2272c423bed58,Mountain,westminster,mediterranean,spanish,mediterranean,basque,0.63,0.94,false,browser_ddg
 5776a940498ea8628d60bc9a,Mr Bubble Tea,newham,cafe_dessert,tea,cafe_dessert,bubble tea,0.92,0.64,false,browser_ddg
+6873a5273bd50c4ba70eb348,Mr Bull Noodle Bar,wandsworth,east_asian,noodles,east_asian,chinese,0.99,0.84,false,browser_ddg
 4e981bc60aafaa1ef903df5b,Mr. G's Cafe,tower_hamlets,cafe_dessert,cafe,cafe_dessert,british,0.64,0.61,false,browser_ddg
+550d9b05498e2c34ab179188,MUD,wandsworth,cafe_dessert,coffee,cafe_dessert,cafe,0.97,0.36,true,browser_ddg
+4ac518baf964a520eca120e3,Muffin Man Tea Shop,kensington_and_chelsea,cafe_dessert,breakfast,cafe_dessert,tea,0.96,0.64,false,browser_ddg
 60eadf94e7272a24fb7726d3,Multea Choice,merton,cafe_dessert,tea,cafe_dessert,bubble tea,0.83,0.6,false,browser_ddg
 6518243e9766bd241a223d1b,Multea Choice,richmond_upon_thames,cafe_dessert,tea,cafe_dessert,taiwanese,0.74,0.61,false,browser_ddg
 3e2837df7e5a4ac984b966c5,Munch N Crunch,barnet,cafe_dessert,cafe,cafe_dessert,bakery,0.66,0.62,false,browser_ddg
+5471fd40498eff738d9ab4bc,My Cottage Cafe,islington,cafe_dessert,cafe,turkish_middle_eastern,lebanese,0.41,0.7,false,browser_ddg
 5eff3070eb9b3d000832a643,My falafel,southwark,cafe_dessert,coffee,mediterranean,falafel,0.85,0.73,false,browser_ddg
 6adf440add018f7cf531ba1f,MyKopitiam,ealing,east_asian,chinese,southeast_asian,malaysian,1.0,0.99,false,browser_ddg
 6196e032818b042df37fb5f2,Naar,islington,turkish_middle_eastern,kebab,turkish_middle_eastern,lebanese,0.98,0.99,false,browser_ddg
 63e4fab425984d715adeaf6d,Namaiki,westminster,east_asian,sushi,east_asian,japanese,1.0,0.71,false,browser_ddg
 6966de9dc3748008c04bb58f,Nan hotpot,westminster,east_asian,chinese,east_asian,sichuan,1.0,0.61,false,browser_ddg
+60e2e6a24bcd5b7c280c5b09,Nana Cafe,westminster,cafe_dessert,cafe,mediterranean,mediterranean,0.9,0.82,false,browser_ddg
 5638ffc560b2753ece75bcd3,Nanna Biryani Restaurant,newham,east_asian,asian,indian_south_asian,indian,1.0,1.0,false,browser_ddg
 5f5cad46a367427a34c36108,Narrow Kitchen,hackney,other,sandwich,cafe_dessert,breakfast,0.55,0.5,true,browser_ddg
 69408a07b9c5366b7b551c2a,Nemek Lounge,hounslow,other,diner,indian_south_asian,afghan,0.47,0.78,false,browser_ddg
@@ -701,39 +854,56 @@ de51b9396d074caafd3fe2c8,Mister Patty,brent,italian,pizza,african_caribbean,jama
 691e270e9d63d802e065b3aa,Noodle Inn Aldgate Ltd Restaurant,tower_hamlets,east_asian,chinese,east_asian,noodles,0.91,0.57,true,browser_ddg
 5d5bd29f0ba94c0008a2b864,Noor Mahal Sweets,ealing,cafe_dessert,dessert,indian_south_asian,indian,0.66,0.84,false,browser_ddg
 5d5bd29f0ba94c0008a2b864,Noormahal Sweets,ealing,cafe_dessert,dessert,indian_south_asian,indian,0.7,0.91,false,browser_ddg
+629210d415134f477e17389b,Nora Cafe,tower_hamlets,cafe_dessert,cafe,cafe_dessert,breakfast,0.86,0.53,true,browser_ddg
+5b0173580ff4f9002ccd1f9b,North Lodge Cafe,kensington_and_chelsea,cafe_dessert,coffee,cafe_dessert,cafe,0.99,0.54,true,browser_ddg
+4c044d11310fc9b69024c761,North Sea Fish Restaurant,camden,british_irish,seafood,british_irish,fish & chips,1.0,0.75,false,browser_ddg
 4ad71529f964a5209d0821e3,North Street Deli,lambeth,other,sandwich,other,deli,0.95,0.61,false,browser_ddg
+50b60c02e4b0f3791b39675c,Notch Nosh,barnet,cafe_dessert,cafe,cafe_dessert,breakfast,0.86,0.58,true,browser_ddg
 67cb7746a9b278476c02ff27,Number 1 Broasted,westminster,chicken_burgers,fried chicken,turkish_middle_eastern,middle eastern,0.77,0.54,true,browser_ddg
+575e80d0498e205c9ab97df6,NUMBER 41 COFFEE AND KITCHEN,lewisham,cafe_dessert,coffee,cafe_dessert,cafe,0.99,0.47,true,browser_ddg
 5c5d65e1ff0306002cb500c5,Nunnery Cafe,tower_hamlets,cafe_dessert,coffee,cafe_dessert,cafe,0.95,0.68,false,browser_ddg
 5e6e5dea3e205c0008b8bf28,Nuttea,newham,cafe_dessert,tea,cafe_dessert,bubble tea,0.97,0.94,false,browser_ddg
 5f5cbf50f1cbb90dae8a69d1,Nuttea,westminster,cafe_dessert,tea,cafe_dessert,bubble tea,0.96,0.48,true,browser_ddg
 4f804cc3e4b050ced5a91d2c,O Bombeiro,brent,mediterranean,tapas,european_other,portuguese,0.63,1.0,false,browser_ddg
 4c750cf2ff1fb60c1f03f5a7,O Tino,camden,italian,pizza,european_other,portuguese,0.83,1.0,false,browser_ddg
+6a9af48f64f1d40a5dc3c670,O'Deux Saveurs,barnet,cafe_dessert,dessert,cafe_dessert,cafe,0.87,0.48,true,browser_ddg
+4e12db9de4cdef074b7f9321,Oak Caffe,barnet,cafe_dessert,coffee,cafe_dessert,cafe,1.0,0.44,true,browser_ddg
 69409142b9c5366b7b759a2f,OC LOUNGE,greenwich,chicken_burgers,american,african_caribbean,nigerian,0.89,0.83,false,browser_ddg
 dfed1257976b4b92e03d6e0b,Oh My! Coffee Shop & Larder,waltham_forest,cafe_dessert,coffee,cafe_dessert,cafe,0.99,0.34,true,browser_ddg
+4ad204d6f964a520dfde20e3,Old Coffee House Public House,westminster,cafe_dessert,coffee,british_irish,british,0.86,0.69,false,browser_ddg
 63f6272fcaa2d137e61460c4,Old Queen Street Cafe,westminster,cafe_dessert,cafe,british_irish,british,0.84,0.95,false,browser_ddg
+56fd0ae8498e6f9f3ab8e828,Old Station Yard Cafe,waltham_forest,cafe_dessert,cafe,cafe_dessert,british,0.71,0.49,true,browser_ddg
 605f36dab8c25a2c5646011b,Ole & Steen Coffee Limited,camden,cafe_dessert,coffee,cafe_dessert,bakery,0.99,0.93,false,browser_ddg
 624b5415ba4b9f6426612d77,Ole & Steen Coffee Ltd,camden,cafe_dessert,coffee,cafe_dessert,bakery,0.98,0.8,false,browser_ddg
 6176699a1795ed58ce4f30f0,Olive and Sage,camden,turkish_middle_eastern,lebanese,cafe_dessert,sandwich,0.64,0.28,true,browser_ddg
 664fa54c9b04b5576aa9e746,Olives & Meze,wandsworth,mediterranean,mediterranean,mediterranean,shawarma,0.78,0.57,true,browser_ddg
 53f379c0498e486e0d8cb97f,Olives And Meze,lambeth,mediterranean,mediterranean,turkish_middle_eastern,turkish,0.58,0.92,false,browser_ddg
+53cae39a498ee46b50d7e58d,Olivia Pizza / Beijing Noodles,hammersmith_and_fulham,italian,pizza,unknown,chinese,0.5,0.47,true,browser_ddg
 4d08b4cd84ec224bd9f52a62,Omega Cafe,bromley,british_irish,british,cafe_dessert,cafe,0.66,0.52,true,browser_ddg
 69cfa2a39a48af7247e6bc83,One For The Table,waltham_forest,cafe_dessert,coffee,cafe_dessert,cafe,1.0,0.66,false,browser_ddg
 6793f16712173260d70e433b,One Rice,tower_hamlets,east_asian,chinese,east_asian,taiwanese,0.98,0.72,false,browser_ddg
+69408304b9c5366b7b2f7225,OPorto Café,hammersmith_and_fulham,cafe_dessert,bakery,cafe_dessert,portuguese,0.86,0.88,false,browser_ddg
 ccee1429fb074b5d23385dc2,Orient Chicken & Pizza,waltham_forest,chicken_burgers,fried chicken,chicken_burgers,pizza,0.5,0.39,true,browser_ddg
 4c8d529f55fba0933e6267ab,Oriental Chef Noodle Cafe,haringey,cafe_dessert,cafe,east_asian,chinese,0.98,0.93,false,browser_ddg
 4d67a833a800721e65ce11b8,Osushi,croydon,east_asian,japanese,east_asian,sushi,1.0,0.59,true,browser_ddg
+65ce4a302ec57b116b1975ac,Ottolenghi - Hampstead,camden,cafe_dessert,bakery,turkish_middle_eastern,middle eastern,0.3,0.32,true,browser_ddg
+58959f45b3cdc863e9f77764,Over Under,kensington_and_chelsea,cafe_dessert,cafe,cafe_dessert,coffee,0.98,0.55,true,browser_ddg
 688eb786ec3654621b94aff5,Owners Club Cafe,westminster,chicken_burgers,american,cafe_dessert,coffee,0.9,0.75,false,browser_ddg
 65a30444b130e54e91a01142,Pacific Tavern,southwark,british_irish,seafood,british_irish,fish & chips,0.98,0.35,true,browser_ddg
+5995855812138477534f6b02,Pain Quotidien,city_of_london,cafe_dessert,bakery,cafe_dessert,french,0.96,0.44,true,browser_ddg
 69408124b9c5366b7b279fef,PAK AL REYAN RESTAURANT UK,waltham_forest,turkish_middle_eastern,middle eastern,unknown,indian,0.45,0.39,true,browser_ddg
 4f11aa6ce4b0f2c211961daa,Pakhtoonkhwa Restaurant,newham,turkish_middle_eastern,persian,turkish_middle_eastern,afghan,0.66,1.0,false,browser_ddg
+5c71535f31fd14002c2f663f,Palaette,hackney,cafe_dessert,breakfast,mediterranean,mediterranean,0.95,0.99,false,browser_ddg
 587d1b806431e516ca5b8f2c,Palatino,islington,latin_american,latin american,italian,italian,0.99,0.99,false,browser_ddg
 682088128ae0fb2e5e9da497,Palm Greens,tower_hamlets,other,vegetarian,other,cafe,0.66,0.35,true,browser_ddg
+4bb796fd314e9521d35c479d,Palm Palace Café & Restaurant,westminster,cafe_dessert,cafe,turkish_middle_eastern,middle eastern,0.85,0.93,false,browser_ddg
 629bba34ac2b9638563ba45f,Paloma,bromley,african_caribbean,caribbean,latin_american,latin american,1.0,0.76,false,browser_ddg
 66e46835cd777c67947c7027,Panadera,westminster,cafe_dessert,coffee,cafe_dessert,filipino,0.66,0.95,false,browser_ddg
 6819d2d53df5574c812ce76b,Panadera,westminster,cafe_dessert,bakery,cafe_dessert,filipino,0.8,0.94,false,browser_ddg
 663f91c2365e3f4bf14d7ba9,Panda Cha Tea Limited,hammersmith_and_fulham,cafe_dessert,tea,cafe_dessert,bubble tea,0.97,0.95,false,browser_ddg
 698339626668be05752fb470,Panda Mama Noodles and Curry,tower_hamlets,indian_south_asian,indian,east_asian,ramen,0.42,0.47,true,browser_ddg
 5c447f3c31839400254fdaf7,Panzerotto Blues,wandsworth,italian,italian,italian,pizza,1.0,0.55,true,browser_ddg
+64705875f55efe1149f17bb2,Paper Stories,lambeth,cafe_dessert,coffee,cafe_dessert,cafe,0.96,0.68,false,browser_ddg
 69b43acd64046d6ca06260b4,Paris Baguette,hammersmith_and_fulham,other,sandwich,cafe_dessert,bakery,0.92,0.59,true,browser_ddg
 6409cbc5e8840e60a4c203bf,Paris- Brest Patisserie,barnet,cafe_dessert,bakery,cafe_dessert,french,1.0,0.46,true,browser_ddg
 59fe10df9deb7d0d61582ae3,Park's Kitchen,ealing,cafe_dessert,coffee,east_asian,korean,1.0,1.0,false,browser_ddg
@@ -743,12 +913,15 @@ ccee1429fb074b5d23385dc2,Orient Chicken & Pizza,waltham_forest,chicken_burgers,f
 57580e35498eca4aa838f2bf,Pasteria,camden,other,street food,italian,italian,0.6,0.63,false,browser_ddg
 4bb74a04941ad13ad27320e3,Patisserie Deux Amis,camden,cafe_dessert,coffee,cafe_dessert,french,0.98,0.78,false,browser_ddg
 60392390fe554b45353a3e2d,Paul Express,camden,cafe_dessert,bakery,cafe_dessert,french,0.95,0.82,false,browser_ddg
+671f32dc6bb51a2dd2bd0143,PAUL LE CAFE,camden,cafe_dessert,cafe,cafe_dessert,french,0.99,0.86,false,browser_ddg
+65c7aadc5b4bc85b513c0bdc,Paula's,southwark,cafe_dessert,cafe,latin_american,colombian,0.77,0.94,false,browser_ddg
 6849b76cba854b2ddc5f41bd,Paulie's,tower_hamlets,italian,italian,italian,pizza,1.0,0.99,false,browser_ddg
 66c071454d8d4c48051e04ae,Pawelek coffee shop & ice cream,merton,cafe_dessert,ice cream,cafe_dessert,cafe,0.98,0.3,true,browser_ddg
 4b8ec2f7f964a520973533e3,Paya,haringey,southeast_asian,thai,east_asian,chinese,0.98,0.99,false,browser_ddg
 520696e111d265b50d19178f,Peckham bazaar,southwark,mediterranean,greek,mediterranean,balkan,0.99,0.72,false,browser_ddg
 608ea9c0cfd7ff029e164627,Peckish Parrot Café,westminster,other,sandwich,other,hot dog,0.81,0.44,true,browser_ddg
 675acf022c169170b8b05e28,Pedro Lounge,bromley,british_irish,british,cafe_dessert,tapas,0.24,0.53,true,browser_ddg
+4cebbf17f3bda143a27dcde4,Peggy Porschen Cakes,westminster,cafe_dessert,dessert,cafe_dessert,cake,1.0,0.8,false,browser_ddg
 4ad9c99cf964a520d41a21e3,Pembroke Lodge,richmond_upon_thames,other,regional,cafe_dessert,tea,0.75,0.49,true,browser_ddg
 5943d1c9c97f284241c9238b,Penny Drop Cafe,camden,cafe_dessert,cafe,cafe_dessert,coffee,0.99,0.61,false,browser_ddg
 4bdf05a1e75c0f4758a2c903,People's Park Tavern,hackney,chicken_burgers,burger,british_irish,barbecue,0.28,0.54,true,browser_ddg
@@ -768,6 +941,7 @@ ccee1429fb074b5d23385dc2,Orient Chicken & Pizza,waltham_forest,chicken_burgers,f
 59862f951fa7635deb68d0ca,Picanha,wandsworth,chicken_burgers,steakhouse,latin_american,brazilian,1.0,0.88,false,browser_ddg
 5def166c3adb4f9d664b3008,Pide Turkish Kitchen,lewisham,italian,pizza,turkish_middle_eastern,turkish,1.0,1.0,false,browser_ddg
 54a2dfc7498ed55021c7edd7,Pierre Herme Paris,camden,cafe_dessert,bakery,cafe_dessert,french,0.99,0.64,false,browser_ddg
+4c5288329d642d7faee759df,Pimlico Village Coffee Shop,westminster,cafe_dessert,coffee,cafe_dessert,cafe,0.99,0.38,true,browser_ddg
 4eda0b1a61af8a14b5dcbdaf,Pistachios on the Park,richmond_upon_thames,cafe_dessert,coffee,cafe_dessert,cafe,0.92,0.6,false,browser_ddg
 ddc6019fff3d420a8083a97b,Pizza & Chicken House,waltham_forest,chicken_burgers,fried chicken,italian,pizza,0.34,0.71,false,browser_ddg
 6137a0ef72021b197f57b4f6,Pizza Verace,wandsworth,italian,italian,italian,pizza,0.98,0.64,false,browser_ddg
@@ -794,6 +968,8 @@ e481f14e75d84a285eb9805e,Poonam Sweet Centre,ealing,cafe_dessert,dessert,cafe_de
 5c828ba5d176e900255bde29,PUCCINO'S,islington,african_caribbean,caribbean,cafe_dessert,coffee,0.94,0.74,false,browser_ddg
 4b76e630f964a52083682ee3,Puccino's Cafe And Kiosk,bromley,cafe_dessert,cafe,cafe_dessert,coffee,0.99,0.74,false,browser_ddg
 67b8e928fed37f315b5a9793,Qima Cafe,westminster,cafe_dessert,cafe,cafe_dessert,coffee,0.98,0.6,false,browser_ddg
+4ac518d5f964a520cca720e3,Quaglino's Restaurant,westminster,european_other,french,european_other,european,0.9,0.61,false,browser_ddg
+65d6a3148bc14c2415757265,Qubic Cafe,westminster,cafe_dessert,cafe,cafe_dessert,coffee,1.0,0.65,false,browser_ddg
 4bf96cce8d30d13a722d0218,Queen Of Sheba Restaurant,westminster,turkish_middle_eastern,middle eastern,turkish_middle_eastern,yemeni,0.87,0.95,false,browser_ddg
 67ff6b2e88d6e87f885d408d,Quills,camden,other,regional,mediterranean,mediterranean,0.48,0.8,false,browser_ddg
 5288be6111d2a9f7acde762d,Rabot 1745,southwark,cafe_dessert,cafe,cafe_dessert,dessert,0.86,0.41,true,browser_ddg
@@ -806,27 +982,34 @@ e481f14e75d84a285eb9805e,Poonam Sweet Centre,ealing,cafe_dessert,dessert,cafe_de
 6a490d9d243a40149f08a65b,Re:1996,islington,turkish_middle_eastern,turkish,turkish_middle_eastern,lebanese,0.96,0.43,true,browser_ddg
 65c66b2239a768508308af0c,Red Brick House,tower_hamlets,indian_south_asian,indian,east_asian,chinese,0.99,0.99,false,browser_ddg
 691b9f496f4dce19b6040e4d,Red Lion Noodle Bar / Red Lion Sushi Bar,greenwich,east_asian,noodles,east_asian,chinese,0.99,0.59,true,browser_ddg
+68024ac73952045ddd284038,Reemies Cakes,kensington_and_chelsea,cafe_dessert,dessert,cafe_dessert,cake,1.0,0.83,false,browser_ddg
 4ae2b056f964a5204f8f21e3,Regency cafe,westminster,british_irish,fish & chips,british_irish,british,0.99,0.78,false,browser_ddg
+58dc194bb3cdc839d4dae391,Renaissance Cafe,haringey,cafe_dessert,cafe,cafe_dessert,french,0.97,0.47,true,browser_ddg
 4d7f6ddc3633a093e5a68f9d,Rendez-Vous Caffe,bromley,cafe_dessert,coffee,cafe_dessert,cafe,0.98,0.45,true,browser_ddg
 662d02c8f8b247693c7c7c2d,Rex Cross,islington,other,international,italian,italian,1.0,0.99,false,browser_ddg
 4bbb37f87421a593408ac440,Riccardo's Sandwich Bar,islington,other,sandwich,other,international,0.94,0.74,false,browser_ddg
 68bef2b3e395534bc45d5be0,RICE & ROAST,westminster,turkish_middle_eastern,turkish,east_asian,chinese,0.74,0.72,false,browser_ddg
+4ad739bff964a5200a0921e3,Richoux,westminster,cafe_dessert,cafe,cafe_dessert,french,0.62,0.48,true,browser_ddg
 4da49dccc6e96ea82a06015e,Riding House Cafe,westminster,cafe_dessert,cafe,other,diner,0.42,0.34,true,browser_ddg
 6aa833f1b906470d7aab0ff6,Rio ice cream and cake,lewisham,cafe_dessert,ice cream,cafe_dessert,sri lankan,0.92,0.82,false,browser_ddg
 5342cca4498e0a5cf70699e7,Ripe Kitchen,camden,other,sandwich,cafe_dessert,cafe,0.87,0.82,false,browser_ddg
 4b61a0dbf964a520c01a2ae3,Ristorante Trevi,islington,other,sandwich,italian,italian,1.0,1.0,false,browser_ddg
 61391e3301e88621b4c8de45,Ritu,westminster,turkish_middle_eastern,lebanese,indian_south_asian,indian,0.99,1.0,false,browser_ddg
+5345556911d2e22f3d70652a,River Side East,newham,cafe_dessert,cafe,other,unknown,0.6,0.55,false,browser_ddg
 64a15c5612c0b34df421fb86,Roast Bistro,bromley,other,sandwich,other,american,0.8,0.66,false,browser_ddg
 5c968de56a5950002c8f6de2,Robata,westminster,southeast_asian,thai,east_asian,japanese,1.0,0.98,false,browser_ddg
 4d84fe1081fdb1f7bc4108c0,Rocca di papa,southwark,italian,pizza,italian,italian,1.0,0.87,false,browser_ddg
 4bdef33be75c0f475e5fc903,Rocket,tower_hamlets,italian,pizza,italian,italian,0.73,0.46,true,browser_ddg
 5a7a0ede79187110104a5816,RockIT Steakhouse,tower_hamlets,cafe_dessert,tea,other,steakhouse,0.45,0.99,false,browser_ddg
 63aaf270830d676a9fd4307c,Rodina 2 Restaurant,newham,chicken_burgers,barbecue,european_other,balkan,0.95,0.99,false,browser_ddg
+5cf25f0b98fbfc002c6d5f9c,Romeo,croydon,european_other,french,italian,italian,0.96,0.82,false,browser_ddg
 4d987c3d942ba093e49d858c,Roni's Bagel Bakery,camden,other,deli,cafe_dessert,bakery,0.56,0.7,false,browser_ddg
 694081d4b9c5366b7b28d4ca,Rosario Munch,greenwich,british_irish,british,turkish_middle_eastern,turkish,0.95,0.9,false,browser_ddg
 5867c2fc92ca4c7f6fc231dc,Rosie Chai,richmond_upon_thames,cafe_dessert,coffee,turkish_middle_eastern,lebanese,0.42,0.92,false,browser_ddg
 5205587c11d2e150538ff3bd,Round Square Chinese Restaurant,islington,southeast_asian,vietnamese,east_asian,chinese,0.94,0.85,false,browser_ddg
+661d05185bc76b3a30b29707,Route Strand,westminster,cafe_dessert,coffee,mediterranean,mediterranean,0.41,0.92,false,browser_ddg
 85318b30416661f155371940,Rowdy Burgers & Desserts,lewisham,chicken_burgers,burger,chicken_burgers,american,0.91,0.75,false,browser_ddg
+68d52ce090fab53c900bc9d9,Royal Hill Cafe,greenwich,cafe_dessert,tea,cafe_dessert,cafe,0.98,0.36,true,browser_ddg
 5f8b365528305816ba44d57a,Royal Mahal,wandsworth,indian_south_asian,indian,indian_south_asian,pakistani,1.0,0.84,false,browser_ddg
 4bb33482715eef3b520386bb,Royal Star Cafe,waltham_forest,other,regional,british_irish,cafe,0.44,0.38,true,browser_ddg
 5a7cb32fd3cce83c8157e08e,Royal Wings,lambeth,chicken_burgers,wings,chicken_burgers,fried chicken,1.0,0.71,false,browser_ddg
@@ -838,13 +1021,18 @@ e481f14e75d84a285eb9805e,Poonam Sweet Centre,ealing,cafe_dessert,dessert,cafe_de
 6612bba86382927d2943d5d9,Saffi Caffe,tower_hamlets,cafe_dessert,coffee,cafe_dessert,cafe,0.99,0.56,true,browser_ddg
 6584355f8ebc992dd2c0cf0c,Sagye Restaurant,tower_hamlets,east_asian,japanese,east_asian,korean,1.0,1.0,false,browser_ddg
 535e53f1498ef304aaa1faee,Sakana Sushi,tower_hamlets,east_asian,japanese,east_asian,sushi,1.0,0.79,false,browser_ddg
+655a31c0660b1b64ff500293,Sakurado,lambeth,cafe_dessert,dessert,cafe_dessert,japanese,0.89,0.62,false,browser_ddg
 4ac518ddf964a5207da920e3,Salloos,westminster,indian_south_asian,indian,indian_south_asian,pakistani,1.0,0.93,false,browser_ddg
 69d91bff1380b739bbdc2d2b,Samrat Tandoori Restaurant,merton,indian_south_asian,sri lankan,indian_south_asian,indian,0.99,0.84,false,browser_ddg
 541446ea498ef4057ae4d0d0,Sanctuary Cafe,camden,cafe_dessert,coffee,cafe_dessert,cafe,1.0,0.6,false,browser_ddg
+4c7a1f9597028cfa3663ddfe,Sandro's Sandwich Bar,westminster,cafe_dessert,cafe,other,sandwich,0.52,0.82,false,browser_ddg
 4bbcb6734e069c7449c89de3,Sandwich Express,westminster,other,sandwich,other,british,0.75,0.78,false,browser_ddg
+bdad712eb8e946770a9c8e33,Sangat By Chai Khana,barnet,cafe_dessert,bakery,turkish_middle_eastern,afghan,0.68,1.0,false,browser_ddg
 4acdda0cf964a52046cd20e3,Sapporo Ichiban,lewisham,east_asian,sushi,east_asian,japanese,1.0,0.97,false,browser_ddg
 51ea9530498eeabf3071e9b7,Saucy Sausage Cafe,croydon,cafe_dessert,cafe,british_irish,british,0.43,0.48,true,browser_ddg
+6714b097035a4e042a59aa3d,Savoy Fisheries,hammersmith_and_fulham,british_irish,seafood,british_irish,fish & chips,0.99,0.94,false,browser_ddg
 5286441f11d22cd8c5a07fbb,Sawmill Cafe,newham,cafe_dessert,coffee,cafe_dessert,cafe,0.95,0.63,false,browser_ddg
+543a4006498e0160fa0f6caa,Sawyer & Gray,islington,cafe_dessert,cafe,cafe_dessert,mediterranean,0.83,0.77,false,browser_ddg
 55dda9c3498e5710ef506ea2,Sb Seoul Bakery,camden,cafe_dessert,bakery,east_asian,korean,0.97,0.99,false,browser_ddg
 69f2213440fdf272dd70ab41,ScandiKitchen,westminster,cafe_dessert,coffee,cafe_dessert,cafe,0.96,0.31,true,browser_ddg
 532b3432498e98c2eb86a9b7,Sea Master,hounslow,east_asian,chinese,british_irish,fish & chips,0.89,0.91,false,browser_ddg
@@ -856,10 +1044,12 @@ e481f14e75d84a285eb9805e,Poonam Sweet Centre,ealing,cafe_dessert,dessert,cafe_de
 0704f6befcad437b2578e376,Shanghai suprise,southwark,italian,pizza,east_asian,chinese,0.97,0.98,false,browser_ddg
 67f2aaf9b026f13ed5f26ef1,Shawarma King,bromley,turkish_middle_eastern,kebab,turkish_middle_eastern,turkish,0.98,0.67,false,browser_ddg
 68bc8d94fd16d56ff775873a,Shayka's Creams & Cakes,croydon,cafe_dessert,dessert,cafe_dessert,caribbean,0.98,0.64,false,browser_ddg
+23e9772014af4da400b60214,Sherrards bakery,barnet,cafe_dessert,coffee,cafe_dessert,bakery,1.0,0.94,false,browser_ddg
 4be3a4de1dd22d7fbc4c97bd,Shirley Pop Inn Cafe,croydon,other,diner,cafe_dessert,unknown,0.6,0.45,false,browser_ddg
 6a022ac97e2cb2427d6b80c9,Shoo Loong Kan,city_of_london,east_asian,chinese,east_asian,sichuan,1.0,0.8,false,browser_ddg
 516697a2e4b048ec906a8af3,Shoryu Soho,westminster,east_asian,japanese,east_asian,ramen,1.0,0.91,false,browser_ddg
 6940830bb9c5366b7b2f9701,Shrooms City,lewisham,other,diner,african_caribbean,caribbean,0.71,0.9,false,browser_ddg
+39a9be07573042628972aed0,Shuq cafe,southwark,cafe_dessert,cafe,african_caribbean,ethiopian,0.92,0.91,false,browser_ddg
 6191517729e30d0cac808e15,Sichuan PoPo Chinese Restaurant,hammersmith_and_fulham,east_asian,chinese,east_asian,sichuan,1.0,0.61,false,browser_ddg
 5a2004013149b93b03588204,Sift Cakes,richmond_upon_thames,cafe_dessert,dessert,cafe_dessert,cake,0.91,0.43,true,browser_ddg
 9a1fc89885b441748b586313,Siirgista Bros,barnet,chicken_burgers,burger,chicken_burgers,american,0.74,0.64,false,browser_ddg
@@ -883,6 +1073,7 @@ d754cb9da9ec4b931b28ce0e,Souk Mediterranean,tower_hamlets,cafe_dessert,cafe,medi
 627e4e964b5d9c74e8ce5789,Soul,richmond_upon_thames,other,sandwich,cafe_dessert,cafe,0.61,0.54,true,browser_ddg
 69ad6a6c53fcfe41194ebc73,Soul Bowl Cafe,waltham_forest,cafe_dessert,cafe,cafe_dessert,vegetarian,0.36,0.85,false,browser_ddg
 5523bbc4498e1a6504e52887,Soul Flame,wandsworth,turkish_middle_eastern,kebab,turkish_middle_eastern,turkish,1.0,0.99,false,browser_ddg
+676ffcb3b76f322afd08e324,South Kensington Kitchen,kensington_and_chelsea,european_other,french,british_irish,international,0.61,0.41,true,browser_ddg
 63ed1012ed4fdf765dd0fd27,South london louie,southwark,cafe_dessert,coffee,cafe_dessert,cafe,0.97,0.58,true,browser_ddg
 4c55f2ca728920a1b5274985,Soyo,barnet,cafe_dessert,coffee,cafe_dessert,mediterranean,0.58,0.55,true,browser_ddg
 570a96cc498e15063ad5b7b2,SP Charcoal Grill,croydon,turkish_middle_eastern,kebab,turkish_middle_eastern,turkish,0.73,0.69,false,browser_ddg
@@ -898,11 +1089,16 @@ d754cb9da9ec4b931b28ce0e,Souk Mediterranean,tower_hamlets,cafe_dessert,cafe,medi
 5426fca3498eb5a73231b7e9,St Gabriel Cafe,lambeth,cafe_dessert,cafe,african_caribbean,ethiopian,1.0,1.0,false,browser_ddg
 60f2c38f45ca6e6886d204fd,St James's Kitchen,waltham_forest,cafe_dessert,dessert,cafe_dessert,breakfast,0.7,0.7,false,browser_ddg
 4b730782f964a520d9962de3,St John's Tavern,islington,mediterranean,tapas,british_irish,british,0.96,0.56,true,browser_ddg
+6230eea983b8c401a1e75598,Stablehand,westminster,european_other,french,british_irish,british,0.99,0.8,false,browser_ddg
 4cfa3051dccef04dbabcb39c,Station Cafe & Sandwich Bar,waltham_forest,cafe_dessert,cafe,cafe_dessert,sandwich,0.78,0.46,true,browser_ddg
 5e4027c16f25f0000718498c,Stella's Emporium,croydon,other,deli,mediterranean,greek,0.82,0.97,false,browser_ddg
+613e0ae4b4fa2e41c3bc622c,Stephanie’s,southwark,cafe_dessert,coffee,cafe_dessert,pizza,0.36,0.63,false,browser_ddg
 582369332735c10d02b2c71a,Sticky Mango,lambeth,east_asian,asian,southeast_asian,thai,0.99,0.61,false,browser_ddg
+655e4dbd4d8d162182f37298,Sticky mango (tower bridge) ltd,southwark,indian_south_asian,indian,southeast_asian,asian,1.0,0.86,false,browser_ddg
 64d28786edf27e5697d98030,Studio Gauthier,camden,other,international,east_asian,vegetarian,0.47,0.63,false,browser_ddg
+6443acc107dc234f9855112d,Stullen,westminster,cafe_dessert,bakery,cafe_dessert,cafe,0.98,0.61,false,browser_ddg
 65846cf67fab4e2874fac15d,Sugo82,hackney,italian,pasta,italian,italian,1.0,0.74,false,browser_ddg
+4ace2d38f964a520d6ce20e3,Sun & 13 Cantons Public House,westminster,east_asian,cantonese,british_irish,unknown,0.57,0.52,false,browser_ddg
 4faffd45e4b0ded866e61f82,Sun On Chinese Take Away,hackney,turkish_middle_eastern,kebab,east_asian,chinese,1.0,1.0,false,browser_ddg
 6574c468e16d3e6004d94493,Sunnyhill Thai Food,lambeth,chicken_burgers,fried chicken,southeast_asian,thai,1.0,1.0,false,browser_ddg
 4b6411a7f964a520ad9d2ae3,Sunshine & Ravioli,richmond_upon_thames,italian,italian,cafe_dessert,cafe,0.58,0.63,false,browser_ddg
@@ -934,19 +1130,25 @@ df2a2d6f954d4472fa24972f,T's Cafe Au Lait,tower_hamlets,other,sandwich,cafe_dess
 69409308b9c5366b7b7f89bb,Taste Maker,lewisham,chicken_burgers,burger,indian_south_asian,pakistani,0.8,0.95,false,browser_ddg
 4d349d608c42a1cda84ffc5d,Tasty Palace,bromley,other,street food,british_irish,fish & chips,0.68,0.93,false,browser_ddg
 6aa833dbf4ab3922ef5f01e3,Tasty Wings World,lambeth,chicken_burgers,wings,chicken_burgers,fried chicken,0.99,0.66,false,browser_ddg
+64d9deefa5fb8942a41e95bc,Tava,barnet,cafe_dessert,cafe,turkish_middle_eastern,turkish,0.42,0.5,true,browser_ddg
+67e1c9b2616ce93108f5b5ba,Tea Garden,tower_hamlets,cafe_dessert,cafe,indian_south_asian,bangladeshi,0.75,0.89,false,browser_ddg
 5db5dfa5caf3a30008fdaabf,Tea Stall,islington,cafe_dessert,tea,cafe_dessert,bubble tea,0.83,0.51,true,browser_ddg
+51d2db58498ec90230188582,Tea Terrace,wandsworth,cafe_dessert,cafe,cafe_dessert,tea,0.99,0.31,true,browser_ddg
 5823c2407b454a0e88aa65cc,Temper Soho,westminster,other,international,other,steakhouse,0.64,0.91,false,browser_ddg
 5e514847981b2400086e5af3,Temple of Seitan,camden,chicken_burgers,burger,other,vegetarian,0.39,0.62,false,browser_ddg
 4c114b82a9420f47bc817c51,Tendido Cero,kensington_and_chelsea,mediterranean,spanish,mediterranean,tapas,1.0,0.72,false,browser_ddg
 4f56124ce4b0861b328e9a5b,Terroni of Clerkenwell,camden,italian,italian,other,deli,0.49,0.85,false,browser_ddg
+4ba0b1c4f964a520f57737e3,Terry's cafe,southwark,cafe_dessert,cafe,british_irish,british,0.57,0.71,false,browser_ddg
 515c7ea7e4b0129954a7f0c3,Texas Jacks,bromley,chicken_burgers,steakhouse,latin_american,mexican,0.82,0.75,false,browser_ddg
 69d91cf61380b739bbddb4d9,Thai Siam At Purley Dragon,croydon,east_asian,chinese,southeast_asian,thai,1.0,0.91,false,browser_ddg
+4c5b3583d25320a170ffbf7a,Thanh Bistro,croydon,european_other,french,southeast_asian,vietnamese,1.0,1.0,false,browser_ddg
 4b9259e4f964a520d4f333e3,The Anchor & Hope,hackney,italian,italian,african_caribbean,jamaican,0.73,0.88,false,browser_ddg
 4ac518c3f964a52030a420e3,The Anchor & Hope,lambeth,other,regional,british_irish,british,0.99,0.9,false,browser_ddg
 4be808779a54a593506f0911,The Anthologist,city_of_london,chicken_burgers,american,other,unknown,0.57,0.51,false,browser_ddg
 4bdc94beccf52d7f5b6c786d,The Ashburnham Arms,greenwich,british_irish,fish & chips,british_irish,british,0.85,0.44,true,browser_ddg
 4acef39ef964a5201cd220e3,The Avalon,wandsworth,other,international,british_irish,british,1.0,0.87,false,browser_ddg
 686fb08557e702328d4dda82,The Baguette Deli,kensington_and_chelsea,other,deli,european_other,french,0.6,0.79,false,browser_ddg
+653e459dec7b1e1de93a8d5c,The Baklava Company London,tower_hamlets,cafe_dessert,cafe,cafe_dessert,mediterranean,0.87,0.47,true,browser_ddg
 6869249871d00d549ca40542,THE BARN Café,camden,european_other,french,cafe_dessert,coffee,0.95,0.88,false,browser_ddg
 5bb3a29b3ba767002cacd8c9,The Barrel Vault,camden,chicken_burgers,burger,british_irish,british,0.87,0.51,true,browser_ddg
 4acf9957f964a520d7d420e3,The Bell,tower_hamlets,southeast_asian,indonesian,british_irish,unknown,0.75,0.75,false,browser_ddg
@@ -962,6 +1164,7 @@ df2a2d6f954d4472fa24972f,T's Cafe Au Lait,tower_hamlets,other,sandwich,cafe_dess
 4f9a96a9e4b033dc2989932e,The Bull Steak Expert,camden,chicken_burgers,steakhouse,latin_american,argentinian,0.99,0.99,false,browser_ddg
 85f2ba2b5d508f088eb2e5c9,The Cave,richmond_upon_thames,turkish_middle_eastern,turkish,turkish_middle_eastern,persian,0.95,0.98,false,browser_ddg
 54282f98498e49927ee29f6e,The Cavendish,westminster,british_irish,gastropub,british_irish,british,0.97,0.52,true,browser_ddg
+501f685ae4b0f5050ce1c75d,the chef house kitchen,greenwich,cafe_dessert,cafe,cafe_dessert,british,0.66,0.81,false,browser_ddg
 641842fb2b577777f9e1a64d,The Clock Cafe,waltham_forest,cafe_dessert,cafe,cafe_dessert,romanian,0.95,0.66,false,browser_ddg
 aad403d377bc43eaefafd8d8,The Coal House Café,hackney,other,sandwich,cafe_dessert,cafe,0.84,0.65,false,browser_ddg
 5e493604aa5220000841b3ba,The Coffee Place & Breakfast,barnet,cafe_dessert,coffee,cafe_dessert,mediterranean,0.82,0.76,false,browser_ddg
@@ -978,7 +1181,9 @@ aad403d377bc43eaefafd8d8,The Coal House Café,hackney,other,sandwich,cafe_desser
 4ad85d94f964a520161121e3,The Eagle,hackney,chicken_burgers,burger,british_irish,british,0.89,0.45,true,browser_ddg
 5d7f97a2863de600076349db,The Elder Press LLP,hammersmith_and_fulham,cafe_dessert,coffee,cafe_dessert,cafe,0.98,0.61,false,browser_ddg
 6a416dcbe3b2d52574dc77f4,The Fleet Tavern,camden,mediterranean,mediterranean,british_irish,unknown,0.54,0.8,false,browser_ddg
+4df4c4a46284fefe8fc6c7c1,The Ginger Pig Café,hackney,cafe_dessert,cafe,british_irish,british,0.53,0.54,true,browser_ddg
 542f0c72498e62837faadf22,The Giraffe Cafe,camden,cafe_dessert,cafe,cafe_dessert,international,0.7,0.34,true,browser_ddg
+4b76c43df964a520a65d2ee3,The Grand Caffe Concerto,hammersmith_and_fulham,cafe_dessert,cafe,italian,italian,0.55,0.78,false,browser_ddg
 5ddd40b6342a0b000880b2f1,The Great Thai Grab&Go,westminster,other,sandwich,southeast_asian,thai,1.0,0.99,false,browser_ddg
 50e73ae8e4b07eb8bf1ec2ed,The Green Curry,wandsworth,indian_south_asian,indian,southeast_asian,thai,1.0,1.0,false,browser_ddg
 4d8c599c0bc3a1434fb397b7,The Green Hut,westminster,british_irish,british,cafe_dessert,sandwich,0.61,0.51,true,browser_ddg
@@ -994,15 +1199,20 @@ aad403d377bc43eaefafd8d8,The Coal House Café,hackney,other,sandwich,cafe_desser
 4c72a65f0e23b1f7ef4d1edc,The Jolly Badger,barnet,chicken_burgers,american,british_irish,british,0.77,0.61,false,browser_ddg
 4f3be67f6d860dd7f857480f,The Jugged Hare,city_of_london,other,regional,british_irish,british,1.0,0.92,false,browser_ddg
 50aed4ffe4b0a74d34319111,The Kebab Company,lambeth,turkish_middle_eastern,kebab,turkish_middle_eastern,turkish,0.74,0.76,false,browser_ddg
+4c4b72295609c9b693612091,The Lale Restaurant,greenwich,cafe_dessert,tea,turkish_middle_eastern,turkish,0.96,0.99,false,browser_ddg
 4cc42cb31e596dcbb39dcf67,The Larder at the Butler's Retreat,waltham_forest,other,sandwich,cafe_dessert,cafe,0.92,0.85,false,browser_ddg
+66fff9a2ac0f2e19854c3721,The Leaf,hackney,cafe_dessert,tea,cafe_dessert,malaysian,0.66,0.93,false,browser_ddg
 4ad635a4f964a520c20521e3,The Lord Nelson,hounslow,other,regional,british_irish,pizza,0.33,0.8,false,browser_ddg
 4d2e0418b97cb1f74dbd8b48,The Loving Hut,islington,other,international,other,vegetarian,0.48,0.56,true,browser_ddg
 4bf7ba405ec320a19a6f87d3,The Mandeville Arms,ealing,chicken_burgers,american,british_irish,british,0.73,0.52,true,browser_ddg
+68b87b04ff273f7515b75e8a,The Marlborough Head,westminster,european_other,european,british_irish,british,0.89,0.51,true,browser_ddg
 4adb3681f964a520f02421e3,The Marylebone,westminster,cafe_dessert,coffee,british_irish,unknown,0.49,0.5,true,browser_ddg
+59577ea559fe5c1d1e303451,The Marylebone Kitchen,westminster,cafe_dessert,breakfast,cafe_dessert,mediterranean,0.6,0.89,false,browser_ddg
 662998c1a2dc3738efe1c432,The merge,southwark,african_caribbean,caribbean,african_caribbean,african,0.98,0.77,false,browser_ddg
 4b801f80f964a520375430e3,The Metropolitan Bar,westminster,chicken_burgers,burger,british_irish,unknown,0.83,0.55,false,browser_ddg
 55fd9dc2498e201b2bda26d5,The Milk Float,tower_hamlets,cafe_dessert,cafe,other,hot dog,0.43,0.42,true,browser_ddg
 4b3dfea1f964a520b89725e3,The Minories,city_of_london,other,regional,british_irish,burger,0.87,0.7,false,browser_ddg
+57dd4e1ccd102f97e95e407d,The Moon And Maybe,ealing,cafe_dessert,coffee,cafe_dessert,cafe,0.99,0.48,true,browser_ddg
 5902357a1543c754e171102f,The Mountgrove Bothy,hackney,british_irish,british,other,international,0.78,0.72,false,browser_ddg
 5d288aefe0332c00234a0f47,The Muddy Puddle,hackney,other,vegetarian,latin_american,latin american,0.8,0.84,false,browser_ddg
 6043a30ea5e1404e287fb141,The Munch Plug,tower_hamlets,chicken_burgers,fried chicken,chicken_burgers,burger,0.91,0.56,true,browser_ddg
@@ -1015,8 +1225,12 @@ aad403d377bc43eaefafd8d8,The Coal House Café,hackney,other,sandwich,cafe_desser
 4ad86c31f964a5204e1121e3,The Old Eagle,camden,southeast_asian,thai,british_irish,unknown,0.68,0.6,false,browser_ddg
 4b4dc17cf964a520ebd626e3,The Parlour Bistro,hackney,european_other,french,mediterranean,mediterranean,0.41,0.76,false,browser_ddg
 6443cfa5cf85f71902c5698b,The Patio,merton,european_other,french,italian,italian,0.67,0.69,false,browser_ddg
+4bb9ebdbcf2fc9b621e6a002,The Pavilion Café,greenwich,italian,pizza,cafe_dessert,cafe,0.72,0.62,false,browser_ddg
+5943d1c9c97f284241c9238b,The Penny Drop,camden,cafe_dessert,cafe,cafe_dessert,coffee,1.0,0.69,false,browser_ddg
 4afc6d71f964a520942222e3,The Phoenix Public House,westminster,southeast_asian,vietnamese,british_irish,british,0.87,0.85,false,browser_ddg
 4c2b387d8ef52d7fa9f830ba,The Place To Eat,kensington_and_chelsea,other,international,east_asian,chinese,0.41,0.38,true,browser_ddg
+514248dce4b013872cf64bd6,The Popeseye Steak House,hammersmith_and_fulham,cafe_dessert,tea,british_irish,steakhouse,0.56,0.98,false,browser_ddg
+4aded4c6f964a520c97621e3,The Priory Arms,lambeth,latin_american,latin american,british_irish,british,0.87,0.57,true,browser_ddg
 4b770773f964a52000762ee3,The Railway Tavern,lambeth,chicken_burgers,burger,british_irish,unknown,0.86,0.68,false,browser_ddg
 51c840cb498efc7a499b6ecd,The Royal Quarter,westminster,other,international,cafe_dessert,british,0.43,0.56,true,browser_ddg
 67ccc500c12e7f3af0476890,The Rug Cafe,westminster,cafe_dessert,cafe,cafe_dessert,asian,0.83,0.64,false,browser_ddg
@@ -1026,34 +1240,49 @@ aad403d377bc43eaefafd8d8,The Coal House Café,hackney,other,sandwich,cafe_desser
 4acee315f964a52004d220e3,The Shepherdess,hackney,cafe_dessert,breakfast,cafe_dessert,cafe,0.98,0.49,true,browser_ddg
 68dbd17b4be26301535859db,The Sir Alexander Fleming,westminster,chicken_burgers,burger,british_irish,british,0.85,0.54,true,browser_ddg
 6465273a4df29f0515129915,The Skewer,islington,turkish_middle_eastern,kebab,turkish_middle_eastern,turkish,1.0,0.96,false,browser_ddg
+64a55964a7079b1c0e2a5936,The Snapery East,hackney,cafe_dessert,coffee,cafe_dessert,bakery,1.0,0.78,false,browser_ddg
+4c10a7d7ce640f47c3423a52,The Strand Cafe & Restaurant,hounslow,cafe_dessert,cafe,southeast_asian,thai,0.7,0.84,false,browser_ddg
 63cab540c6d53a0aa0c79966,The Taco House,haringey,european_other,french,latin_american,mexican,0.84,0.74,false,browser_ddg
 5638fe9660b2753ece75aa78,The Taj,bromley,mediterranean,greek,indian_south_asian,indian,1.0,0.97,false,browser_ddg
 4ac518c3f964a52034a420e3,The Ten Bells,tower_hamlets,chicken_burgers,burger,british_irish,british,0.95,0.58,true,browser_ddg
+501a5f15e4b0d92ed73ddafc,The Tin Shed,kensington_and_chelsea,cafe_dessert,breakfast,cafe_dessert,cafe,0.91,0.32,true,browser_ddg
 60a39c7d9a7d3a59fe6ab81c,The Tufnell Park Bakery,camden,turkish_middle_eastern,kebab,cafe_dessert,bakery,0.96,0.91,false,browser_ddg
 6513fd69ac0e9446c76ca0a7,The Veg Box Cafe,westminster,cafe_dessert,cafe,other,vegetarian,0.4,0.89,false,browser_ddg
+4da0353a2305a35de152c7af,The Waiting Room,lewisham,cafe_dessert,coffee,cafe_dessert,vegetarian,0.98,0.47,true,browser_ddg
 4c43099ece54e21e43770d1a,The Waterside Café,westminster,chicken_burgers,burger,cafe_dessert,cafe,0.77,0.73,false,browser_ddg
+4aeaedeaf964a520bfbc21e3,The Wet Fish Cafe,camden,cafe_dessert,cafe,british_irish,seafood,0.36,0.99,false,browser_ddg
 4c667b9caebea5932b3373d0,The Wick Cafe,hackney,cafe_dessert,cafe,british_irish,british,0.47,0.85,false,browser_ddg
 4b2449b4f964a520516524e3,The Windmill,lambeth,southeast_asian,thai,british_irish,unknown,0.7,0.67,false,browser_ddg
 4ac518c0f964a5209aa320e3,The Wolseley,westminster,other,regional,european_other,european,0.88,0.77,false,browser_ddg
 4b5769cbf964a520643628e3,The Woodman,haringey,chicken_burgers,burger,british_irish,british,0.88,0.78,false,browser_ddg
 62ee934c1aa75e4acdbb8c98,Third Culture Deli,hackney,cafe_dessert,coffee,other,deli,0.73,0.68,false,browser_ddg
+67682ca19aa2c350909adab0,THRIFTY BEANS,camden,cafe_dessert,coffee,cafe_dessert,italian,0.67,0.88,false,browser_ddg
 694092afb9c5366b7b7de6a6,TIA LIAH'S,brent,other,diner,latin_american,brazilian,0.98,0.99,false,browser_ddg
 506b2956e4b075fbf7f4c1d4,Tickle Me,lambeth,other,sandwich,african_caribbean,caribbean,0.91,0.88,false,browser_ddg
 662bf3fde73e0174b3605f1c,Tigers Diner,hammersmith_and_fulham,chicken_burgers,barbecue,chicken_burgers,diner,0.8,0.47,true,browser_ddg
 51d026e4498e44d6b26aadfd,Ting n Ting,merton,african_caribbean,jamaican,african_caribbean,caribbean,1.0,0.69,false,browser_ddg
 6895f0607bf4281bfc2f526e,Tiny Mammoth,tower_hamlets,cafe_dessert,coffee,cafe_dessert,dessert,1.0,0.68,false,browser_ddg
+6867e3a6dcd1513e9655e394,Tiny Mammoth,islington,cafe_dessert,coffee,cafe_dessert,bakery,1.0,0.77,false,browser_ddg
 5b9ad812033693002c9b655e,Titanic Kitchen & Lounge,waltham_forest,other,diner,turkish_middle_eastern,turkish,0.96,1.0,false,browser_ddg
 4d43e5afbbb1a1432a044072,Today's Cafe,croydon,cafe_dessert,cafe,british_irish,british,0.63,0.63,false,browser_ddg
 548488c0498ebc92c597ccc2,Toi And Moi Cafe,westminster,cafe_dessert,crepes,cafe_dessert,breakfast,0.96,0.22,true,browser_ddg
 4ccf10a5566aa0938abd30fd,Tokyo Express,newham,east_asian,chinese,east_asian,japanese,0.98,0.97,false,browser_ddg
+53d636f3498e3ba7e049b1d8,Tomtom Mess Hall,westminster,cafe_dessert,cafe,british_irish,british,0.35,0.45,true,browser_ddg
 4beaf6a7415e20a153b3e5bb,Tongdak / Noodle Foodle,merton,east_asian,noodles,east_asian,korean,0.94,0.61,false,browser_ddg
 673b9daa44a1e64c0d059e61,Tonkin Cafe,camden,cafe_dessert,cafe,southeast_asian,vietnamese,0.97,0.98,false,browser_ddg
+4c7abfd82d3ba143d74e92d0,Tooting Fish & Kebab,wandsworth,turkish_middle_eastern,kebab,turkish_middle_eastern,fish & chips,0.52,0.35,true,browser_ddg
 4c4d7968d667d13ac1e4e19e,Top Cafe,croydon,cafe_dessert,cafe,cafe_dessert,breakfast,0.9,0.69,false,browser_ddg
+3624cb23eda5471d0a33cf45,Top Chef Cafe,greenwich,cafe_dessert,cafe,cafe_dessert,british,0.52,0.6,false,browser_ddg
 66db399eae2003079dde8afe,Tora Bakery,ealing,cafe_dessert,bakery,cafe_dessert,greek,0.96,0.95,false,browser_ddg
+63e4d520bc088d3306f93325,Toscana,barnet,cafe_dessert,cafe,italian,italian,0.98,0.8,false,browser_ddg
 5c9d288731fd1400396d4ee1,Tower mangal restaurant and meze bar,southwark,turkish_middle_eastern,kebab,turkish_middle_eastern,turkish,1.0,0.98,false,browser_ddg
 62174ed3de8556236fd086b6,TRAMPOLINE,islington,indian_south_asian,sri lankan,cafe_dessert,cafe,0.89,0.67,false,browser_ddg
+4b4cbb25f964a5203dbc26e3,Trinity,lambeth,european_other,european,european_other,french,0.69,0.47,true,browser_ddg
 66eeb6b05ebee5298802a612,Triple Hot Spicy Café,westminster,cafe_dessert,cafe,southeast_asian,indonesian,0.98,1.0,false,browser_ddg
+621a1bc504502716a009f0d9,TRUEDAN,camden,cafe_dessert,tea,cafe_dessert,bubble tea,0.86,0.82,false,browser_ddg
+4b6d8900f964a520e57a2ce3,Truly Scumptious,camden,cafe_dessert,breakfast,cafe_dessert,cafe,0.98,0.66,false,browser_ddg
 5d43392fa5ef4c0008b34347,Tsaretta Spice,richmond_upon_thames,mediterranean,tapas,indian_south_asian,indian,0.87,0.97,false,browser_ddg
+64f6fd26228b495dfc8e362f,TT's Breakfast,lewisham,cafe_dessert,breakfast,african_caribbean,nigerian,1.0,1.0,false,browser_ddg
 4bc9b98d3740b713311d5f65,Tudor Barn,greenwich,cafe_dessert,cafe,british_irish,gastropub,0.86,0.5,true,browser_ddg
 58dfa8eb3f5a5c69076c35bd,Turie,westminster,cafe_dessert,cafe,other,international,0.33,0.66,false,browser_ddg
 58dfa8eb3f5a5c69076c35bd,Turie Cafe,westminster,cafe_dessert,cafe,other,international,0.35,0.73,false,browser_ddg
@@ -1061,27 +1290,35 @@ aad403d377bc43eaefafd8d8,The Coal House Café,hackney,other,sandwich,cafe_desser
 6630e81200b4563fdbd13ad9,U DESSERT,camden,cafe_dessert,dessert,cafe_dessert,taiwanese,0.68,0.73,false,browser_ddg
 67c44030bf740f0c23846068,Uchi Bake,hackney,cafe_dessert,cafe,cafe_dessert,japanese,0.59,0.72,false,browser_ddg
 53ad3eb0498e4c69d74d8f5a,UK Favourite Pizza And Chicken,barnet,chicken_burgers,fried chicken,chicken_burgers,pizza,0.39,0.75,false,browser_ddg
+5c5b0b45724750002ce5c9ca,Uncommon SW11,wandsworth,cafe_dessert,coffee,cafe_dessert,cafe,0.98,0.78,false,browser_ddg
 69a6f230ee9f4e74c5e477cc,Under The Canopy Play Cafe,camden,cafe_dessert,cafe,cafe_dessert,vegetarian,0.97,0.64,false,browser_ddg
 3de1bc8889264ba9a9ad583d,Unico Gelato & Caffé,kensington_and_chelsea,cafe_dessert,ice cream,cafe_dessert,italian,0.98,0.54,true,browser_ddg
 566848dc498e975491e61f10,Union Viet Cafe and Restaurant,southwark,cafe_dessert,cafe,southeast_asian,vietnamese,1.0,1.0,false,browser_ddg
+5687efc5498e2901b8dba49e,Urban Pantry,hounslow,cafe_dessert,cafe,cafe_dessert,british,0.96,0.57,true,browser_ddg
 4be1ed42a145c928f80a4f80,USA Chicken & Pizza,waltham_forest,chicken_burgers,fried chicken,chicken_burgers,american,0.96,0.37,true,browser_ddg
 644f9d9e6f5c81628767cc2e,Vanilla Bean Cafe,hammersmith_and_fulham,cafe_dessert,cafe,cafe_dessert,mediterranean,0.78,0.73,false,browser_ddg
+59e84e6b9de23b0e35bc6df5,Vanilla's Coffee,lewisham,cafe_dessert,coffee,cafe_dessert,indian,0.71,0.38,true,browser_ddg
 6940888bb9c5366b7b4d5041,Vapey cakes,southwark,cafe_dessert,dessert,cafe_dessert,bubble tea,0.75,0.71,false,browser_ddg
 4f214890e4b0b69d7859cbe3,Vera Cruz,lambeth,other,diner,turkish_middle_eastern,lebanese,0.59,0.95,false,browser_ddg
+68330585598eb94a0b24b94e,Vera's Shop,brent,cafe_dessert,coffee,cafe_dessert,bakery,0.98,0.63,false,browser_ddg
+5d074fbfe07550002c33c3bb,Vibe Cafe,barnet,cafe_dessert,cafe,cafe_dessert,turkish,0.67,0.7,false,browser_ddg
 d71f24597cbc47a58ba27f2d,Villa Shawarma & Grill/La Villa Pizza,waltham_forest,italian,pizza,turkish_middle_eastern,lebanese,0.7,0.82,false,browser_ddg
 644e90bb23e4f04b414efacd,Viva Falafel,westminster,turkish_middle_eastern,lebanese,turkish_middle_eastern,falafel,0.94,0.5,true,browser_ddg
+526175e4498e1daeea01a195,Vozars,lambeth,cafe_dessert,cafe,european_other,czech,0.67,0.6,false,browser_ddg
 4ad5c790f964a520750321e3,Wagamamas,camden,east_asian,asian,east_asian,japanese,0.99,0.42,true,browser_ddg
 5d7787c39a4ea10008e222a6,Wakey Wakey Cafe,lewisham,cafe_dessert,coffee,cafe_dessert,cafe,0.95,0.55,true,browser_ddg
 570f8ef0498e228c67a08173,Walter And Monty,city_of_london,other,salad,other,steakhouse,0.64,0.77,false,browser_ddg
 5c5c2847d1a402002c934b9e,Wandercrust,greenwich,other,street food,italian,pizza,0.73,0.76,false,browser_ddg
 67190be09bae5b4f01ecb601,Wang Gui Ren Hot Pot,city_of_london,east_asian,chinese,east_asian,hotpot,0.99,0.48,true,browser_ddg
 69d851d692738e3af65233ff,Weezie's,westminster,italian,italian,italian,pizza,1.0,0.96,false,browser_ddg
+5278f9b311d2ec151badd4bb,Well Street Kitchen,hackney,cafe_dessert,coffee,cafe_dessert,breakfast,0.89,0.37,true,browser_ddg
 53b69b7f498e3a0a0d26d4e0,Wellcome Cafe and Wellcome Kitchen,camden,cafe_dessert,coffee,cafe_dessert,european,0.42,0.32,true,browser_ddg
 5913089fb546181e0914b9de,Westerns Laundry,islington,british_irish,british,european_other,seafood,0.45,0.98,false,browser_ddg
 4b882b32f964a52095e431e3,Wetherspoons,westminster,chicken_burgers,burger,british_irish,unknown,0.7,0.72,false,browser_ddg
 58b975a0c30f797a72280a65,What the Pitta!,croydon,other,vegetarian,turkish_middle_eastern,turkish,0.73,0.48,true,browser_ddg
 62b7c1381942b67b28e75679,Wicked Fish,tower_hamlets,chicken_burgers,burger,british_irish,fish & chips,0.97,0.99,false,browser_ddg
 5c14f172e47b46002cb0ce2d,Wild Food Cafe,islington,cafe_dessert,cafe,cafe_dessert,vegetarian,0.58,0.82,false,browser_ddg
+5a0843ea82a7500769d41bee,Wild Thyme London,hammersmith_and_fulham,cafe_dessert,cafe,cafe_dessert,breakfast,0.95,0.41,true,browser_ddg
 4fbbf38ae4b005e6f2669dff,Wildwood,westminster,italian,pasta,italian,italian,0.98,0.64,false,browser_ddg
 50901545e4b0a324278d30fd,Wildwood Kitchen,camden,italian,pasta,italian,italian,1.0,0.82,false,browser_ddg
 4b96bbabf964a520fae034e3,Wine And Mousaka Restaurant,ealing,mediterranean,mediterranean,mediterranean,greek,0.95,1.0,false,browser_ddg
@@ -1093,6 +1330,7 @@ d71f24597cbc47a58ba27f2d,Villa Shawarma & Grill/La Villa Pizza,waltham_forest,it
 6a024aec74edbe387955da53,Yaash Peri Peri,croydon,chicken_burgers,peri peri,chicken_burgers,fried chicken,0.95,0.41,true,browser_ddg
 5c274bccacb00b002c9f875e,Yaz Restaurant,waltham_forest,turkish_middle_eastern,kebab,turkish_middle_eastern,turkish,0.98,0.98,false,browser_ddg
 55d0b9a0498ecaf056be2e36,YBR Cake,croydon,cafe_dessert,dessert,cafe_dessert,cake,1.0,0.87,false,browser_ddg
+514a1d7ee4b0310471dd846e,Yeha Noha Cafe Bar,croydon,european_other,polish,european_other,cafe,0.6,0.43,true,browser_ddg
 634c042b88b6b351726296fc,Yemanes,southwark,other,street food,african_caribbean,ethiopian,0.86,0.62,false,browser_ddg
 6a6381bb04437f209f9e9162,Yemen Land Restaurant,westminster,turkish_middle_eastern,arab,turkish_middle_eastern,yemeni,0.99,1.0,false,browser_ddg
 5e0b750062a625000894fc3b,Yi Fang Tea,tower_hamlets,cafe_dessert,tea,cafe_dessert,bubble tea,0.87,0.55,true,browser_ddg
@@ -1102,11 +1340,14 @@ d71f24597cbc47a58ba27f2d,Villa Shawarma & Grill/La Villa Pizza,waltham_forest,it
 59e0eca9c0cacb6488e5a1c9,Yum Bun,tower_hamlets,other,street food,east_asian,chinese,0.96,0.72,false,browser_ddg
 5922e712c4df1d570812a91e,Yuma Sushi,ealing,east_asian,japanese,east_asian,sushi,1.0,0.78,false,browser_ddg
 63e7ba0afaa97f58fa46bf33,YUMI BUBBLE TEA/ASIAN NOODLE BAR,camden,east_asian,noodles,east_asian,bubble tea,0.94,0.45,true,browser_ddg
+69409556b9c5366b7b8c977b,Yummies,greenwich,cafe_dessert,ice cream,cafe_dessert,fried chicken,0.31,0.62,false,browser_ddg
 64666ae87805542ec25407bd,Yun Gui Chuan Rice Noodle Restaurant,tower_hamlets,east_asian,chinese,east_asian,cantonese,1.0,0.44,true,browser_ddg
 4feb4426e4b025517c24c32a,Zack's,kensington_and_chelsea,mediterranean,mediterranean,mediterranean,greek,0.82,0.71,false,browser_ddg
 658e9c95fa0a2329773cb140,Zaza Cafe Bistro,barnet,cafe_dessert,cafe,italian,italian,0.55,0.8,false,browser_ddg
+5d5d20f91be636000890f242,Ziggy Green,westminster,cafe_dessert,coffee,other,unknown,0.62,0.59,false,browser_ddg
 4dbdb5370437955ec053968f,Ziyafet,greenwich,mediterranean,greek,turkish_middle_eastern,turkish,0.95,1.0,false,browser_ddg
 685d3b6dc797ec7458032f83,Zoha,hackney,cafe_dessert,cafe,turkish_middle_eastern,turkish,0.52,0.93,false,browser_ddg
+68248849927cdd505841999c,Zoo Treats,westminster,cafe_dessert,cafe,cafe_dessert,coffee,0.99,0.58,true,browser_ddg
 662a91c56671070acad08ce6,贪吃兔 Chubby Bunny,camden,italian,italian,east_asian,unknown,0.52,0.26,false,browser_ddg
 4f43a0f4e4b058e77cc37e4e,100 Wardour Street,westminster,,,unknown,european,0.49,0.64,true,browser_ddg
 60ca69e19a779c2e1c9958c5,89 Social,islington,,,italian,italian,0.89,0.97,false,searchapi_ddg
@@ -1126,6 +1367,7 @@ d71f24597cbc47a58ba27f2d,Villa Shawarma & Grill/La Villa Pizza,waltham_forest,it
 5e15aa2fadc5980008f50ab4,Majesty Lounge,tower_hamlets,,,cafe_dessert,unknown,0.36,0.47,true,browser_ddg
 571fd206498ee3255e2f0e69,MAP Maison,hackney,,,mediterranean,tapas,0.66,0.91,false,browser_ddg
 69408bf8b9c5366b7b5ce86d,Mind the Brew,brent,,,cafe_dessert,unknown,0.97,0.49,false,browser_ddg
+5cba1d2ac876c80039dd9838,Oystercatcher Greenwich,greenwich,,,british_irish,british,0.99,0.85,false,browser_ddg
 5202bb10498e61d1fa61233a,Peckham Pelican,southwark,,,italian,unknown,0.34,0.43,true,browser_ddg
 5b2c4171efa82a002c674001,Regents Lounge,tower_hamlets,,,cafe_dessert,unknown,0.6,0.68,false,browser_ddg
 4c53078afd2ea59379e5c927,Riverfront Restaurant,lambeth,,,british_irish,british,0.5,0.59,true,browser_ddg

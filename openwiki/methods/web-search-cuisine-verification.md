@@ -1405,6 +1405,25 @@ provider is disabled mid-run, the queue is empty, or the resolver errors.
 - Resolutions 1,794 → **2,594**; overrides 818 → **1,142** (+324, 81
   `needs_review=true`); review queue 640.
 
+### London-wide medium tier, chunks 5–7 (2026-12-13)
+
+| | rows | change | backfill | confirm | no_evidence |
+|---|---|---|---|---|---|
+| chunk 5 | 200 | 79 | 0 | 119 | 2 |
+| chunk 6 | 200 | 88 | 0 | 109 | 3 |
+| chunk 7 | 200 | 74 | 1 | 99 | 26 |
+| **total** | **600** | **241** | **1** | **327** | **31** |
+
+- Edit rate 40%; 165 needs_review; all 24 authorities. **The medium bucket
+  is exhausted.** Chunk 7 was 153 medium + 47 low rows.
+- Chunk 7's no_evidence spike (26) is not a retrieval failure. Every row
+  had 5 DDG results. These are tail rows whose labels are
+  already specific (french, italian, tea, coffee), where Jev found no
+  confirming cuisine (18 judged `unknown`).
+- Still 0 credits: 1,970 consecutive keyless searches.
+- Resolutions 2,594 → **3,194**; overrides 1,142 → **1,384** (+242, 76
+  `needs_review=true`); review queue 805. Remaining: **1,169 low-bucket rows**.
+
 # Prioritising which POIs to search (2026-12-02)
 
 Web searches cost credits, so the 607 processed non-chain rows were treated as
