@@ -219,6 +219,30 @@ Pass-2 `combine_boroughs.py` over the 24-authority build:
 - Payload diff: `london.json` and the five original `borough_<tag>.json`
   files; `overview.json` and `streets.pmtiles` are byte-unchanged.
 
+# Refresh with the high-risk 24-authority tier (2026-12-13)
+
+Overrides 345 → **562** rows (+217 from the 311-venue `high` tier of the
+24-authority queue). The export now carries `fsq_place_id`, which the builder
+prefers over the name+street inventory join.[^builder] Pass-2
+`combine_boroughs.py`:
+
+- Per-frame sums: applied 524, backfill 7, already 7, stale 9, chain_skipped
+  45, applied needs_review 158. **All 24 frames now receive edits**:
+  Westminster 33, Lambeth 16, Waltham Forest 16, Southwark 15, …; the original
+  five got 30–88 each.
+- **530 union venues** carry `cuisine_source="web"` (was 309).
+- Raw Simpson changed on **92** streets; 692 rankable before and after.
+  **New raw-Simpson #1: High Road (NW10)** 0.891 (30 venues). High Road
+  Leytonstone fell 0.893 → 0.888 (now #3, behind Clapham High Street 0.888).
+  Top-20 churn: The Vale (#3 entity) and Bethnal Green Road entered;
+  Knight's Hill and Eltham High Street left.
+- Largest raw-rank moves: risers Surrey Street (#2 entity) 137 → 33
+  (0.840 → 0.864) and White Post Lane 189 → 90; fallers Balham Hill
+  161 → 356 (0.833 → 0.778) and New Broadway 219 → 462.
+- Rarity-weighted (fine) leader is still Chalk Farm Road, now 22.92.
+- Payload diff: `london.json` + 22 borough files; `overview.json` and
+  `streets.pmtiles` unchanged.
+
 # Caveats
 
 - The full edit export (`results/cuisine_changes.csv`), the ambiguous-venue

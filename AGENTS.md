@@ -513,16 +513,21 @@ The full Zones 1–3 build supersedes the five-borough figures above
   borough files) **+ 6.91 MiB PMTiles**; first-load transfer **~1.9 MiB**
   (index gzip 1.08 + overview gzip 0.12 + ~0.72 tiles). A
   `--include-features` build restores the old 57.71 MiB payload.
-- Raw Simpson top: High Road Leytonstone 0.893 (54); length-adjusted: Stoney
+- Raw Simpson top: High Road (NW10) 0.891 (30) since the 2026-12-13 cuisine
+  edits (High Road Leytonstone was 0.893, now 0.888); length-adjusted: Stoney
   Street 1.217; kinds/100 m: George Street (CR0) 3.943 (34).
-- **309 venues carry `cuisine_source="web"`** (345 override rows; the
-  browser_ddg top-300 batch on 2026-12-13 added 147). The ambiguous-cuisine
-  inventory now covers all 24 authorities: 4,361 primary non-chain venues,
-  908 resolved, **3,451 queued** (311 high / 1,923 medium / 1,217 low risk).
+- **530 venues carry `cuisine_source="web"`** (562 override rows; the
+  2026-12-13 browser_ddg batches added 147 + 217). The ambiguous-cuisine
+  inventory covers all 24 authorities: 4,361 primary non-chain venues, 1,224
+  resolved (all `high`-risk rows done), **3,138 still queued** (medium + low
+  risk, after duplicate-venue dedupe).
 - Rebuilding the inventory can **re-assign venues to other streets**, so
   never join edits on `(name, street)` alone. The export carries
-  `fsq_place_id` and `build_cuisine_overrides.py` prefers it.
-- **Rarity-weighted top:** Chalk Farm Road 22.3 (57); family-lens: Totterdown
+  `fsq_place_id` and `build_cuisine_overrides.py` prefers it. The inventory
+  can also hold one venue twice under different streets: the resolver dedupes
+  selection and `--skip-existing` on name+street **or** FSQ id+name
+  (`venue_keys()`).
+- **Rarity-weighted top:** Chalk Farm Road 22.9 (57); family-lens: Totterdown
   Street 10.4 (8) — effective cuisine count with city-wide rarity weights
   (fine 120 labels, cap at ≤10 venues); nearly length-neutral (r = 0.12).
   See `openwiki/methods/rarity-weighted-diversity.md`.

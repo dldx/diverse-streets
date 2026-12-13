@@ -1305,6 +1305,45 @@ inventoried. After this batch, 579 queue rows remain (261 `medium`, 318
   outside the repo. Stale hardcoded "607" counts in
   `analyse_cuisine_priority.py` output now use the live row count.
 
+### High-risk tier of the 24-authority queue via `browser_ddg` (2026-12-13)
+
+All 311 `high` rows of the rebuilt queue (`data/cuisine_priority_high.csv`)
+ran in three `--skip-existing` chunks with the same keyless settings as the
+top-300 batch (`--max-scrapes 60`). Resolutions went 908 → **1,224** rows.
+
+| | rows | change | confirm | no_evidence | needs_review | scrapes |
+|---|---|---|---|---|---|---|
+| chunk 1 | 100 | 78 | 18 | 4 | 29 | 42 |
+| chunk 2 | 100 | 63 | 31 | 6 | 32 | 38 (+1 empty) |
+| chunk 3 | 116 | 76 | 36 | 4 | 38 | 46 (+2 failed, 1 empty) |
+| **total** | **316** | **217** | **85** | **14** | **99** | 126 used |
+
+- 0 credits, 0 errors, 0 zero-result searches.
+- **Change rate 69%** (78% in chunk 1, against the model's 81.5% in-sample
+  expectation for the top 100). The risk model transfers to Zone 3.
+- Change confidence: 77 ≥ 0.8, 70 in 0.6–0.8, 70 < 0.6. 51 of the 217 stay
+  within the current family. Mostly Zone 3: Westminster 48, Southwark 25,
+  Lambeth 22, Waltham Forest 19 of the 316.
+- Dominant correction: FSQ "Sandwich Spot" venues labelled `other/sandwich`
+  that are really cafés/delis/bakeries (25 of chunk 1's 78 changes).
+  Resolved `other/sandwich` rows overall: 54 change / 17 confirm / 3
+  no_evidence, 33 of the changes to `cafe_dessert`. Only 24 such rows remained
+  unprocessed, so a mapping-rule fix was not worth it.
+- **Duplicate-venue gotcha:** 316 rows for 311 queue entries. The inventory
+  holds some venues twice under different streets (same `fsq_place_id` +
+  name), and the resolver deduped only on `(name, street)`, so 5 venues were
+  searched twice. 4 pairs disagreed (change vs confirm: Cardinals of Mayfair,
+  L'Express City, M'eat the Vegans, Cafe mondo); 3 such pairs already existed
+  among the first 607 rows. In combine, the `change` wins, since the override
+  matches every record with that FSQ id.
+  **Fix:** `venue_keys()` in `resolve_cuisine_web.py` dedupes the selection
+  *and* `--skip-existing` on name+street **or** FSQ id+name. A dry run on the
+  remaining queue then skips 100 repeat venue rows (3,138 to go).
+- Export: 563 edits (556 change + 7 backfill), review queue 347. Overrides
+  345 → **562** rows (+217, 65 of them `needs_review=true`, 22 boroughs; no
+  FSQ id carries two different new labels). Payload effect:
+  [cuisine edits refresh](/results/cuisine-edits-pipeline.md).
+
 # Prioritising which POIs to search (2026-12-02)
 
 Web searches cost credits, so the 607 processed non-chain rows were treated as

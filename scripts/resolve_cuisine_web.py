@@ -743,6 +743,19 @@ def queue_match(row: dict, fsq_name: set[tuple[str, str]],
     return False
 
 
+def venue_keys(row: dict) -> set[tuple[str, str]]:
+    """Identity keys of one venue row: ``("ns", name|street)`` and, when an FSQ
+    id is present, ``("fsq", id|name)``. Two rows are the same venue if they
+    share any key."""
+    name = (row.get("name") or "").strip()
+    street = (row.get("street") or "").strip()
+    fsq = (row.get("fsq_place_id") or "").strip()
+    keys = {("ns", f"{name}|{street}")}
+    if fsq and name:
+        keys.add(("fsq", f"{fsq}|{name.lower()}"))
+    return keys
+
+
 def row_selected(row: dict, flags: list[str], include_all: bool) -> bool:
     if include_all:
         return True
@@ -1159,14 +1172,18 @@ def main() -> None:
                                      (r.get("street") or "")))
     # Output rows are merged by (name, street); skip duplicate input rows so a
     # venue is fetched/judged once (and one duplicate cannot overwrite another).
+    # The inventory can hold one venue twice under different streets (same
+    # fsq_place_id + name), so dedupe on both keys: searching it twice spends a
+    # second judgment and can yield conflicting change/confirm verdicts.
     seen: set[tuple[str, str]] = set()
     deduped: list[dict] = []
     for r in selected:
-        key = ((r.get("name") or "").strip(), (r.get("street") or "").strip())
-        if key in seen:
+        keys = venue_keys(r)
+        if keys & seen:
             continue
-        seen.add(key)
+        seen |= keys
         deduped.append(r)
+    n_dupes = len(selected) - len(deduped)
     selected = deduped
     # With --skip-existing, drop rows already resolved in the output file so a
     # repeated `--limit N` run processes the NEXT N unprocessed rows.
@@ -1176,17 +1193,16 @@ def main() -> None:
         if out_exists.exists():
             with out_exists.open(encoding="utf-8") as fh:
                 for r in csv.DictReader(fh):
-                    existing_keys.add(((r.get("name") or "").strip(),
-                                       (r.get("street") or "").strip()))
-        selected = [r for r in selected
-                    if ((r.get("name") or "").strip(),
-                        (r.get("street") or "").strip()) not in existing_keys]
+                    existing_keys |= venue_keys(r)
+        selected = [r for r in selected if not (venue_keys(r) & existing_keys)]
     if args.limit:
         selected = selected[: args.limit]
 
     print(f"input         : {args.input_csv} ({len(rows)} rows)")
     print(f"selected      : {len(selected)} rows"
           f" (flags={flags or 'any'}{', --all' if args.all else ''})")
+    print(f"duplicates    : {n_dupes} repeat venue rows skipped "
+          f"(same name+street or fsq_place_id+name)")
     print(f"chains        : {'excluded' if args.exclude_chains else 'included'}"
           f" ({n_chains_dropped} dropped)")
     if queue_report:
