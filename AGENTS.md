@@ -109,11 +109,11 @@ PII-minimal) on every run; use `--no-cuisine-edits` to reproduce the pre-edit
 baseline.
 
 ```sh
-# 1. combined inventory (pass 1)
-uv run scripts/combine_boroughs.py --no-cuisine-edits
+# 1. unedited combined inventory (pass 1) into gitignored data/ so the published payload is untouched
+uv run scripts/combine_boroughs.py --no-cuisine-edits --no-pmtiles --outdir data/pass1_noedits --venues-out data/london_venues_noedits.csv --streets-out data/london_streets_noedits.csv --cuisine-audit-out data/pass1_noedits/cuisine_edits_applied.csv
 # 2. ambiguous-cuisine inventory (adds the chain flag) + priority queue
-uv run scripts/find_ambiguous_cuisine.py --venues results/london_venues.csv --parquet data/fsq_places_gb.parquet --out results/ambiguous_cuisine_pois.csv
-uv run scripts/analyse_cuisine_priority.py --resolutions results/cuisine_web_resolutions_full.csv --inventory results/ambiguous_cuisine_pois.csv --venues results/london_venues.csv --out results/cuisine_priority_queue.csv
+uv run scripts/find_ambiguous_cuisine.py --venues data/london_venues_noedits.csv --parquet data/fsq_places_gb.parquet --out results/ambiguous_cuisine_pois.csv
+uv run scripts/analyse_cuisine_priority.py --resolutions results/cuisine_web_resolutions_full.csv --inventory results/ambiguous_cuisine_pois.csv --venues data/london_venues_noedits.csv --out results/cuisine_priority_queue.csv
 # 3. resumable web pass (chains excluded by default) — see the script for all flags
 uv run scripts/resolve_cuisine_web.py --provider firecrawl --fallback-provider searchapi_ddg --max-fallbacks 8 --venue-format --scrape-low --max-scrapes 20 --queue results/cuisine_priority_top300.csv --skip-existing --limit 100 --out results/cuisine_web_resolutions_full.csv --workers 3 --rpm 8 --no-scrape
 #    keyless alternative (no Firecrawl/SearchApi): local Chrome on :9222 does search + scrape
@@ -516,9 +516,12 @@ The full Zones 1–3 build supersedes the five-borough figures above
 - Raw Simpson top: High Road Leytonstone 0.893 (54); length-adjusted: Stoney
   Street 1.217; kinds/100 m: George Street (CR0) 3.943 (34).
 - **309 venues carry `cuisine_source="web"`** (345 override rows; the
-  browser_ddg top-300 batch on 2026-12-13 added 147). Only the original five
-  boroughs have been inventoried for ambiguous cuisine: 579 lower-risk queue
-  rows remain there, and the 19 Zone-3 authorities are still to do.
+  browser_ddg top-300 batch on 2026-12-13 added 147). The ambiguous-cuisine
+  inventory now covers all 24 authorities: 4,361 primary non-chain venues,
+  908 resolved, **3,451 queued** (311 high / 1,923 medium / 1,217 low risk).
+- Rebuilding the inventory can **re-assign venues to other streets**, so
+  never join edits on `(name, street)` alone. The export carries
+  `fsq_place_id` and `build_cuisine_overrides.py` prefers it.
 - **Rarity-weighted top:** Chalk Farm Road 22.3 (57); family-lens: Totterdown
   Street 10.4 (8) — effective cuisine count with city-wide rarity weights
   (fine 120 labels, cap at ≤10 venues); nearly length-neutral (r = 0.12).

@@ -9,9 +9,13 @@ addresses, postcodes and streets, so it is gitignored. ``combine_boroughs.py``
 applies ``results/cuisine_overrides.csv`` instead, which is committed. This
 script derives it:
 
-1. join each change/backfill to ``results/ambiguous_cuisine_pois.csv`` on
-   ``(name, street)`` (trimmed) to recover ``fsq_place_id`` — one output row per
-   distinct FSQ id, so duplicate inventory records that share an id collapse;
+1. take each change/backfill's ``fsq_place_id`` from the export (copied from
+   the resolution row, i.e. the id the venue was searched under). Only when
+   it is missing (exports made before the column existed), join to
+   ``results/ambiguous_cuisine_pois.csv`` on ``(name, street)`` (trimmed),
+   one output row per distinct FSQ id. The export id is preferred because a
+   rebuilt inventory can re-assign a venue's street (e.g. the 24-authority
+   build moved two venues), which breaks the name+street join;
 2. keep only ``OVERRIDE_COLUMNS`` (no address / postcode / street);
 3. drop identical rows, keeping the export's order (change/backfill, then
    name), so a refresh only appends/moves the new edits in the diff.
@@ -63,7 +67,8 @@ def main() -> None:
     out: dict[tuple, dict] = {}
     unmatched = multi = 0
     for row in changes:
-        ids = fsq_ids.get(key(row)) or [""]
+        own = (row.get("fsq_place_id") or "").strip()
+        ids = [own] if own else (fsq_ids.get(key(row)) or [""])
         unmatched += ids == [""]
         multi += len(ids) > 1
         for fsq in ids:

@@ -1261,14 +1261,49 @@ resolved 3 `no_evidence` rows (2 to `change`, 1 to `confirm`, e.g.
   `needs_review=true`), 0 without an inventory match, and the old 198 rows
   untouched.
 
-**Coverage gap (open):** the ambiguous-cuisine inventory and priority queue
-date from the five-borough build (camden, hackney, haringey, islington,
+**Coverage gap (closed later the same day, see below):** the ambiguous-cuisine
+inventory and priority queue dated from the five-borough build (camden, hackney, haringey, islington,
 tower_hamlets). The 19 authorities added in the
 [Zone 3 expansion](/results/zone-3-expansion-plan.md) have never been
 inventoried. After this batch, 579 queue rows remain (261 `medium`, 318
 `low`), all in the original five boroughs. Covering Zone 3 needs a pass-1
 `combine_boroughs.py --no-cuisine-edits`, then `find_ambiguous_cuisine.py` and
 `analyse_cuisine_priority.py` on the 24-authority `london_venues.csv`.
+
+### 24-authority inventory and queue rebuild (2026-12-13)
+
+- **Pass 1** ran `combine_boroughs.py --no-cuisine-edits` with every output
+  redirected to gitignored `data/` (`--outdir data/pass1_noedits
+  --venues-out data/london_venues_noedits.csv --no-pmtiles`), so the
+  published payload stayed untouched. Result: 35,734 venues.
+- **Inventory** (`find_ambiguous_cuisine.py`): 22,066 FSQ-matched venues;
+  6,901 flagged rows (3,321 multi-cuisine, 701 late-label, 3,301 conflict,
+  858 backfill); 6,246 `primary_ambiguous`. **Pool: 4,361 primary non-chain**,
+  up from 1,492 in the five-borough inventory. Westminster alone has 657.
+- **Street reassignment gotcha:** the rebuilt inventory moved some venues to
+  other streets (Bentore: Marsh Wall → Harbour Exchange Square; Coffee Lovers:
+  Dalston Lane → Station Approach). Joining edits on `(name, street)` then
+  loses their `fsq_place_id`. Fix: `export_cuisine_review.py` now writes
+  `fsq_place_id` (copied from the resolution row), and
+  `build_cuisine_overrides.py` prefers it, falling back to the inventory join
+  only for older exports. Both paths reproduce the committed files byte for
+  byte. Only 808 of the 908 resolved rows still match the new inventory by
+  `(name, street)`, but all 908 match by FSQ id + name.
+- **Priority model** (`analyse_cuisine_priority.py`, retrained on 908 rows:
+  37.3% change, 38.1% actionable, 7.7% no_evidence): 908/908 rows joined to
+  the inventory. **Unprocessed pool 3,451** after deduping 98 duplicate
+  venue rows: 311 `high`, 1,923 `medium`, 1,217 `low`. 0 overlap with
+  processed rows.
+  - Operating points from in-sample validation (optimistic): top 100 → 81.5%
+    actionable expected; top 300 → 62.0%; whole pool → 38.1% (≈ 1,315
+    actionable edits if the rate transfers).
+  - The top 311 (`high`) skew to Zone 3: Westminster 47, Southwark 23,
+    Lambeth 22, Waltham Forest 19. The top of the queue is `other/sandwich`
+    with `cuisine_conflict`, risk 85.1.
+- Rewrote `results/cuisine_priority_top100.csv` / `_top300.csv` from the new
+  queue (all `high`; min risk 61.4 / 48.1). Old five-borough files are kept
+  outside the repo. Stale hardcoded "607" counts in
+  `analyse_cuisine_priority.py` output now use the live row count.
 
 # Prioritising which POIs to search (2026-12-02)
 

@@ -188,7 +188,20 @@ and writes the combined inventory + an initial payload. Inputs: each
 
 ## 9. Web-search cuisine verification (optional enrichment)
 
-See the next section. It consumes `results/london_venues.csv`.
+See the next section. It consumes an **unedited** combined venue CSV. Once
+the payload carries overrides, `results/london_venues.csv` is the *edited*
+pass-2 output, so rebuild the baseline into gitignored `data/` instead of
+overwriting the published payload:
+
+```sh
+uv run scripts/combine_boroughs.py --no-cuisine-edits --no-pmtiles \
+  --outdir data/pass1_noedits --venues-out data/london_venues_noedits.csv \
+  --streets-out data/london_streets_noedits.csv \
+  --cuisine-audit-out data/pass1_noedits/cuisine_edits_applied.csv
+```
+
+and pass `--venues data/london_venues_noedits.csv` to the inventory and
+priority steps below (2026-12-13 24-authority rebuild).
 
 ## 10. Combine (pass 2, final)
 
@@ -236,7 +249,9 @@ Local, read-only analysis over already-processed rows, the inventory and the
 venue inventory. Writes `results/cuisine_priority_queue.csv` (gitignored) and
 prints outcome statistics + the change-risk model. The operator copies the top
 slice into `results/cuisine_priority_top100.csv` / `_top300.csv` alongside the
-full queue.
+full queue. The queue carries `fsq_place_id`, so the resolver's `--queue`
+matches on FSQ id + name first, which survives street reassignments between
+builds.
 
 ## 3. Resolve (web search + Jev)
 

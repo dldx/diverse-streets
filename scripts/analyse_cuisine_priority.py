@@ -6,17 +6,17 @@
 
 This is a local, read-only analysis over three committed/ignored result files:
 
-  results/cuisine_web_resolutions_full.csv  607 processed non-chain rows
+  results/cuisine_web_resolutions_full.csv  processed non-chain rows
   results/ambiguous_cuisine_pois.csv        the ambiguous-cuisine inventory
   results/london_venues.csv                 per-venue provenance / match fields
 
 It answers three questions:
 
-1. What are the review/outcome statistics of the 607 processed POIs, and which
+1. What are the review/outcome statistics of the processed POIs, and which
    inventory features predict a cuisine *change*?
 2. Can an interpretable decision tree turn those features into a simple risk
    score (0-100) for "searching this venue is worth a credit"?
-3. Which of the ~915 unprocessed non-chain, primary-ambiguous POIs should be
+3. Which of the unprocessed non-chain, primary-ambiguous POIs should be
    searched first?
 
 Outputs a printed report and ``results/cuisine_priority_queue.csv`` (gitignored:
@@ -563,7 +563,7 @@ def part1(df: pd.DataFrame) -> dict[str, pd.Series]:
         )
 
     print(
-        f"\nBase rates (all 607): change {pct(df.is_change.mean())}, "
+        f"\nBase rates (all {len(df)}): change {pct(df.is_change.mean())}, "
         f"actionable {pct(df.is_actionable.mean())}, "
         f"no_evidence {pct(df.is_no_evidence.mean())}."
     )
@@ -772,7 +772,7 @@ def build_reason(
 
 
 def validate(scored: pd.DataFrame) -> pd.DataFrame:
-    print("\n== Validation on the 607 processed rows (in-sample; optimistic) ==")
+    print(f"\n== Validation on the {len(scored)} processed rows (in-sample; optimistic) ==")
     n = len(scored)
     total_actionable = int(scored.is_actionable.sum())
     base = scored.is_actionable.mean()

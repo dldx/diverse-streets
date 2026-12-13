@@ -30,7 +30,7 @@ from pathlib import Path
 
 
 CHANGES_COLUMNS = [
-    "name", "address", "postcode", "borough_tag", "street",
+    "fsq_place_id", "name", "address", "postcode", "borough_tag", "street",
     "current_family", "current_specific",
     "new_family", "new_specific", "new_family_conf", "new_specific_conf",
     "cuisine_source", "provider_used", "recommendation",
