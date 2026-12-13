@@ -1344,6 +1344,37 @@ top-300 batch (`--max-scrapes 60`). Resolutions went 908 → **1,224** rows.
   FSQ id carries two different new labels). Payload effect:
   [cuisine edits refresh](/results/cuisine-edits-pipeline.md).
 
+### Per-borough quota for the Zone-3 authorities (2026-12-13)
+
+The `high` tier is a single London-wide risk cut-off, not a per-borough share.
+After it, the original five boroughs had 57–74% of their ambiguous venues
+resolved, while the 19 Zone-3 authorities had 2–14% (Westminster 47/639,
+Merton 1/56). Corrections move Simpson scores, so the five were far better
+corrected than the rest. To even this out, `data/cuisine_priority_zone3_top30.csv`
+(gitignored) took the **top 30 unprocessed rows by risk in each Zone-3
+authority**: 570 rows, all `medium` bucket, risk 33.1–41.6. Rows are ordered
+round-robin by per-borough rank, so every chunk spans all 19.
+
+| | rows | change | backfill | confirm | no_evidence | needs_review | scrapes |
+|---|---|---|---|---|---|---|---|
+| chunk 1 | 200 | 95 | 1 | 102 | 2 | 54 | 71 |
+| chunk 2 | 200 | 91 | 2 | 107 | 0 | 38 | 57 |
+| chunk 3 | 170 | 63 | 4 | 99 | 4 | 37 | 50 |
+| **total** | **570** | **249** | **7** | **308** | **6** | **129** | 178 |
+
+- 0 credits, 0 errors, 0 zero-result searches across 570 searches.
+- **Edit rate 45%** (change + backfill), above the model's ~40% medium-bucket
+  estimate. Change confidence: 114 ≥ 0.8, 74 in 0.6–0.8, 68 < 0.6.
+- Zone-3 coverage now runs 12% (Westminster 77/639) to 55% (Merton 31/56).
+- Resolutions 1,224 → **1,794**; overrides 562 → **818** (+256, 68 of them
+  `needs_review=true`); review queue 476.
+- **Resolver fix (no lost rows on an interrupted run):** rows whose browser
+  search never ran (Chrome unreachable, CDP error, provider disabled mid-run)
+  are no longer written. Before, they would have been stored as
+  `no_evidence`, and `--skip-existing` would then have skipped them for good.
+  Tested with a stub browser that fails after the first query: the rows after
+  the failure were held back for retry.
+
 # Prioritising which POIs to search (2026-12-02)
 
 Web searches cost credits, so the 607 processed non-chain rows were treated as

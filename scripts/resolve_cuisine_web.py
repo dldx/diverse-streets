@@ -1542,6 +1542,18 @@ def main() -> None:
     finally:
         close_browser()  # disposes our isolated context; Chrome keeps running
 
+    # A row whose browser search never ran (gate closed after a block, Chrome
+    # unreachable, CDP failure) carries no evidence about the venue. Writing it
+    # would make --skip-existing treat it as done, so leave it out to be
+    # retried by a later run. (A "ddg challenge" row is kept: that is DDG's
+    # answer for a zero-result query.)
+    retry_prefixes = ("browser search disabled", "browser unavailable", "browser error")
+    n_retry = sum((r.get("firecrawl_error") or "").startswith(retry_prefixes) for r in new_rows)
+    new_rows = [r for r in new_rows
+                if not (r.get("firecrawl_error") or "").startswith(retry_prefixes)]
+    if n_retry:
+        print(f"not written : {n_retry} rows whose browser search failed (retry later)")
+
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     existing: dict[tuple[str, str], dict] = {}

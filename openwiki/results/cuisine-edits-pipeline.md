@@ -243,6 +243,22 @@ prefers over the name+street inventory join.[^builder] Pass-2
 - Payload diff: `london.json` + 22 borough files; `overview.json` and
   `streets.pmtiles` unchanged.
 
+# Refresh with the Zone-3 per-borough quota (2026-12-13)
+
+Overrides 562 → **818** (+256 from the 570-row top-30-per-authority Zone-3
+batch). Pass-2 `combine_boroughs.py`:
+
+- Per-frame sums: applied 775, backfill 14, already 8, stale 12, chain_skipped
+  47, applied needs_review 227.
+- **787 union venues** carry `cuisine_source="web"` (was 530).
+- Raw Simpson changed on **76** streets; 692 rankable before and after.
+  **New raw-Simpson #1: South End (CR0)** 0.893 (22 venues), then Clapham High
+  Street 0.892 and High Road (NW10) 0.891. Top-20 churn: Sydenham Road (#2
+  entity) and London Road (#1 entity) entered; The Vale (#3) and Bethnal Green
+  Road left.
+- Rarity-weighted (fine): Chalk Farm Road 22.88, then Portobello Road 21.68.
+- Payload diff: `london.json` + 19 borough files.
+
 # Caveats
 
 - The full edit export (`results/cuisine_changes.csv`), the ambiguous-venue
