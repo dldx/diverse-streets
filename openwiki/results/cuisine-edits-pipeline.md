@@ -15,7 +15,10 @@ sources:
     title: Web-search cuisine verification (the export that produces the edit set)
   - id: overrides
     resource: /results/cuisine_overrides.csv
-    title: Committed PII-minimal cuisine overrides — 198 deduped rows with fsq_place_id
+    title: Committed PII-minimal cuisine overrides — 345 deduped rows with fsq_place_id (198 until 2026-12-13)
+  - id: builder
+    resource: /scripts/build_cuisine_overrides.py
+    title: build_cuisine_overrides.py — changes ⨝ inventory → PII-minimal overrides
   - id: changes
     resource: /results/cuisine_changes.csv
     title: Verified cuisine edit export (gitignored, venue PII) — 199 rows, the source of the overrides
@@ -176,6 +179,46 @@ four appear with `cuisine_source: "web"`.
 - `bun run check` 0 errors (2 pre-existing a11y warnings) and `bun run build`
   passes.
 
+# Refresh with the browser_ddg top-300 batch (24 authorities, 2026-12-13)
+
+The [top-300 browser_ddg batch](/methods/web-search-cuisine-verification.md)
+took the export to 346 edits. `uv run scripts/build_cuisine_overrides.py`, the
+new scripted form of the projection above, rebuilt the overrides at **345
+rows**.[^builder] On the old 199-row export it reproduces the 198-row file byte
+for byte, so the git diff is 147 added lines (all `provider_used=browser_ddg`,
+35 `needs_review=true`).
+
+Pass-2 `combine_boroughs.py` over the 24-authority build:
+
+| borough | applied | backfill | already | stale | chain_skipped |
+|---|---|---|---|---|---|
+| camden | 81 | 3 | 2 | 6 | 11 |
+| hackney | 65 | 2 | 0 | 0 | 5 |
+| haringey | 30 | 1 | 1 | 1 | 6 |
+| islington | 65 | 1 | 0 | 0 | 12 |
+| tower_hamlets | 61 | 0 | 1 | 1 | 11 |
+| **per-frame sums** | **302** | **7** | **4** | **8** | **45** |
+
+- **309 union venues** now carry `cuisine_source="web"`, up from 182 in the
+  previous 24-authority payload (the five-borough payload had 205). 92 of the
+  applied per-frame edits are `needs_review=true`. The 19 Zone-3 frames match
+  nothing, because every override comes from the five-borough inventory.
+- **45 `chain_skipped`:** the edits were chosen when the five-borough chain
+  flags applied, but the 24-authority build flags brands globally, so more of
+  the targeted venues now count as chains. These edits are safely ignored.
+  **8 `stale`:** the venue's current label no longer equals the recorded
+  `current_*`, so it is left untouched.
+- **Street impact:** raw Simpson changed on **41** of 2,038 streets with
+  stats; 692 rankable both before and after. Largest raw-rank risers:
+  Commercial Street 264 → 178 (0.814 → 0.831), Charlotte Street 139 → 73,
+  Chalk Farm Road 157 → 100. Largest fallers: Gloucester Avenue 511 → 638
+  (0.722 → 0.611), Wentworth Street 433 → 582, Belsize Lane 165 → 286. The
+  raw-Simpson top 20 is unchanged (led by Zone-3 streets, e.g. High Road
+  Leytonstone 0.893). Rarity-weighted (fine) leader Chalk Farm Road 22.34
+  (was 21.4).
+- Payload diff: `london.json` and the five original `borough_<tag>.json`
+  files; `overview.json` and `streets.pmtiles` are byte-unchanged.
+
 # Caveats
 
 - The full edit export (`results/cuisine_changes.csv`), the ambiguous-venue
@@ -195,3 +238,4 @@ four appear with `cuisine_source: "web"`.
 - Cross-borough duplicate venues are applied once per frame before dedupe, so
   per-frame sums can exceed the union count; the union `cuisine_source="web"`
   count is the authoritative total.
+[^builder]: `scripts/build_cuisine_overrides.py`.

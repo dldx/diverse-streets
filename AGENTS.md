@@ -38,7 +38,8 @@ scripts/          fetch_osm.py / fetch_fhrs.py / analyze.py / export_viz.py,
                   merge_fsq.py / confirm_matches_jev.py / resolve_review.py,
                   combine_boroughs.py / find_ambiguous_cuisine.py /
                   analyse_cuisine_priority.py / resolve_cuisine_web.py /
-                  export_cuisine_review.py (uv)
+                  cdp_browser.py / export_cuisine_review.py /
+                  build_cuisine_overrides.py (uv)
 data/             raw downloads (gitignored) — OSM + FHRS JSON per --tag, FSQ parquet
 results/          per-tag and combined venue/street CSVs (committed)
 openwiki/         OKF knowledge bundle
@@ -115,8 +116,11 @@ uv run scripts/find_ambiguous_cuisine.py --venues results/london_venues.csv --pa
 uv run scripts/analyse_cuisine_priority.py --resolutions results/cuisine_web_resolutions_full.csv --inventory results/ambiguous_cuisine_pois.csv --venues results/london_venues.csv --out results/cuisine_priority_queue.csv
 # 3. resumable web pass (chains excluded by default) — see the script for all flags
 uv run scripts/resolve_cuisine_web.py --provider firecrawl --fallback-provider searchapi_ddg --max-fallbacks 8 --venue-format --scrape-low --max-scrapes 20 --queue results/cuisine_priority_top300.csv --skip-existing --limit 100 --out results/cuisine_web_resolutions_full.csv --workers 3 --rpm 8 --no-scrape
+#    keyless alternative (no Firecrawl/SearchApi): local Chrome on :9222 does search + scrape
+uv run scripts/resolve_cuisine_web.py --provider browser_ddg --no-fallback --scrape-low --scrape-backend browser --max-scrapes 20 --queue results/cuisine_priority_top300.csv --skip-existing --limit 100 --out results/cuisine_web_resolutions_full.csv --workers 3
 # 4. operator exports → build/refresh results/cuisine_overrides.csv
 uv run scripts/export_cuisine_review.py --in results/cuisine_web_resolutions_full.csv --changes results/cuisine_changes.csv --review results/cuisine_review_queue.csv
+uv run scripts/build_cuisine_overrides.py   # changes ⨝ inventory → committed PII-minimal results/cuisine_overrides.csv
 # 5. final payload (pass 2; auto-applies the overrides)
 uv run scripts/combine_boroughs.py
 ```
@@ -224,6 +228,19 @@ Full stage-by-stage map: [`openwiki/methods/full-pipeline.md`](openwiki/methods/
   low-confidence rows (`--scrape-low`, capped by `--max-scrapes`); the initial
   search stays snippet-only (`--no-scrape`). Firecrawl search is ~2 credits per
   request, SearchApi DDG Light ~1.
+- **Never put double quotes in search queries** (any provider). `build_query`
+  emits plain `name address postcode …`: exact-phrase search returns nothing
+  for messy FHRS names (`"GAILS'S BAKERY/KINGS CROSS"`), and Jev scores
+  relevance anyway.
+- **`browser_ddg` / `--scrape-backend browser` replace Firecrawl at 0 credits.**
+  `scripts/cdp_browser.py` attaches to a Chrome **you** start outside the
+  sandbox: `google-chrome --remote-debugging-port=9222
+  --user-data-dir=$HOME/.cache/ds-chrome`. Chrome 136+ ignores the port on the
+  default profile, and the sandbox can reach `localhost:9222` but can't launch
+  Chromium. It works in an isolated browser context that is disposed on exit
+  and never touches your tabs. Jev only judges; the DuckDuckGo results page is
+  URL-addressable, so no Jev action loop is needed. Details:
+  [`openwiki/methods/browser-ddg-search.md`](openwiki/methods/browser-ddg-search.md).
 - `results/cuisine_overrides.csv` is **committed and PII-minimal** (ids, names,
   borough, cuisine labels/confidences; no addresses/postcodes/streets) and is
   the canonical edit set. The full `results/cuisine_changes.csv`, the ambiguous
@@ -498,7 +515,11 @@ The full Zones 1–3 build supersedes the five-borough figures above
   `--include-features` build restores the old 57.71 MiB payload.
 - Raw Simpson top: High Road Leytonstone 0.893 (54); length-adjusted: Stoney
   Street 1.217; kinds/100 m: George Street (CR0) 3.943 (34).
-- **Rarity-weighted top:** Chalk Farm Road 21.4 (57); family-lens: Totterdown
+- **309 venues carry `cuisine_source="web"`** (345 override rows; the
+  browser_ddg top-300 batch on 2026-12-13 added 147). Only the original five
+  boroughs have been inventoried for ambiguous cuisine: 579 lower-risk queue
+  rows remain there, and the 19 Zone-3 authorities are still to do.
+- **Rarity-weighted top:** Chalk Farm Road 22.3 (57); family-lens: Totterdown
   Street 10.4 (8) — effective cuisine count with city-wide rarity weights
   (fine 120 labels, cap at ≤10 venues); nearly length-neutral (r = 0.12).
   See `openwiki/methods/rarity-weighted-diversity.md`.
@@ -518,4 +539,6 @@ The full Zones 1–3 build supersedes the five-borough figures above
 - Toolchain: **uv** for Python, **bun** for the webapp (no npm). Secrets live in
   `.env` (loaded by `load_env`): `FSQ_ACCESS_TOKEN`, `TYPESAFE_API_KEY`,
   `FIRECRAWL_API_KEY` (Firecrawl search/scrape), `SEARCHAPI_API_KEY` (SearchApi
-  DuckDuckGo Light). See `.env.example`.
+  DuckDuckGo Light). See `.env.example`. The keyless `browser_ddg` path needs
+  neither key, only a Chrome on `$CHROME_CDP` / `--cdp` (default
+  `http://127.0.0.1:9222`).

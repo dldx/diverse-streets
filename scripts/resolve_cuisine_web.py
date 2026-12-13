@@ -1,15 +1,21 @@
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["duckdb", "requests", "typesafe-sdk"]
+# dependencies = ["duckdb", "requests", "typesafe-sdk", "websockets>=13"]
 # ///
 """Resolve ambiguous venue cuisine with a web search + a Jev judgment.
 
 Input is the review inventory from ``find_ambiguous_cuisine.py``. For each
 selected venue we build a web query from the name/address, fetch a handful of
-results via a search provider (Firecrawl, or SearchApi's DuckDuckGo Light
-engine), and ask Jev (TypeSafe System One) one batched set of questions: are
-any results about this venue, which is best, is it a food/drink venue, and
-which broad family / specific cuisine does the evidence support.
+results via a search provider (Firecrawl, SearchApi's DuckDuckGo Light engine,
+or ``browser_ddg``: DuckDuckGo's HTML page in a local Chrome over CDP, keyless),
+and ask Jev (TypeSafe System One) one batched set of questions: are any results
+about this venue, which is best, is it a food/drink venue, and which broad
+family / specific cuisine does the evidence support.
+
+Low-confidence rows can get a targeted page scrape (``--scrape-low``) from
+Firecrawl (``--scrape-backend firecrawl``, ~1 credit) or the same local Chrome
+(``--scrape-backend browser``, free). See ``cdp_browser.py`` for the Chrome
+setup.
 
 Code owns: row selection, query construction, provider throttling/retrying and
 caching, answer parsing, comparison with the current cuisine, and routing to a
@@ -24,10 +30,14 @@ Run:
   uv run scripts/resolve_cuisine_web.py --name "Punk Cake" --limit 1 --no-scrape
   uv run scripts/resolve_cuisine_web.py --limit 200 --workers 3 --rpm 8
   uv run scripts/resolve_cuisine_web.py --provider searchapi_ddg --limit 5
+  # keyless search + scrape through Chrome on :9222 (only TYPESAFE_API_KEY)
+  uv run scripts/resolve_cuisine_web.py --provider browser_ddg --no-fallback \
+      --scrape-low --scrape-backend browser --limit 20
 
 Needs FIRECRAWL_API_KEY (default ``--provider firecrawl``) or
-SEARCHAPI_API_KEY (``--provider searchapi_ddg``) plus TYPESAFE_API_KEY in .env
-(or the environment).
+SEARCHAPI_API_KEY (``--provider searchapi_ddg``) — or neither with
+``browser_ddg`` + a Chrome on ``--cdp`` — plus TYPESAFE_API_KEY in .env (or the
+environment).
 """
 
 from __future__ import annotations
@@ -45,6 +55,7 @@ from pathlib import Path
 import requests
 
 sys.path.insert(0, str(Path(__file__).parent))
+from cdp_browser import CDPBrowser, CDPError, SearchChallenge  # noqa: E402
 from confirm_matches_jev import Cache, load_env  # noqa: E402
 
 
@@ -83,6 +94,116 @@ _SCRAPE_GATE: dict[str, bool | str] = {
 def scrape_disabled() -> tuple[bool, str]:
     with _SCRAPE_GATE_LOCK:
         return bool(_SCRAPE_GATE["disabled"]), str(_SCRAPE_GATE["error"])
+
+
+# ---------------------------------------------------------------------------
+# Local Chrome over CDP (browser_ddg search + browser scrape)
+# ---------------------------------------------------------------------------
+# One shared tab (CDPBrowser serialises calls). Searches additionally hold
+# _BROWSER_SEARCH_LOCK so a block-pause stalls every worker's searches, not
+# just one. DuckDuckGo answers zero-result queries with its anomaly page, so a
+# single challenge is treated as "no results"; a run of them triggers a canary
+# query, and only a challenged canary (after one pause) disables the provider.
+DDG_CANARY_QUERY = "restaurants in London"
+_BROWSER: CDPBrowser | None = None
+_BROWSER_INIT_LOCK = threading.Lock()
+_BROWSER_SEARCH_LOCK = threading.Lock()
+_BROWSER_GATE: dict[str, int | bool | str] = {
+    "challenges": 0, "disabled": False, "error": ""}
+
+
+def get_browser(endpoint: str) -> CDPBrowser:
+    """Connect lazily (first use) to the Chrome at ``endpoint``; raise CDPError."""
+    global _BROWSER
+    with _BROWSER_INIT_LOCK:
+        if _BROWSER is None:
+            _BROWSER = CDPBrowser(endpoint)
+        return _BROWSER
+
+
+def close_browser() -> None:
+    global _BROWSER
+    with _BROWSER_INIT_LOCK:
+        if _BROWSER is not None:
+            _BROWSER.close()
+            _BROWSER = None
+
+
+def _ddg_canary_ok(browser: CDPBrowser, args, limiter: RateLimiter) -> bool:
+    limiter.acquire()
+    try:
+        return bool(browser.search_ddg(DDG_CANARY_QUERY, 1, args.locale))
+    except CDPError:
+        return False
+
+
+def browser_search(query: str, args, limiter: RateLimiter) -> tuple[list[dict], int, str]:
+    """DuckDuckGo HTML via local Chrome, behind the challenge gate.
+
+    Returns ``(results, 0, error)``. Errors (challenge, CDP failure, gate
+    closed) are returned, never raised, so ``fetch_results`` leaves them
+    uncached and the row is flagged for review.
+    """
+    with _BROWSER_SEARCH_LOCK:
+        if _BROWSER_GATE["disabled"]:
+            return [], 0, f"browser search disabled: {_BROWSER_GATE['error']}"
+        try:
+            browser = get_browser(args.cdp)
+        except CDPError as exc:
+            _BROWSER_GATE.update(disabled=True, error=str(exc)[:200])
+            return [], 0, f"browser unavailable: {exc}"
+        last_err = ""
+        for attempt in range(2):
+            limiter.acquire()
+            try:
+                results = browser.search_ddg(query, args.results_limit, args.locale)
+            except SearchChallenge:
+                _BROWSER_GATE["challenges"] = int(_BROWSER_GATE["challenges"]) + 1
+                if int(_BROWSER_GATE["challenges"]) < args.browser_max_challenges:
+                    return [], 0, "ddg challenge (likely zero results)"
+                if _ddg_canary_ok(browser, args, limiter):
+                    _BROWSER_GATE["challenges"] = 0
+                    return [], 0, "ddg challenge (zero results; canary ok)"
+                print(f"  DuckDuckGo is challenging every query; pausing "
+                      f"{args.browser_block_wait:.0f}s before one retry")
+                time.sleep(args.browser_block_wait)
+                if _ddg_canary_ok(browser, args, limiter):
+                    _BROWSER_GATE["challenges"] = 0
+                    continue  # unblocked: retry this query once
+                _BROWSER_GATE.update(
+                    disabled=True,
+                    error="DuckDuckGo still challenging after pause (rate-limited)")
+                print("  browser_ddg disabled for the rest of this run "
+                      "(re-run later with --skip-existing)")
+                return [], 0, f"browser search disabled: {_BROWSER_GATE['error']}"
+            except CDPError as exc:
+                last_err = f"browser error: {exc}"
+                if attempt == 0:
+                    time.sleep(2)
+                    continue
+                return [], 0, last_err[:300]
+            _BROWSER_GATE["challenges"] = 0
+            return results, 0, ""
+        return [], 0, (last_err or "browser search failed")[:300]
+
+
+def browser_scrape(url: str, endpoint: str, cache: Cache) -> tuple[str, int, str, bool]:
+    """Page text via local Chrome. Returns ``(text, credits=0, error, cached)``.
+
+    Cached under the ``browser_scrape`` model (``{"url": url}``) in the scrape
+    cache, storing up to ``cdp_browser.TEXT_CACHE_CHARS``; callers truncate.
+    """
+    skey = cache.key({"url": url}, {}, "browser_scrape")
+    with _lock_for(skey):
+        cached = cache.get(skey)
+        if cached is not None:
+            return str(cached.get("markdown") or ""), 0, "", True
+        try:
+            text, final_url = get_browser(endpoint).page_text(url)
+        except CDPError as exc:
+            return "", 0, f"browser scrape: {exc}"[:300], False
+        cache.put(skey, {"markdown": text, "final_url": final_url, "creditsUsed": 0})
+        return text, 0, "", False
 
 # The 13 broad families and 108 specifics used by the venue CSV. Read live from
 # the venue export when available (see load_taxonomy); these are fallbacks.
@@ -167,14 +288,20 @@ def load_taxonomy(venues_path: Path) -> tuple[list[str], list[str]]:
 
 
 def build_query(row: dict) -> str:
-    """`"<name>" <address> <postcode> [street borough London]`, trimmed to 500.
+    """`<name> <address> <postcode> [street borough London]`, trimmed to 500.
+
+    Never wrap the name in double quotes (project rule): exact-phrase search
+    returns nothing for messy FHRS names such as ``GAILS'S BAKERY/KINGS CROSS``
+    (DuckDuckGo then serves its anomaly page), while the plain words find the
+    venue; the Jev judge scores relevance anyway. Any quotes already inside a
+    name are dropped for the same reason.
 
     Without an address or postcode there is nothing to anchor the search, so
     just widen the name with the borough (if known) and ``London``. A postcode
     but no address is enough to disambiguate on its own.
     """
-    name = (row.get("name") or "").strip()
-    parts = [f'"{name}"' if name else ""]
+    name = " ".join((row.get("name") or "").replace('"', " ").split())
+    parts = [name]
     addr = (row.get("address") or "").strip() or (row.get("fsq_address") or "").strip()
     postcode = (row.get("postcode") or "").strip() or (row.get("fsq_postcode") or "").strip()
     borough = (row.get("borough_tag") or "").strip().replace("_", " ")
@@ -675,13 +802,18 @@ def provider_cache_key(provider: str, query: str, args) -> tuple[dict, str]:
         return ({"provider": "searchapi_ddg", "engine": "duckduckgo_light",
                  "query": query, "results_limit": args.results_limit,
                  "locale": args.locale}, "searchapi_ddg")
+    if provider == "browser_ddg":
+        return ({"provider": "browser_ddg", "engine": "duckduckgo_html",
+                 "query": query, "results_limit": args.results_limit,
+                 "locale": args.locale}, "browser_ddg")
     return ({"query": query, "results_limit": args.results_limit,
              "scrape": args.scrape}, "firecrawl")
 
 
 def fetch_results(provider: str, query: str, args, fc_cache: Cache,
                   limiter: RateLimiter, fc_key: str,
-                  searchapi_key: str) -> dict:
+                  searchapi_key: str,
+                  browser_limiter: RateLimiter | None = None) -> dict:
     """Fetch (or load cached) results for one provider.
 
     Returns ``{"results", "credits", "error", "cached"}``. The whole cache-check
@@ -702,6 +834,9 @@ def fetch_results(provider: str, query: str, args, fc_cache: Cache,
         if provider == "searchapi_ddg":
             results, credits, error = searchapi_search(
                 query, args.results_limit, args.locale, searchapi_key, limiter)
+        elif provider == "browser_ddg":
+            results, credits, error = browser_search(
+                query, args, browser_limiter or limiter)
         else:
             results, credits, error = firecrawl_search(
                 query, args.results_limit, args.scrape, fc_key, limiter)
@@ -890,9 +1025,10 @@ def main() -> None:
     ap.add_argument("--queue", default=None,
                     help="priority-queue CSV; restrict selected rows to those in it "
                          "(matches fsq_place_id+name, else name+street)")
-    ap.add_argument("--provider", choices=["firecrawl", "searchapi_ddg"],
+    providers = ["firecrawl", "searchapi_ddg", "browser_ddg"]
+    ap.add_argument("--provider", choices=providers,
                     default="firecrawl", help="primary web search provider")
-    ap.add_argument("--fallback-provider", choices=["firecrawl", "searchapi_ddg"],
+    ap.add_argument("--fallback-provider", choices=providers,
                     default="searchapi_ddg",
                     help="second provider tried when the primary judgment is weak")
     ap.add_argument("--no-fallback", dest="fallback", action="store_false",
@@ -907,20 +1043,34 @@ def main() -> None:
                     help="add a separate Jev permanent-spot vs temporary-stall call")
     ap.add_argument("--no-venue-format", dest="venue_format", action="store_false")
     ap.add_argument("--locale", default="uk-en",
-                    help="SearchApi locale (ignored by Firecrawl)")
+                    help="DuckDuckGo locale for searchapi_ddg/browser_ddg (ignored by Firecrawl)")
     ap.add_argument("--results-limit", type=int, default=5)
     ap.add_argument("--scrape", dest="scrape", action="store_true", default=False)
     ap.add_argument("--no-scrape", dest="scrape", action="store_false")
     ap.add_argument("--scrape-low", dest="scrape_low", action="store_true",
                     default=False,
-                    help="targeted Firecrawl /v2/scrape on low-confidence rows only")
+                    help="targeted page scrape (--scrape-backend) on low-confidence rows only")
+    ap.add_argument("--scrape-backend", choices=["firecrawl", "browser"],
+                    default="firecrawl",
+                    help="firecrawl = /v2/scrape (~1 credit/URL); browser = page "
+                         "text from the local Chrome on --cdp (free)")
     ap.add_argument("--max-scrapes", type=int, default=20,
                     help="hard cap on targeted scrape attempts this run")
     ap.add_argument("--scrape-chars", type=int, default=4000,
                     help="truncate scraped markdown to this many characters")
     ap.add_argument("--scrape-cache", default="data/firecrawl_scrape_cache.json")
     ap.add_argument("--workers", type=int, default=3)
-    ap.add_argument("--rpm", type=float, default=8.0, help="Firecrawl requests/minute")
+    ap.add_argument("--rpm", type=float, default=8.0,
+                    help="Firecrawl/SearchApi requests/minute")
+    ap.add_argument("--cdp", default=os.environ.get("CHROME_CDP", "http://127.0.0.1:9222"),
+                    help="Chrome DevTools endpoint (HTTP base or ws:// URL) for "
+                         "browser_ddg / --scrape-backend browser")
+    ap.add_argument("--browser-rpm", type=float, default=8.0,
+                    help="DuckDuckGo page loads/minute for browser_ddg")
+    ap.add_argument("--browser-max-challenges", type=int, default=2,
+                    help="consecutive DDG challenges before a canary block check")
+    ap.add_argument("--browser-block-wait", type=float, default=120.0,
+                    help="seconds to pause when the canary is challenged too")
     ap.add_argument("--model", default=os.environ.get("TYPESAFE_MODEL", "jev-latest"))
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--fc-cache", default="data/firecrawl_cache.json")
@@ -1057,27 +1207,52 @@ def main() -> None:
           f" fam={args.min_family_conf})")
     print(f"venue-format  : {'on' if args.venue_format else 'off'}")
     print(f"targeted scrape: {'on' if args.scrape_low else 'off'}"
+          f"  backend={args.scrape_backend}"
           f"  max={args.max_scrapes}  chars={args.scrape_chars}")
 
     fc_cache = Cache(Path(args.fc_cache))
     jev_cache = Cache(Path(args.jev_cache))
     scrape_cache = Cache(Path(args.scrape_cache))
     limiter = RateLimiter(args.rpm)
+    browser_limiter = RateLimiter(args.browser_rpm)
 
     fc_key = os.environ.get("FIRECRAWL_API_KEY", "")
     searchapi_key = os.environ.get("SEARCHAPI_API_KEY", "")
+    key_env = {"firecrawl": ("FIRECRAWL_API_KEY", fc_key),
+               "searchapi_ddg": ("SEARCHAPI_API_KEY", searchapi_key)}
     client = None
     if not args.dry_run:
-        if args.provider == "searchapi_ddg":
-            if not searchapi_key:
-                raise SystemExit("SEARCHAPI_API_KEY missing (.env or environment)")
-        elif not fc_key:
-            raise SystemExit("FIRECRAWL_API_KEY missing (.env or environment)")
-        if fallback:
-            need = searchapi_key if fallback == "searchapi_ddg" else fc_key
-            if not need:
-                print(f"warning: {fallback} key missing; disabling fallback")
-                fallback = None
+        if args.provider in key_env and not key_env[args.provider][1]:
+            raise SystemExit(f"{key_env[args.provider][0]} missing (.env or environment)")
+        if fallback in key_env and not key_env[fallback][1]:
+            print(f"warning: {fallback} key missing; disabling fallback")
+            fallback = None
+        if args.scrape_low and args.scrape_backend == "firecrawl" and not fc_key:
+            print("warning: FIRECRAWL_API_KEY missing; disabling targeted scrape "
+                  "(use --scrape-backend browser for a keyless scrape)")
+            args.scrape_low = False
+        # Fail fast on the Chrome connection instead of erroring every row.
+        browser_users = [what for what, used in (
+            ("provider", args.provider == "browser_ddg"),
+            ("fallback", fallback == "browser_ddg"),
+            ("scrape", args.scrape_low and args.scrape_backend == "browser"),
+        ) if used]
+        if browser_users:
+            try:
+                get_browser(args.cdp)
+            except CDPError as exc:
+                if "provider" in browser_users:
+                    raise SystemExit(f"browser_ddg: {exc}")
+                print(f"warning: {exc}")
+                if "fallback" in browser_users:
+                    print("warning: disabling the browser_ddg fallback")
+                    fallback = None
+                if "scrape" in browser_users:
+                    print("warning: disabling targeted browser scrape")
+                    args.scrape_low = False
+            else:
+                print(f"browser       : {args.cdp} (isolated context, "
+                      f"{args.browser_rpm:g} DDG loads/min) for {', '.join(browser_users)}")
         if not os.environ.get("TYPESAFE_API_KEY"):
             raise SystemExit("TYPESAFE_API_KEY missing (.env or environment)")
         from typesafe_sdk import TypeSafeClient
@@ -1141,7 +1316,7 @@ def main() -> None:
         }
 
         primary = fetch_results(args.provider, query, args, fc_cache, limiter,
-                                fc_key, searchapi_key)
+                                fc_key, searchapi_key, browser_limiter)
         with credits_lock:
             search_stats[args.provider]["cached" if primary["cached"] else "new"] += 1
             if not primary["cached"]:
@@ -1190,7 +1365,7 @@ def main() -> None:
             if reserve:
                 fallback_triggered = True
                 fb = fetch_results(fallback, query, args, fc_cache, limiter,
-                                   fc_key, searchapi_key)
+                                   fc_key, searchapi_key, browser_limiter)
                 with credits_lock:
                     search_stats[fallback]["cached" if fb["cached"] else "new"] += 1
                     if not fb["cached"]:
@@ -1243,7 +1418,9 @@ def main() -> None:
             elif not best_url:
                 scrape_status = "no_url"
             else:
-                disabled, disabled_err = scrape_disabled()
+                disabled, disabled_err = (
+                    scrape_disabled() if args.scrape_backend == "firecrawl"
+                    else (False, ""))
                 if disabled:
                     scrape_status = "failed"
                     scrape_error = f"scrape disabled: {disabled_err}"[:300]
@@ -1260,12 +1437,16 @@ def main() -> None:
                     if not reserve:
                         scrape_status = "skipped_cap"
                     else:
-                        md, scr_credits, scr_err = firecrawl_scrape(
-                            best_url, fc_key, limiter, scrape_cache)
+                        if args.scrape_backend == "browser":
+                            md, scr_credits, scr_err, scr_cached = browser_scrape(
+                                best_url, args.cdp, scrape_cache)
+                        else:
+                            md, scr_credits, scr_err = firecrawl_scrape(
+                                best_url, fc_key, limiter, scrape_cache)
+                            scr_cached = scr_credits == 0 and not scr_err
                         with credits_lock:
                             scrape_credits["used"] += scr_credits
-                            scrape_credits["cached" if (
-                                scr_credits == 0 and not scr_err) else "new"] += 1
+                            scrape_credits["cached" if scr_cached else "new"] += 1
                         if scr_err:
                             scrape_status = "failed"
                             scrape_error = scr_err[:300]
@@ -1336,11 +1517,14 @@ def main() -> None:
             out["needs_review"] = "true"
         return out
 
-    if selected:
-        with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
-            new_rows = list(pool.map(resolve, selected))
-    else:
-        new_rows = []
+    try:
+        if selected:
+            with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
+                new_rows = list(pool.map(resolve, selected))
+        else:
+            new_rows = []
+    finally:
+        close_browser()  # disposes our isolated context; Chrome keeps running
 
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1373,7 +1557,10 @@ def main() -> None:
     print(f"this run: {dict(sorted(summary.items()))}")
     print(f"fallback  : triggers={fallback_state['used']}"
           f"  skipped(cap)={fallback_state['skipped']}")
-    print(f"scrape    : attempted={scrape_state['used']}"
+    if _BROWSER_GATE["disabled"]:
+        print(f"browser   : disabled mid-run: {_BROWSER_GATE['error']}")
+    print(f"scrape    : backend={args.scrape_backend}"
+          f"  attempted={scrape_state['used']}"
           f"  skipped(cap)={scrape_state['skipped']}"
           f"  credits={scrape_credits['used']}"
           f"  cache_hits={scrape_credits['cached']}")

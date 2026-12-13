@@ -32,3 +32,6 @@ webapp/build/
 /results/cuisine_changes.csv
 /results/cuisine_review_queue.csv
 /results/cuisine_edits_applied.csv
+
+# local-only notes (never committed)
+/openwiki/local/

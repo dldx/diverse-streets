@@ -4,7 +4,7 @@
 # ///
 """Export cuisine changes and the human review queue from resolved rows.
 
-Reads the 607-row ``results/cuisine_web_resolutions_full.csv`` (non-chain) and
+Reads ``results/cuisine_web_resolutions_full.csv`` (non-chain resolutions) and
 writes two PII-bearing CSVs (both gitignored):
 
 * ``results/cuisine_changes.csv`` — rows whose ``recommendation`` is ``change``

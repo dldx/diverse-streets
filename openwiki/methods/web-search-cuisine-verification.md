@@ -33,6 +33,9 @@ sources:
     resource: https://docs.firecrawl.dev/features/scrape
     title: Firecrawl — Scrape endpoint
     author: org:Firecrawl
+  - id: browser
+    resource: /methods/browser-ddg-search.md
+    title: Keyless browser_ddg search + scrape through local Chrome over CDP
   - id: searchapi
     resource: https://www.searchapi.io/docs/duckduckgo-light
     title: SearchApi — DuckDuckGo Light engine
@@ -54,10 +57,13 @@ hygiene-rating listing — which Jev can judge against the venue record.[^script
 and content-addressed caching, question construction, answer parsing,
 current-vs-Jev comparison, recommendation routing, and CSV merging.
 
-**The provider owns:** retrieval. Two are available via `--provider`:
-`firecrawl` (default) and `searchapi_ddg`. Both produce the same internal result
-shape (`title`/`url`/`description`/`snippet`/`markdown`), so `build_state` and
-Jev are unchanged.
+**The provider owns:** retrieval. Three are available via `--provider`:
+`firecrawl` (default), `searchapi_ddg`, and the keyless `browser_ddg`
+(DuckDuckGo's HTML page in a local Chrome over CDP, plus `--scrape-backend
+browser` for the low-confidence scrape — see
+[browser_ddg](/methods/browser-ddg-search.md)). All produce the same internal
+result shape (`title`/`url`/`description`/`snippet`/`markdown`), so
+`build_state` and Jev are unchanged.
 
 ### Provider: Firecrawl (default)
 
@@ -310,9 +316,13 @@ the 5,722 FSQ-matched venues are chains; 256 of the 1,901 flagged rows).
 
 ## Query construction
 
-`"<name>" <address|fsq_address> <postcode|fsq_postcode>`, plus `street`,
+`<name> <address|fsq_address> <postcode|fsq_postcode>`, plus `street`,
 `borough_tag` and `London` when the address is thin (< 12 chars or empty).
-Trimmed to 500 chars.
+Trimmed to 500 chars. **The name is never wrapped in double quotes** (project
+rule since 2026-12-13; quotes inside names are stripped): exact-phrase search
+returned nothing for messy FHRS names, e.g. `"GAILS'S BAKERY/KINGS CROSS"`,
+which the plain words find. Rows resolved before then used the quoted form
+`"<name>" …`, so their cached search entries no longer match.[^browser]
 
 ## Routing
 
@@ -1214,6 +1224,52 @@ temporary_stall **10**, permanent_market_unit **9**, unknown **6**, blank
 `scrape_status` — not_needed 345, attempted 95, skipped_cap 48, failed 6,
 blank 206 (chunks 1–2 predate scraping).
 
+### Top-300 priority queue via `browser_ddg` (2026-12-13)
+
+The first keyless production batch: `results/cuisine_priority_top300.csv` in
+three `--skip-existing` chunks (100 / 100 / 101 rows) with `--provider
+browser_ddg --no-fallback --scrape-low --scrape-backend browser --venue-format
+--workers 3`, appended to `results/cuisine_web_resolutions_full.csv`
+(607 → **908** rows).[^browser] Chunk 1 used `--max-scrapes 20` and hit the cap
+on 18 low-confidence rows. Those 18 were re-run without `--skip-existing` at
+`--max-scrapes 60`: searches and first judgments came from cache, so only the
+scrape and its re-judgment were new. That cleared review on 6 rows and
+resolved 3 `no_evidence` rows (2 to `change`, 1 to `confirm`, e.g.
+`turkish_middle_eastern/kebab` 0.94). Chunks 2 and 3 used 60 directly.
+
+| | rows | change | confirm | no_evidence | needs_review | scrapes |
+|---|---|---|---|---|---|---|
+| chunk 1 (before → after the 18 re-scrapes) | 100 | 49 → 51 | 44 → 45 | 7 → 4 | 34 → 28 | 19 + 18 |
+| chunk 2 | 100 | 49 | 50 | 1 | 16 | 20 |
+| chunk 3 | 101 | 47 | 47 | 7 | 22 | 36 |
+| **total** | **301** | **147** | **142** | **12** | **66** | 92 used, 1 failed, 1 empty |
+
+- **0 search/scrape credits, 0 errors**; every
+  search returned 5 results. Wall time was ~13 min per 100 rows at 8 loads/min.
+- **Change rate 49%** vs 32% over the earlier 607 rows. This is expected: the
+  queue is sorted by the change-risk model, and the top 300 are 296 `high` +
+  4 `medium`.
+- **Change confidence** (specific): 65 ≥ 0.8, 45 in 0.6–0.8, 37 < 0.6. 59 of
+  the 147 changes stay within the current family (specific-only refinements).
+  The most common cross-family moves are `other → cafe_dessert` (9) and
+  `chicken_burgers → british_irish` (6).
+- **Venue format:** 293 fixed premises, 4 permanent market units, 3 temporary
+  stalls, 1 unknown; 11 `format_needs_review`.
+- The export now holds **346 edits** (339 change + 7 backfill) and the review
+  queue 248 rows. `scripts/build_cuisine_overrides.py` grew the committed
+  overrides from 198 to **345** rows: 147 added lines (35 of them
+  `needs_review=true`), 0 without an inventory match, and the old 198 rows
+  untouched.
+
+**Coverage gap (open):** the ambiguous-cuisine inventory and priority queue
+date from the five-borough build (camden, hackney, haringey, islington,
+tower_hamlets). The 19 authorities added in the
+[Zone 3 expansion](/results/zone-3-expansion-plan.md) have never been
+inventoried. After this batch, 579 queue rows remain (261 `medium`, 318
+`low`), all in the original five boroughs. Covering Zone 3 needs a pass-1
+`combine_boroughs.py --no-cuisine-edits`, then `find_ambiguous_cuisine.py` and
+`analyse_cuisine_priority.py` on the 24-authority `london_venues.csv`.
+
 # Prioritising which POIs to search (2026-12-02)
 
 Web searches cost credits, so the 607 processed non-chain rows were treated as
@@ -1447,3 +1503,4 @@ when the current pair is blank, and records `web_prev_family`,
 [^firecrawl]: https://docs.firecrawl.dev/features/search
 [^firecrawl-scrape]: https://docs.firecrawl.dev/features/scrape
 [^searchapi]: https://www.searchapi.io/docs/duckduckgo-light
+[^browser]: [browser_ddg search + scrape](/methods/browser-ddg-search.md) — unquoted-query rule and the 20-row parity check.

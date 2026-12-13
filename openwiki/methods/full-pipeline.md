@@ -292,10 +292,13 @@ Both carry venue PII and are gitignored.
 
 ## 5. Canonical overrides
 
-`results/cuisine_overrides.csv` is the **committed, PII-minimal** edit set: it is
-built once by joining `cuisine_changes.csv` to
-`results/ambiguous_cuisine_pois.csv` to recover `fsq_place_id`, then dropping
-addresses/postcodes/streets and deduping. Columns:
+`results/cuisine_overrides.csv` is the **committed, PII-minimal** edit set,
+rebuilt by `uv run scripts/build_cuisine_overrides.py`. The script joins
+`cuisine_changes.csv` to `results/ambiguous_cuisine_pois.csv` on
+`(name, street)` to recover `fsq_place_id`, drops addresses/postcodes/streets,
+and removes identical rows while keeping the export order. Re-run on the old
+199-row export, it reproduces the original hand-built 198-row file byte for
+byte, so a refresh diff shows only the new edits. Columns:
 
 `fsq_place_id,name,borough_tag,current_family,current_specific,new_family,new_specific,new_family_conf,new_specific_conf,needs_review,provider_used`
 

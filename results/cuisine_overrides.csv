@@ -190,6 +190,153 @@ e8f33887a24a4e63895c2716,Gonuts Bubble Tea,islington,cafe_dessert,tea,cafe_desse
 4af9bb38f964a520c41322e3,Guanabana,camden,latin_american,latin american,latin_american,caribbean,0.55,0.65,false,firecrawl
 62289ec327bea1474146a0f2,Gugsu,tower_hamlets,southeast_asian,thai,east_asian,chinese,0.49,0.71,false,firecrawl
 653bf0715e2a791fe633fbcb,Hainan House,islington,chicken_burgers,fried chicken,east_asian,chinese,0.97,0.87,false,firecrawl
+50393826e4b0d21c2087148e,Hanoi Bistro & Kitchen,hackney,european_other,french,southeast_asian,vietnamese,1.0,1.0,false,browser_ddg
+53f09a37498e3f989e94c3e6,HASH E8,hackney,chicken_burgers,american,other,diner,0.3,0.34,true,browser_ddg
+58f6f21898fbfc224d58aea5,Hawramen Cafe,camden,east_asian,ramen,unknown,vegetarian,0.32,0.77,true,browser_ddg
+669d63b0b176d07509ca5875,Heytea,camden,cafe_dessert,tea,cafe_dessert,bubble tea,0.89,0.69,false,browser_ddg
+57b5a47438fa113f89416133,Hohaki,tower_hamlets,chicken_burgers,fried chicken,southeast_asian,vietnamese,0.88,0.98,false,browser_ddg
+4de166b018385df2b00a8797,Hot Wok,islington,southeast_asian,malaysian,east_asian,chinese,0.97,0.98,false,browser_ddg
+5942efe2d552c72f8b2ce985,Humble Grape,islington,italian,italian,european_other,european,0.67,0.94,false,browser_ddg
+63eb8f0f1149432b169b3dca,Humdingers,islington,cafe_dessert,bakery,cafe_dessert,cafe,0.99,0.41,true,browser_ddg
+552bd9a6498e18fba40cb655,Hunger Cure Fish and Chip Kebab,hackney,turkish_middle_eastern,kebab,british_irish,fish & chips,0.31,0.6,false,browser_ddg
+6a0245e574edbe38794d2bbd,"Indian Greedy Cow, Burger & Kebabs",tower_hamlets,turkish_middle_eastern,kebab,indian_south_asian,indian,0.98,0.98,false,browser_ddg
+8a8c0e21f9ef41e835596301,Istanbul Meze Bar and Restaurant,islington,turkish_middle_eastern,kebab,turkish_middle_eastern,turkish,1.0,0.97,false,browser_ddg
+4eb13f010aafa4370cf86a8c,Italian Lira,camden,italian,italian,cafe_dessert,cafe,0.43,0.47,true,browser_ddg
+6821053a4110e27dc111bf73,JAPANESE CHICKEN SHOP (HACKNEY BRIDGE),hackney,east_asian,japanese,east_asian,fried chicken,0.97,0.6,false,browser_ddg
+563e7410cd106f40d12368da,Jaz and Jul's Chocolate House,islington,cafe_dessert,cafe,cafe_dessert,dessert,1.0,0.44,true,browser_ddg
+6873b04910e7a22e838cde24,Ji Chickens,camden,chicken_burgers,fried chicken,east_asian,taiwanese,0.7,0.93,false,browser_ddg
+5aae6dd589b06a64eb549a22,Kanada Ya,islington,east_asian,japanese,east_asian,ramen,1.0,0.9,false,browser_ddg
+dde6230dcfbb4801cdf21d01,Karamay,hackney,east_asian,chinese,east_asian,uyghur,0.58,0.97,false,browser_ddg
+4f9b116be4b05baf776c699f,Kebab Centre,hackney,turkish_middle_eastern,kebab,turkish_middle_eastern,turkish,1.0,0.82,false,browser_ddg
+4bad04edf964a52019253be3,Kentish Delight,camden,chicken_burgers,burger,turkish_middle_eastern,kebab,0.42,0.95,false,browser_ddg
+69ef48949d957c73eebf6acc,Khaao,camden,other,street food,indian_south_asian,pakistani,1.0,0.99,false,browser_ddg
+67be26426f834520b764d31f,"Knave of Clubs, One Club Row",tower_hamlets,chicken_burgers,burger,british_irish,unknown,0.45,0.57,true,browser_ddg
+67e3049643eea40b0a07736b,KOI Ramen Bar,tower_hamlets,east_asian,dumplings,east_asian,ramen,1.0,0.97,false,browser_ddg
+66b4f8441dd88f667bd536f6,Kolamba,tower_hamlets,indian_south_asian,indian,indian_south_asian,sri lankan,1.0,1.0,false,browser_ddg
+52af3341498e9ec5f3c48208,Koyla Lahore Karahi,islington,turkish_middle_eastern,kebab,indian_south_asian,pakistani,1.0,1.0,false,browser_ddg
+510ce3ece4b0bb3c5bab5e89,L'Antica Pizzeria,camden,italian,italian,italian,pizza,1.0,0.71,false,browser_ddg
+663e73b32f44a26e1fc472dc,La Camionera,hackney,cafe_dessert,coffee,cafe_dessert,colombian,0.57,0.52,true,browser_ddg
+513cd467e4b0491058037717,La Farola,islington,mediterranean,tapas,mediterranean,spanish,1.0,0.92,false,browser_ddg
+67e015596387a97b3007fc95,Ladybug's Café,hackney,cafe_dessert,coffee,cafe_dessert,mediterranean,0.55,0.48,true,browser_ddg
+594c1dba79187113018cb21c,Latin Oasis,haringey,latin_american,latin american,latin_american,colombian,0.99,0.99,false,browser_ddg
+694092adb9c5366b7b7dda81,LA’Chi,tower_hamlets,cafe_dessert,dessert,cafe_dessert,cake,0.97,0.54,true,browser_ddg
+4e52444918381362f72c022b,Lena's Cafe 2,camden,other,salad,cafe_dessert,unknown,0.71,0.72,false,browser_ddg
+4d3040a14db137048a43f95d,Lisboa,camden,other,deli,other,portuguese,0.34,0.49,true,browser_ddg
+69408cb0b9c5366b7b60e66d,Little Dragons,haringey,east_asian,chinese,east_asian,cantonese,1.0,0.79,false,browser_ddg
+64f5d7bf8cb2c71ca8818e88,Little Garden Cafe,islington,mediterranean,mediterranean,cafe_dessert,unknown,0.56,0.58,false,browser_ddg
+4b6ae601f964a520dce52be3,Little Venice Cafe,camden,other,sandwich,cafe_dessert,unknown,0.81,0.52,false,browser_ddg
+4e07092918a8382643b1bca3,Long White Cloud,hackney,cafe_dessert,coffee,cafe_dessert,cafe,0.97,0.31,true,browser_ddg
+55314f52498e17137c5b27b5,Madina Charcoal Grill,tower_hamlets,turkish_middle_eastern,kebab,turkish_middle_eastern,turkish,0.96,0.6,false,browser_ddg
+5839b00bd32b4427a541783d,Magic Falafel,camden,turkish_middle_eastern,arab,turkish_middle_eastern,falafel,0.83,0.81,false,browser_ddg
+4c0529cbf423a5934f8ed216,Mama Vics,hackney,african_caribbean,african,african_caribbean,nigerian,1.0,0.71,false,browser_ddg
+4d4e8793a0b0a09368b34e83,Mani's,camden,other,sandwich,cafe_dessert,cafe,0.98,0.84,false,browser_ddg
+4b75c7fbf964a52048242ee3,Marathon Restaurant,camden,cafe_dessert,cafe,turkish_middle_eastern,turkish,0.91,0.84,false,browser_ddg
+5ce951eed552c7002ca90caa,Markfield Park Cafe,haringey,other,sandwich,cafe_dessert,cafe,0.85,0.96,false,browser_ddg
+500851f8e4b0b14ce4461ba6,Massala Indian Takeaway,hackney,latin_american,mexican,indian_south_asian,indian,0.99,1.0,false,browser_ddg
+6898841b36373c3824ae7d60,Med Bistro Restaurant Bar,hackney,european_other,french,mediterranean,mediterranean,0.62,0.78,false,browser_ddg
+67c84de31c0e853eda0669cb,Melody Brunch & Bistro,tower_hamlets,european_other,french,turkish_middle_eastern,turkish,0.47,0.65,false,browser_ddg
+5055c14ee4b0e932c94fbed8,Michael Nadra,camden,other,international,european_other,unknown,0.57,0.72,false,browser_ddg
+59b19043b54618784f0424b4,Miller & Carter,haringey,cafe_dessert,tea,british_irish,steakhouse,0.84,0.99,false,browser_ddg
+5726027f498e719c6f580167,Monohon Ramen,islington,east_asian,japanese,east_asian,ramen,1.0,0.88,false,browser_ddg
+661039de238ec10804e0c3ae,Motherdough Pizza,tower_hamlets,italian,italian,italian,pizza,1.0,0.88,false,browser_ddg
+4e981bc60aafaa1ef903df5b,Mr. G's Cafe,tower_hamlets,cafe_dessert,cafe,cafe_dessert,british,0.64,0.61,false,browser_ddg
+5f5cad46a367427a34c36108,Narrow Kitchen,hackney,other,sandwich,cafe_dessert,breakfast,0.55,0.5,true,browser_ddg
+5f5bfef9f4b7cb4dac8e1f8e,NEVER FOR EVER,camden,other,international,italian,pizza,0.98,0.98,false,browser_ddg
+4b4c8b09f964a520a6b526e3,New Noodle Bar,hackney,east_asian,noodles,east_asian,chinese,1.0,0.9,false,browser_ddg
+161990545c0044c64b629c25,Nigerian Kitchen,islington,african_caribbean,african,african_caribbean,nigerian,0.99,0.94,false,browser_ddg
+691e270e9d63d802e065b3aa,Noodle Inn Aldgate Ltd Restaurant,tower_hamlets,east_asian,chinese,east_asian,noodles,0.91,0.57,true,browser_ddg
+4c750cf2ff1fb60c1f03f5a7,O Tino,camden,italian,pizza,european_other,portuguese,0.83,1.0,false,browser_ddg
+6176699a1795ed58ce4f30f0,Olive and Sage,camden,turkish_middle_eastern,lebanese,cafe_dessert,sandwich,0.64,0.28,true,browser_ddg
+6793f16712173260d70e433b,One Rice,tower_hamlets,east_asian,chinese,east_asian,taiwanese,0.98,0.72,false,browser_ddg
+4c8d529f55fba0933e6267ab,Oriental Chef Noodle Cafe,haringey,cafe_dessert,cafe,east_asian,chinese,0.98,0.93,false,browser_ddg
+587d1b806431e516ca5b8f2c,Palatino,islington,latin_american,latin american,italian,italian,0.99,0.99,false,browser_ddg
+698339626668be05752fb470,Panda Mama Noodles and Curry,tower_hamlets,indian_south_asian,indian,east_asian,ramen,0.42,0.47,true,browser_ddg
+4bb74a04941ad13ad27320e3,Patisserie Deux Amis,camden,cafe_dessert,coffee,cafe_dessert,french,0.98,0.78,false,browser_ddg
+60392390fe554b45353a3e2d,Paul Express,camden,cafe_dessert,bakery,cafe_dessert,french,0.95,0.82,false,browser_ddg
+6849b76cba854b2ddc5f41bd,Paulie's,tower_hamlets,italian,italian,italian,pizza,1.0,0.99,false,browser_ddg
+4b8ec2f7f964a520973533e3,Paya,haringey,southeast_asian,thai,east_asian,chinese,0.98,0.99,false,browser_ddg
+5943d1c9c97f284241c9238b,Penny Drop Cafe,camden,cafe_dessert,cafe,cafe_dessert,coffee,0.99,0.61,false,browser_ddg
+57dae5ac498e120a8ef82567,Perilla Restaurant,islington,other,international,european_other,european,0.98,0.97,false,browser_ddg
+55d8a2d9f5175c5dd40fee50,Pesantissimo,camden,italian,pizza,italian,italian,1.0,0.89,false,browser_ddg
+4b69342ff964a5209f9b2be3,Petit Coin,hackney,other,sandwich,turkish_middle_eastern,turkish,0.43,0.7,false,browser_ddg
+532b0187498e8321f80c0320,Phoenix Blend,tower_hamlets,southeast_asian,vietnamese,cafe_dessert,cafe,0.62,0.45,true,browser_ddg
+4ae341a5f964a5206d9221e3,Pizzeria Papagone,islington,italian,italian,italian,pizza,1.0,0.76,false,browser_ddg
+672e0e8b3a858115689daed0,Po Po Sushi Bar,islington,british_irish,fish & chips,east_asian,sushi,1.0,0.8,false,browser_ddg
+5c828ba5d176e900255bde29,PUCCINO'S,islington,african_caribbean,caribbean,cafe_dessert,coffee,0.94,0.74,false,browser_ddg
+67ff6b2e88d6e87f885d408d,Quills,camden,other,regional,mediterranean,mediterranean,0.48,0.8,false,browser_ddg
+6688625251b1274cae75606f,Rasputins,hackney,chicken_burgers,hot dog,other,unknown,0.82,0.67,false,browser_ddg
+6a490d9d243a40149f08a65b,Re:1996,islington,turkish_middle_eastern,turkish,turkish_middle_eastern,lebanese,0.96,0.43,true,browser_ddg
+65c66b2239a768508308af0c,Red Brick House,tower_hamlets,indian_south_asian,indian,east_asian,chinese,0.99,0.99,false,browser_ddg
+4bbb37f87421a593408ac440,Riccardo's Sandwich Bar,islington,other,sandwich,other,international,0.94,0.74,false,browser_ddg
+4b61a0dbf964a520c01a2ae3,Ristorante Trevi,islington,other,sandwich,italian,italian,1.0,1.0,false,browser_ddg
+4bdef33be75c0f475e5fc903,Rocket,tower_hamlets,italian,pizza,italian,italian,0.73,0.46,true,browser_ddg
+5a7a0ede79187110104a5816,RockIT Steakhouse,tower_hamlets,cafe_dessert,tea,other,steakhouse,0.45,0.99,false,browser_ddg
+4d987c3d942ba093e49d858c,Roni's Bagel Bakery,camden,other,deli,cafe_dessert,bakery,0.56,0.7,false,browser_ddg
+5205587c11d2e150538ff3bd,Round Square Chinese Restaurant,islington,southeast_asian,vietnamese,east_asian,chinese,0.94,0.85,false,browser_ddg
+55dda9c3498e5710ef506ea2,Sb Seoul Bakery,camden,cafe_dessert,bakery,east_asian,korean,0.97,0.99,false,browser_ddg
+6950077fc058231ac2faadd5,Sean's Shack,haringey,other,sandwich,cafe_dessert,cafe,0.86,0.36,true,browser_ddg
+661153b7739e907a7dd41f49,Shakeii Shakeii,tower_hamlets,cafe_dessert,tea,east_asian,unknown,0.41,0.41,true,browser_ddg
+69302b07f092861110e62aa0,SMOKE & PEPPER,camden,chicken_burgers,steakhouse,chicken_burgers,burger,1.0,0.96,false,browser_ddg
+5485fb18498ea4b0d97d33b1,Snack Bar & Café,camden,other,sandwich,cafe_dessert,unknown,0.57,0.37,false,browser_ddg
+d754cb9da9ec4b931b28ce0e,Souk Mediterranean,tower_hamlets,cafe_dessert,cafe,mediterranean,mediterranean,0.61,0.82,false,browser_ddg
+62f4c63fe04e55671296e1f1,Spagnoletti,camden,cafe_dessert,coffee,italian,italian,0.98,0.99,false,browser_ddg
+5b11c3076eda02002c4e6994,Spice deli,camden,indian_south_asian,indian,indian_south_asian,cafe,0.41,0.49,true,browser_ddg
+5377c796498e21d3bd43dbc0,Spielburger Everyman,camden,chicken_burgers,burger,chicken_burgers,american,0.81,0.67,false,browser_ddg
+4b4e46caf964a520c9e726e3,Spurstowe Arms,hackney,italian,pizza,british_irish,unknown,0.49,0.7,true,browser_ddg
+4b730782f964a520d9962de3,St John's Tavern,islington,mediterranean,tapas,british_irish,british,0.96,0.56,true,browser_ddg
+64d28786edf27e5697d98030,Studio Gauthier,camden,other,international,east_asian,vegetarian,0.47,0.63,false,browser_ddg
+65846cf67fab4e2874fac15d,Sugo82,hackney,italian,pasta,italian,italian,1.0,0.74,false,browser_ddg
+4faffd45e4b0ded866e61f82,Sun On Chinese Take Away,hackney,turkish_middle_eastern,kebab,east_asian,chinese,1.0,1.0,false,browser_ddg
+4c6538335e61d13a1a3fbb85,Sunshine Cafe,islington,british_irish,british,cafe_dessert,unknown,0.88,0.54,false,browser_ddg
+6307db06c806595b52746cfc,Supreme,tower_hamlets,indian_south_asian,indian,chicken_burgers,fried chicken,0.66,0.75,false,browser_ddg
+6716a1b74292071c32a9d58f,SUSHI DOG,camden,east_asian,japanese,east_asian,sushi,0.99,0.84,false,browser_ddg
+62ab2fbfbdc8db3bd5b8cde4,Sushi Handroll,haringey,east_asian,japanese,east_asian,sushi,1.0,0.59,true,browser_ddg
+4b531a10f964a520f98e27e3,Sushi Salsa,camden,east_asian,japanese,east_asian,sushi,0.99,0.7,false,browser_ddg
+51324f0fe4b08f70f1c4a367,SushinoEn,tower_hamlets,east_asian,sushi,east_asian,japanese,1.0,0.64,false,browser_ddg
+531b6614498ea588766ceb94,Tas Firin,islington,mediterranean,greek,turkish_middle_eastern,turkish,0.99,1.0,false,browser_ddg
+544ffb99498ef902845b07d8,Taste Box,islington,african_caribbean,jamaican,african_caribbean,caribbean,0.97,0.61,false,browser_ddg
+5e514847981b2400086e5af3,Temple of Seitan,camden,chicken_burgers,burger,other,vegetarian,0.39,0.62,false,browser_ddg
+4b9259e4f964a520d4f333e3,The Anchor & Hope,hackney,italian,italian,african_caribbean,jamaican,0.73,0.88,false,browser_ddg
+6869249871d00d549ca40542,THE BARN Café,camden,european_other,french,cafe_dessert,coffee,0.95,0.88,false,browser_ddg
+5bb3a29b3ba767002cacd8c9,The Barrel Vault,camden,chicken_burgers,burger,british_irish,british,0.87,0.51,true,browser_ddg
+4acf9957f964a520d7d420e3,The Bell,tower_hamlets,southeast_asian,indonesian,british_irish,unknown,0.75,0.75,false,browser_ddg
+69407f50b9c5366b7b1e3bf1,The Boathouse Cafe,hackney,other,diner,cafe_dessert,unknown,0.35,0.43,true,browser_ddg
+674b66a9c8d4d50828fd47aa,The Brave,islington,other,sandwich,british_irish,gastropub,0.98,0.85,false,browser_ddg
+4f9a96a9e4b033dc2989932e,The Bull Steak Expert,camden,chicken_burgers,steakhouse,latin_american,argentinian,0.99,0.99,false,browser_ddg
+4b85a330f964a5202f6a31e3,The Crooked Billet,hackney,italian,pizza,british_irish,british,0.97,0.74,false,browser_ddg
+5bd5aa54be7078002cad1dc3,The Drop,camden,british_irish,british,other,unknown,0.54,0.74,false,browser_ddg
+6a416dcbe3b2d52574dc77f4,The Fleet Tavern,camden,mediterranean,mediterranean,british_irish,unknown,0.54,0.8,false,browser_ddg
+542f0c72498e62837faadf22,The Giraffe Cafe,camden,cafe_dessert,cafe,cafe_dessert,international,0.7,0.34,true,browser_ddg
+4ac518c0f964a52092a320e3,The Greenwich Pensioner,tower_hamlets,italian,pizza,british_irish,gastropub,0.92,0.74,false,browser_ddg
+675b710a8b700a06400c7165,The Grill Club,islington,turkish_middle_eastern,kebab,turkish_middle_eastern,turkish,1.0,0.93,false,browser_ddg
+62e2c4589837af7f684703f6,The Joiner on Worship,hackney,chicken_burgers,american,british_irish,irish,0.43,0.32,true,browser_ddg
+55fd9dc2498e201b2bda26d5,The Milk Float,tower_hamlets,cafe_dessert,cafe,other,hot dog,0.43,0.42,true,browser_ddg
+5902357a1543c754e171102f,The Mountgrove Bothy,hackney,british_irish,british,other,international,0.78,0.72,false,browser_ddg
+4ad7a555f964a520350d21e3,The Northumberland Arms,camden,east_asian,chinese,british_irish,unknown,0.59,0.66,false,browser_ddg
+4b76a510f964a5202e562ee3,The Oak Grove Cafe,haringey,italian,italian,cafe_dessert,cafe,0.46,0.55,true,browser_ddg
+4ad86c31f964a5204e1121e3,The Old Eagle,camden,southeast_asian,thai,british_irish,unknown,0.68,0.6,false,browser_ddg
+4b4dc17cf964a520ebd626e3,The Parlour Bistro,hackney,european_other,french,mediterranean,mediterranean,0.41,0.76,false,browser_ddg
+4b00460bf964a520373c22e3,The Salisbury,haringey,chicken_burgers,burger,british_irish,british,0.94,0.64,false,browser_ddg
+61915ede24d3fd4c570da650,THE SHELL,camden,latin_american,mexican,other,seafood,0.67,1.0,false,browser_ddg
+4acee315f964a52004d220e3,The Shepherdess,hackney,cafe_dessert,breakfast,cafe_dessert,cafe,0.98,0.49,true,browser_ddg
+6465273a4df29f0515129915,The Skewer,islington,turkish_middle_eastern,kebab,turkish_middle_eastern,turkish,1.0,0.96,false,browser_ddg
+63cab540c6d53a0aa0c79966,The Taco House,haringey,european_other,french,latin_american,mexican,0.84,0.74,false,browser_ddg
+4ac518c3f964a52034a420e3,The Ten Bells,tower_hamlets,chicken_burgers,burger,british_irish,british,0.95,0.58,true,browser_ddg
+60a39c7d9a7d3a59fe6ab81c,The Tufnell Park Bakery,camden,turkish_middle_eastern,kebab,cafe_dessert,bakery,0.96,0.91,false,browser_ddg
+4b5769cbf964a520643628e3,The Woodman,haringey,chicken_burgers,burger,british_irish,british,0.88,0.78,false,browser_ddg
+6895f0607bf4281bfc2f526e,Tiny Mammoth,tower_hamlets,cafe_dessert,coffee,cafe_dessert,dessert,1.0,0.68,false,browser_ddg
+62174ed3de8556236fd086b6,TRAMPOLINE,islington,indian_south_asian,sri lankan,cafe_dessert,cafe,0.89,0.67,false,browser_ddg
+599c0faeca18ea0a9e6c3b38,Two Golden Sisters,haringey,turkish_middle_eastern,kebab,british_irish,fish & chips,0.91,0.95,false,browser_ddg
+67c44030bf740f0c23846068,Uchi Bake,hackney,cafe_dessert,cafe,cafe_dessert,japanese,0.59,0.72,false,browser_ddg
+5913089fb546181e0914b9de,Westerns Laundry,islington,british_irish,british,european_other,seafood,0.45,0.98,false,browser_ddg
+5c14f172e47b46002cb0ce2d,Wild Food Cafe,islington,cafe_dessert,cafe,cafe_dessert,vegetarian,0.58,0.82,false,browser_ddg
+50901545e4b0a324278d30fd,Wildwood Kitchen,camden,italian,pasta,italian,italian,1.0,0.82,false,browser_ddg
+4efde682722e0f0770222d62,Woody Grill,camden,turkish_middle_eastern,kebab,turkish_middle_eastern,turkish,0.98,0.87,false,browser_ddg
+5e0b750062a625000894fc3b,Yi Fang Tea,tower_hamlets,cafe_dessert,tea,cafe_dessert,bubble tea,0.87,0.55,true,browser_ddg
+649fecedcdf76546cb721d68,Yorkshire Burrito Company,camden,latin_american,mexican,british_irish,british,0.89,0.94,false,browser_ddg
+63e7ba0afaa97f58fa46bf33,YUMI BUBBLE TEA/ASIAN NOODLE BAR,camden,east_asian,noodles,east_asian,bubble tea,0.94,0.45,true,browser_ddg
+64666ae87805542ec25407bd,Yun Gui Chuan Rice Noodle Restaurant,tower_hamlets,east_asian,chinese,east_asian,cantonese,1.0,0.44,true,browser_ddg
+685d3b6dc797ec7458032f83,Zoha,hackney,cafe_dessert,cafe,turkish_middle_eastern,turkish,0.52,0.93,false,browser_ddg
 60ca69e19a779c2e1c9958c5,89 Social,islington,,,italian,italian,0.89,0.97,false,searchapi_ddg
 68150cd70dc11c175ce4f3a2,Adeline,camden,,,mediterranean,mediterranean,0.99,0.98,false,firecrawl
 5096b43445b0ce3ee2f8af89,Barrio East Limited,hackney,,,latin_american,unknown,0.82,0.71,false,firecrawl
