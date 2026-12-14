@@ -304,6 +304,36 @@ Overrides 1,384 → **1,503** (+119). Pass-2 `combine_boroughs.py`:
   are now effectively tied for #1. Family lens: Stoney Street 10.46.
 - Payload diff: `london.json` + 24 borough files.
 
+# Final refresh: whole 24-authority queue applied (2026-12-14)
+
+Overrides 1,503 → **1,765** (+262 from low-tier chunks 10–13). Pass-2
+`combine_boroughs.py`:
+
+- Per-frame sums: applied 1,621, backfill 137, already 15, stale 18,
+  chain_skipped 51, applied needs_review 480.
+- **1,756 union venues** carry `cuisine_source="web"`.
+- 694 rankable streets (+2 from backfills); 2,052 with stats.
+- **Against the no-edits baseline** (`data/london_streets_noedits.csv`):
+  raw Simpson changed on **409** streets, and 13 of the top 20 survive.
+  - Largest gains: Vivian Avenue (#2 entity) +0.167, Lisson Grove +0.157,
+    Cromwell Road (#8) +0.138.
+  - Largest drops: Camden Passage −0.208, Whitechapel High Street −0.204,
+    London Wall −0.156. These were inflated by venues mislabelled as
+    distinct cuisines (mostly cafés filed under `other/sandwich` or
+    `other/international`).
+- Leaders:
+
+  | metric | #1 | then |
+  |---|---|---|
+  | raw Simpson | South End (CR0) 0.893 (22) | High Road Leytonstone 0.891 (55), High Road (NW10) 0.891 (30) |
+  | length-adjusted | Stoney Street 1.202 | Westow Hill 1.197, George Street (CR0) 1.195 |
+  | kinds/100 m | George Street (CR0) 3.943 | Surrey Street (CR0) 3.806, Exmouth Market 3.684 |
+  | rarity (fine) | Upper Street 22.68 (65) | Portobello Road 21.71, Chalk Farm Road 21.58 |
+  | rarity (family) | Totterdown Street 10.438 (8) | Stoney Street 10.436, Wilton Road (SW1V) 10.13 |
+
+- Payload diff: `london.json`, 24 borough files, `overview.json` and
+  `streets.pmtiles` (the rankable set grew by 2).
+
 # Caveats
 
 - The full edit export (`results/cuisine_changes.csv`), the ambiguous-venue

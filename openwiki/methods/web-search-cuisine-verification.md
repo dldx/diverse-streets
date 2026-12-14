@@ -1440,6 +1440,46 @@ provider is disabled mid-run, the queue is empty, or the resolver errors.
 - Resolutions 3,194 → **3,594**; overrides 1,384 → **1,503** (+119, 30
   `needs_review=true`); review queue 865. Remaining: **769 low-bucket rows**.
 
+### Low tier, chunks 10–13: queue complete (2026-12-14)
+
+After the user restarted Chrome, the loop resumed and ran until the queue
+was empty.
+
+| | rows | change | backfill | confirm | no_evidence |
+|---|---|---|---|---|---|
+| chunk 10 | 200 | 52 | 23 | 116 | 9 |
+| chunk 11 | 200 | 47 | 13 | 134 | 6 |
+| chunk 12 | 200 | 40 | 27 | 128 | 5 |
+| chunk 13 | 168 | 48 | 12 | 96 | 12 |
+| **total** | **768** | **187** | **75** | **474** | **32** |
+
+- Edit rate 34%; 132 needs_review; 0 errors, 0 credits.
+  Chunk 14 selected 0 rows. The 2 queue rows not matched by FSQ id are
+  resolved under the same name+street.
+
+**Whole 24-authority queue, totals (2026-12-13/14, all `browser_ddg`):**
+
+| tier | rows | edits (change + backfill) | edit rate |
+|---|---|---|---|
+| high | 316 | 217 | 69% |
+| Zone-3 quota (top 30/authority, medium) | 570 | 256 | 45% |
+| medium (London-wide) | 1,400 | 566 | 40% |
+| low | 1,168 | 381 | 33% |
+| **total** | **3,454** | **1,420** | **41%** |
+
+- 3,138 consecutive keyless searches across the four tiers, 3 workers, 0
+  credits.
+- The decision-tree risk ordering held: edit rates fall monotonically by
+  tier. Even the low tier still edits about 1 in 3 venues, mostly backfills
+  of unlabelled venues plus same-family refinements.
+- Two interruptions, both recovered without data loss: a Jev/TypeSafe
+  timeout (fixed via per-row error isolation) and the user's Chrome
+  disappearing (the loop stops on an unreachable endpoint; rerun with
+  `--skip-existing`).
+- Resolutions **4,362**: the whole 4,361-venue primary non-chain inventory
+  (plus one same-name duplicate). Overrides **1,765** (478
+  `needs_review=true`); review queue **997**.
+
 # Prioritising which POIs to search (2026-12-02)
 
 Web searches cost credits, so the 607 processed non-chain rows were treated as

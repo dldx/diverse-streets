@@ -2,6 +2,7 @@
 
 ## 2026-12-14
 
+- **Results/Data**: **Whole 24-authority ambiguous-cuisine queue resolved and applied.** Low-tier chunks 10–13 (768 rows): 187 change + 75 backfill, 474 confirm, 32 no_evidence. Totals across tiers: 3,454 rows, 1,420 edits (69/45/40/33% by tier). Overrides **1,765**, **1,756 web-labelled venues**, 694 rankable streets. Against the no-edits baseline, raw Simpson changed on 409 streets and 13/20 of the top 20 survive. South End (CR0) 0.893 is #1; Upper Street leads rarity (fine). See [totals](/methods/web-search-cuisine-verification.md) and [final refresh](/results/cuisine-edits-pipeline.md).
 - **Results/Data**: **Low tier chunks 8–9** (400 rows): 95 change + 24 backfill, 268 confirm, 13 no_evidence (30% edit rate). Overrides 1,384 → 1,503; 1,486 web-labelled venues; raw Simpson changed on 39 streets; Portobello Road and Upper Street now tie for the rarity (fine) lead. The run stopped because the user's Chrome on :9222 went away. 769 low-risk rows remain. See [batch](/methods/web-search-cuisine-verification.md) and [refresh](/results/cuisine-edits-pipeline.md).
 
 ## 2026-12-13

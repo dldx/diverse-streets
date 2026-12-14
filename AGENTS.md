@@ -515,13 +515,16 @@ The full Zones 1–3 build supersedes the five-borough figures above
   `--include-features` build restores the old 57.71 MiB payload.
 - Raw Simpson top: South End (CR0) 0.893 (22) after the 2026-12-13 cuisine
   edits (High Road Leytonstone was 0.893 before them, now 0.888);
-  length-adjusted: Stoney Street 1.217; kinds/100 m: George Street (CR0) 3.943
+  length-adjusted: Stoney Street 1.202; kinds/100 m: George Street (CR0) 3.943
   (34).
-- **1,486 venues carry `cuisine_source="web"`** (1,503 override rows from the
-  2026-12-13/14 browser_ddg batches). The ambiguous-cuisine inventory covers
-  all 24 authorities: 4,361 primary non-chain venues, 3,594 resolved (every
-  `high`- and `medium`-risk row plus 400 low-risk), **769 low-risk rows still
-  queued** (after duplicate-venue dedupe).
+- **1,756 venues carry `cuisine_source="web"`** (1,765 override rows, 478
+  `needs_review=true`). **The whole 24-authority ambiguous-cuisine queue is
+  resolved**: all 4,361 primary non-chain venues (4,362 rows), with
+  2026-12-13/14 browser_ddg edit rates of 69% high / 45% Zone-3 quota / 40%
+  medium / 33% low. Against the
+  no-edits baseline, raw Simpson moved on 409 streets and 13 of the top 20
+  survive. Next: the 997-row human review queue, or a fresh inventory after
+  upstream data changes.
 - Rebuilding the inventory can **re-assign venues to other streets**, so
   never join edits on `(name, street)` alone. The export carries
   `fsq_place_id` and `build_cuisine_overrides.py` prefers it. The inventory
@@ -530,10 +533,10 @@ The full Zones 1–3 build supersedes the five-borough figures above
   (`venue_keys()`). Rows whose browser search never ran (Chrome unreachable) are not written, and neither are rows that raise (e.g. a
   Jev/TypeSafe timeout), so an interrupted run or API hiccup loses nothing:
   re-run with `--skip-existing`.
-- **Rarity-weighted top:** Portobello Road 21.76 (46) and Upper Street 21.75
-  (65), effectively tied since the 2026-12-13/14 cuisine edits (Chalk Farm
-  Road led before them); family-lens: Stoney Street 10.5 (14), then
-  Totterdown Street 10.4 (8) — effective cuisine count with city-wide rarity weights
+- **Rarity-weighted top:** Upper Street 22.7 (65), then Portobello Road 21.7
+  and Chalk Farm Road 21.6 since the 2026-12-13/14 cuisine edits (Chalk Farm
+  Road led before them); family-lens: Totterdown Street 10.44 (8) and
+  Stoney Street 10.44 (14), a near-tie — effective cuisine count with city-wide rarity weights
   (fine 120 labels, cap at ≤10 venues); nearly length-neutral (r = 0.12).
   See `openwiki/methods/rarity-weighted-diversity.md`.
 
