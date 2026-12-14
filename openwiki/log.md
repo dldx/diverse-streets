@@ -1,5 +1,9 @@
 # Update Log
 
+## 2026-12-14
+
+- **Results/Data**: **Low tier chunks 8–9** (400 rows): 95 change + 24 backfill, 268 confirm, 13 no_evidence (30% edit rate). Overrides 1,384 → 1,503; 1,486 web-labelled venues; raw Simpson changed on 39 streets; Portobello Road and Upper Street now tie for the rarity (fine) lead. The run stopped because the user's Chrome on :9222 went away. 769 low-risk rows remain. See [batch](/methods/web-search-cuisine-verification.md) and [refresh](/results/cuisine-edits-pipeline.md).
+
 ## 2026-12-13
 - **Results/Data**: **Medium tier finished** (chunks 5–7, 600 rows): 241 change + 1 backfill, 327 confirm, 31 no_evidence; 0 credits. Overrides 1,142 → 1,384; 1,366 web-labelled venues; raw Simpson changed on 67 streets. **Rarity leaders flipped:** Upper Street (fine) and Stoney Street (family). 1,169 low-risk rows remain. See [batch](/methods/web-search-cuisine-verification.md), [refresh](/results/cuisine-edits-pipeline.md) and [rarity](/methods/rarity-weighted-diversity.md).
 - **Results/Data**: **Medium tier chunks 1–4 resolved and applied** (800 London-wide rows): 305 change + 19 backfill, 446 confirm, 30 no_evidence; 0 credits. Overrides 818 → 1,142; 1,117 web-labelled venues; raw Simpson changed on 85 streets (South End (CR0) still #1). See [batch](/methods/web-search-cuisine-verification.md) and [refresh](/results/cuisine-edits-pipeline.md).

@@ -288,6 +288,22 @@ Overrides 1,142 → **1,384** (+242). Pass-2 `combine_boroughs.py`:
   Street 10.48 now leads Totterdown Street 10.43.
 - Payload diff: `london.json` + 24 borough files.
 
+# Refresh with low-tier chunks 8–9 (2026-12-14)
+
+Overrides 1,384 → **1,503** (+119). Pass-2 `combine_boroughs.py`:
+
+- Per-frame sums: applied 1,429, backfill 59, already 15, stale 18,
+  chain_skipped 51, applied needs_review 417.
+- **1,486 union venues** carry `cuisine_source="web"` (was 1,366).
+- Raw Simpson changed on **39** streets; 692 rankable (2,045 with stats, +5
+  from backfills). South End (CR0) 0.893 still #1. High Road Leytonstone
+  rose to 0.891 (55 venues), level with High Road (NW10). Top-20 churn:
+  Westow Hill and Barking Road (#2 entity) re-entered; Brewer Street and
+  Camberwell Church Street left.
+- Rarity-weighted (fine): Portobello Road 21.761 and Upper Street 21.747
+  are now effectively tied for #1. Family lens: Stoney Street 10.46.
+- Payload diff: `london.json` + 24 borough files.
+
 # Caveats
 
 - The full edit export (`results/cuisine_changes.csv`), the ambiguous-venue

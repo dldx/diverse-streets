@@ -209,10 +209,11 @@ five-borough fit). Because rarity shows no length effect worth correcting,
 | family | Wilton Road (SW1V) | 10.101 | 19 |
 | family | South Lambeth Road | 9.784 | 24 |
 
-These figures predate the 2026-12-13 web-search cuisine batches. After 1,384
-verified edits, the fine lens is led by Upper Street 21.758 (65), Chalk Farm
-Road 21.579 and Portobello Road 21.407, and the family lens by Stoney Street
-10.476 (14), then Totterdown Street 10.431 (see
+These figures predate the 2026-12-13/14 web-search cuisine batches. After
+1,503 verified edits, Portobello Road 21.761 (46) and Upper Street 21.747
+(65) are effectively tied at the top of the fine lens (Chalk Farm Road had
+led with 22.9 at 562 edits and dipped below them by 1,384). The family lens
+is led by Stoney Street 10.462 (14) (see
 [cuisine edits refresh](/results/cuisine-edits-pipeline.md)).
 
 ## Implementation map

@@ -1424,6 +1424,22 @@ provider is disabled mid-run, the queue is empty, or the resolver errors.
 - Resolutions 2,594 → **3,194**; overrides 1,142 → **1,384** (+242, 76
   `needs_review=true`); review queue 805. Remaining: **1,169 low-bucket rows**.
 
+### Low tier, chunks 8–9 (2026-12-14)
+
+| | rows | change | backfill | confirm | no_evidence |
+|---|---|---|---|---|---|
+| chunk 8 | 200 | 51 | 13 | 132 | 4 |
+| chunk 9 | 200 | 44 | 11 | 136 | 9 |
+| **total** | **400** | **95** | **24** | **268** | **13** |
+
+- **Edit rate 30%**, against ~40% in the medium tier, as the risk model
+  predicts. Backfills are more frequent here (24) because low-risk rows
+  include more unlabelled venues. 60 needs_review; all 24 authorities.
+- The loop stopped before chunk 10 because the user's Chrome on `:9222` went
+  away (`curl` connection refused). The sandbox cannot relaunch Chrome, so the run waits for the user to restart it.
+- Resolutions 3,194 → **3,594**; overrides 1,384 → **1,503** (+119, 30
+  `needs_review=true`); review queue 865. Remaining: **769 low-bucket rows**.
+
 # Prioritising which POIs to search (2026-12-02)
 
 Web searches cost credits, so the 607 processed non-chain rows were treated as
