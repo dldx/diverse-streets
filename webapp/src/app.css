@@ -150,3 +150,17 @@
 .lc-highlight-area {
 	pointer-events: none;
 }
+
+/*
+ * layerchart tooltips (scatter, mix bars, sampling chart) share the MapLibre
+ * popup theme above. layerchart styles them in `@layer components` with a 90%
+ * translucent fill, so bars bled through the text; unlayered rules win.
+ */
+.lc-tooltip-container[data-variant='default'] {
+	background-color: #1a2030;
+	border: 1px solid #2c3444;
+	border-radius: 9px;
+	padding: 7px 10px;
+	box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+	color: #aab2c5;
+}

@@ -300,7 +300,9 @@ Full stage-by-stage map: [`openwiki/methods/full-pipeline.md`](openwiki/methods/
   Keep attribution (OpenFreeMap + OpenMapTiles + OSM) on the city map; the
   inset disables it (the city map carries it).
 - `@layerchart/webgl` and `three` are **no longer bundled** — removed from
-  `+page.svelte`; `layerchart` remains only for the `ScatterChart`. The deps
+  `+page.svelte`; `layerchart` (2D SVG) draws the scatter, the mix treemap
+  (`Treemap` from `layerchart/hierarchy` + `d3-hierarchy`) and the explainer's
+  sampling `LineChart`. The deps
   (`@layerchart/webgl`, `@threlte/core`, `three`) are still listed in
   `package.json` but unused/unbundled (no `three.js` in client chunks).
 - `styles/dark` references a `wood-pattern` sprite that the served `ofm_f384`
@@ -392,9 +394,15 @@ MapLibre instance fitted to the OSM line + every independent venue; dark casing
 + `#fde725` line; family-coloured circle layer with unknown `#7a8290`;
 postcode-centroid coincident venues fanned on a deterministic ~8e-5° ring;
 popup tooltip; local family legend; `scrollZoom` off, no rotation, attribution
-off) followed by plain-English score, mix bars, venue sample, formula → scatter
-(layerchart `ScatterChart`, Simpson vs venue count — the only remaining
-layerchart use) → **combined London leaderboard** → method & caveats. A
+off) followed by plain-English score, an all-cuisines **mix treemap** (nested by
+family in the specific lens; tooltips give share and share²), venue sample,
+formula → scatter (layerchart `ScatterChart`, metric vs venue count, annotated
+with a median line, a top-10% band and callouts on the #1 / busiest / selected
+street) → **combined London leaderboard** (median tick) → method & caveats. The
+explainer adds a sampling `LineChart` converging on the true index. Chart
+inspiration credits live in `openwiki/design/visual-inspiration-and-credits.md`
+(never under a chart); gotchas in
+`openwiki/results/webapp-annotated-charts.md`. A
 **metric toggle** switches raw Simpson / length-adjusted / kinds-per-100 m /
 rarity-weighted and reacts to the active cuisine lens (map, leaderboard,
 detail, hero chip and the size-vs-diversity scatter all follow). Streets that

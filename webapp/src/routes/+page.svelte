@@ -5,7 +5,23 @@
 	import { logDiversityT, RAW_DOMAIN } from '#lib/colorScale.js';
 	import { scaleSequential } from 'd3-scale';
 	import { interpolateViridis } from 'd3-scale-chromatic';
-	import { Points, ScatterChart, Tooltip } from 'layerchart';
+	import {
+		AnnotationLine,
+		AnnotationPoint,
+		AnnotationRange,
+		Area,
+		Chart,
+		Group,
+		Rect,
+		Svg,
+		LineChart,
+		Points,
+		ScatterChart,
+		Text,
+		Tooltip
+	} from 'layerchart';
+	import { Treemap } from 'layerchart/hierarchy';
+	import { hierarchy, type HierarchyNode, type HierarchyRectangularNode } from 'd3-hierarchy';
 	import { VList, type VListHandle } from 'virtua/svelte';
 	import type { Feature, FeatureCollection } from 'geojson';
 	import type { GeoJSONSource, Map as MlMap, Popup as MlPopup } from 'maplibre-gl';
@@ -1360,7 +1376,197 @@
 		return [0, Math.max(...vals)];
 	});
 
-	// --------------------------------------------------------------- explainer
+	type ScatterPt = (typeof scatterPts)[number];
+	/** 1-based rank of every scored street under the active lens + metric */
+	const rankById = $derived(new Map(scoredSorted.map((p, i) => [p.id, i + 1])));
+	/** metric value at the top-10% cut (descending order) — the shaded band's floor */
+	const scatterTop10 = $derived.by(() => {
+		if (scoredSorted.length < 10) return null;
+		return scoredSorted[Math.floor(scoredSorted.length * 0.1)].metric as number;
+	});
+	/** the reference line: 1× for length-adjusted (by construction), else the median */
+	const scatterRef = $derived(
+		metric === 'length'
+			? { y: 1, label: 'as expected for its length (1×)', short: 'expected (1×)' }
+			: { y: areaMedian, label: `median street · ${fmtMetric(areaMedian)}`, short: `median ${fmtMetric(areaMedian)}` }
+	);
+	/** below this plot width (phones) the annotations switch to their short labels */
+	const NARROW_PLOT = 420;
+	/** called-out points: the leader, the busiest street, and the pinned selection */
+	type ScatterNote = {
+		id: string;
+		kind: 'top' | 'busiest' | 'selected';
+		x: number;
+		y: number;
+		label: string;
+		short: string;
+	};
+	const scatterNotes = $derived.by(() => {
+		const notes: ScatterNote[] = [];
+		const name = (p: ScatterPt) => p.label ?? p.name;
+		const top = scoredSorted[0];
+		if (top) {
+			const label = `#1 ${name(top)}`;
+			notes.push({ id: top.id, kind: 'top', x: top.n, y: top.metric as number, label, short: label });
+		}
+		let busiest: ScatterPt | null = null;
+		for (const p of scatterPts) if (!busiest || p.n > busiest.n) busiest = p;
+		if (busiest && busiest.id !== top?.id) {
+			notes.push({
+				id: busiest.id,
+				kind: 'busiest',
+				x: busiest.n,
+				y: busiest.metric as number,
+				label: `${name(busiest)}: most venues, #${rankById.get(busiest.id) ?? '—'}`,
+				short: `most venues: #${rankById.get(busiest.id) ?? '—'}`
+			});
+		}
+		const sel = selected ? scatterPts.find((p) => p.id === selected) : undefined;
+		if (sel && !notes.some((n) => n.id === sel.id)) {
+			notes.push({ id: sel.id, kind: 'selected', x: sel.n, y: sel.metric as number, label: name(sel), short: name(sel) });
+		}
+		return notes;
+	});
+	type Box = { x0: number; y0: number; x1: number; y1: number };
+	/** the reference-line label stops short of the right edge, where the busiest street's ring sits */
+	const REF_LABEL_INSET = 24;
+	const overlaps = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+	// candidate label offsets from the point, nearest first (smart placement
+	// anchors the text towards the point, so the box hangs off the anchor)
+	const NOTE_OFFSETS: [number, number][] = [
+		[44, -26], [-44, -26], [44, 30], [-44, 30],
+		[70, -46], [-70, -46], [70, 50], [-70, 50],
+		[-30, -64], [30, -64], [-30, 64], [30, 64],
+		[0, -44], [0, 46], [-100, -80], [100, -80]
+	];
+	/**
+	 * Place each callout label inside the plot, clear of the reference-line and
+	 * band labels and of the other callouts' rings and labels; the first
+	 * collision-free candidate wins, else the first one that fits.
+	 */
+	function layoutNotes(
+		xScale: (v: number) => number,
+		yScale: (v: number) => number,
+		w: number,
+		h: number
+	): { note: ScatterNote; text: string; x: number; y: number }[] {
+		const narrow = w < NARROW_PLOT;
+		const refText = (narrow ? scatterRef.short : scatterRef.label).length * 6.1;
+		const refY = yScale(scatterRef.y);
+		// fixed labels: the reference line's (inset by REF_LABEL_INSET) and the band's
+		const fixed: Box[] = [
+			{ x0: w - REF_LABEL_INSET - refText - 4, y0: refY - 18, x1: w - REF_LABEL_INSET + 4, y1: refY }
+		];
+		if (scatterTop10 != null) fixed.push({ x0: w - 72, y0: 0, x1: w, y1: 18 });
+		const blocked: Box[] = [...fixed];
+		// a leader line must not cut through a fixed label either
+		const crosses = (x0: number, y0: number, x1: number, y1: number) =>
+			fixed.some((b) =>
+				[0.2, 0.4, 0.6, 0.8].some((t) => {
+					const x = x0 + (x1 - x0) * t;
+					const y = y0 + (y1 - y0) * t;
+					return x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1;
+				})
+			);
+		const pts = scatterNotes.map((n) => ({ n, px: xScale(n.x), py: yScale(n.y) }));
+		for (const { px, py } of pts) blocked.push({ x0: px - 13, y0: py - 13, x1: px + 13, y1: py + 13 });
+		const out: { note: ScatterNote; text: string; x: number; y: number }[] = [];
+		for (const { n, px, py } of pts) {
+			const text = narrow ? n.short : n.label;
+			const est = text.length * 6.1;
+			let pick: { x: number; y: number } | null = null;
+			// tiers: clear of everything > clear of labels (leader may cross) > merely fits
+			let clearLabels: { x: number; y: number; box: Box } | null = null;
+			let fallback: { x: number; y: number } | null = null;
+			for (const [dx, dy] of NOTE_OFFSETS) {
+				const lx = px + dx;
+				const ly = py + dy;
+				const box: Box = {
+					x0: dx > 0 ? lx : dx < 0 ? lx - est : lx - est / 2,
+					x1: dx > 0 ? lx + est : dx < 0 ? lx : lx + est / 2,
+					y0: dy < 0 ? ly - 13 : ly,
+					y1: dy < 0 ? ly : ly + 13
+				};
+				if (box.x0 < 0 || box.x1 > w || box.y0 < -6 || box.y1 > h) continue;
+				fallback ??= { x: lx, y: ly };
+				if (blocked.some((b) => overlaps(b, box))) continue;
+				clearLabels ??= { x: lx, y: ly, box };
+				if (!crosses(px, py, lx, ly)) {
+					pick = { x: lx, y: ly };
+					blocked.push(box);
+					break;
+				}
+			}
+			if (!pick && clearLabels) blocked.push(clearLabels.box);
+			const pos = pick ??
+				(clearLabels && { x: clearLabels.x, y: clearLabels.y }) ??
+				fallback ?? { x: Math.max(est / 2, Math.min(w - est / 2, px)), y: Math.max(14, py - 40) };
+			out.push({ note: n, text, ...pos });
+		}
+		return out;
+	}
+	/** family-level mix (active lens) for the tooltip's stacked strip */
+	function familyStrip(p: PolyProps): [string, number][] {
+		const agg = new Map<string, number>();
+		for (const [label, c] of countsFor(p)) agg.set(famOf(label), (agg.get(famOf(label)) ?? 0) + c);
+		return [...agg.entries()].sort((a, b) => b[1] - a[1]);
+	}
+	/** leaderboard mini-bar width (%) on the colour ramp's domain */
+	function boardPct(v: number): number {
+		const [lo, hi] = metricDomain;
+		if (!(hi > lo)) return v * 100;
+		return Math.max(0, Math.min(100, ((v - lo) / (hi - lo)) * 100));
+	}
+	function fmtLength(m: number): string {
+		return m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`;
+	}
+	const metricName = $derived(
+		metric === 'raw'
+			? 'Simpson'
+			: metric === 'length'
+				? 'vs. length'
+				: metric === 'density'
+					? 'kinds / 100 m'
+					: 'rarity-weighted'
+	);
+
+	// ---------------------------------------------------- detail: the mix treemap
+	/** one tile per cuisine; in the specific lens tiles are grouped under their family */
+	type MixNode = { name: string; fam: string; count?: number; children?: MixNode[] };
+	type MixTile = HierarchyRectangularNode<MixNode>;
+	function mixHierarchy(counts: [string, number][], grouped: boolean): HierarchyNode<MixNode> {
+		let children: MixNode[];
+		if (grouped) {
+			const byFam = new Map<string, MixNode[]>();
+			for (const [label, c] of counts) {
+				const f = famOf(label);
+				if (!byFam.has(f)) byFam.set(f, []);
+				byFam.get(f)!.push({ name: label, fam: f, count: c });
+			}
+			children = [...byFam].map(([f, kids]) => ({ name: f, fam: f, children: kids }));
+		} else {
+			children = counts.map(([label, c]) => ({ name: label, fam: famOf(label), count: c }));
+		}
+		return hierarchy<MixNode>({ name: '', fam: '', children })
+			.sum((d) => d.count ?? 0)
+			.sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
+	}
+	/** WCAG relative luminance → light or dark tile text */
+	function inkOn(hex: string): string {
+		const ch = (i: number) => {
+			const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+			return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+		};
+		const l = 0.2126 * ch(1) + 0.7152 * ch(3) + 0.0722 * ch(5);
+		return l > 0.2 ? '#0b0e14' : '#f4f6fb';
+	}
+	/** fit a label into `px` pixels of 11px text (≈6.2 px a glyph) */
+	function fitLabel(text: string, px: number): string {
+		const max = Math.floor(px / 6.2);
+		if (max < 3) return '';
+		return text.length <= max ? text : `${text.slice(0, Math.max(1, max - 1))}…`;
+	}
+	let mixHover = $state<string | null>(null);
 
 	type Toy = { key: string; name: string; blurb: string; counts: Record<string, number> };
 	const toys: Toy[] = [
@@ -1388,25 +1594,54 @@
 		for (const [k, v] of Object.entries(toy.counts)) for (let i = 0; i < v; i++) menu.push(k);
 		return menu;
 	});
-	function samplePair() {
-		const pick = () => toyMenu[Math.floor(Math.random() * toyMenu.length)];
-		const a = pick();
-		const b = pick();
-		const t = (toyTrials[toyKey] ??= { trials: 0, diff: 0 });
-		t.trials += 1;
-		if (a !== b) t.diff += 1;
-	}
+	/** running share of "different" pairs after each draw, per toy street */
+	const toyHistory = $state<Record<string, number[]>>({});
+	const TOY_MAX_TRIALS = 2000;
 	let lastPair = $state<{ a: string; b: string; same: boolean } | null>(null);
 	function drawPair() {
 		const pick = () => toyMenu[Math.floor(Math.random() * toyMenu.length)];
 		const a = pick();
 		const b = pick();
-		const t = (toyTrials[toyKey] ??= { trials: 0, diff: 0 });
+		// read back through the $state proxy: `x ??= {}` would return the raw object
+		if (!toyTrials[toyKey]) toyTrials[toyKey] = { trials: 0, diff: 0 };
+		if (!toyHistory[toyKey]) toyHistory[toyKey] = [];
+		const t = toyTrials[toyKey];
+		if (t.trials >= TOY_MAX_TRIALS) return;
 		t.trials += 1;
 		const same = a === b;
 		if (!same) t.diff += 1;
+		toyHistory[toyKey].push(t.diff / t.trials);
 		lastPair = { a, b, same };
 	}
+	function drawMany(k: number) {
+		for (let i = 0; i < k; i++) drawPair();
+	}
+	/** the running estimate, thinned to ≤ ~300 points so long runs stay cheap */
+	const toyLine = $derived.by(() => {
+		const h = toyHistory[toyKey] ?? [];
+		const step = Math.max(1, Math.ceil(h.length / 300));
+		const out: { t: number; share: number }[] = [];
+		for (let i = 0; i < h.length; i += step) out.push({ t: i + 1, share: h[i] });
+		if (h.length && out[out.length - 1].t !== h.length) out.push({ t: h.length, share: h[h.length - 1] });
+		return out;
+	});
+	const toyXMax = $derived(Math.max(20, toyStats.trials));
+	/** 95% sampling band: each pair is a Bernoulli(D) draw, so SE = √(D(1−D)/t) */
+	const toyFunnel = $derived.by(() => {
+		const d = toySimpson;
+		const out: { t: number; lo: number; hi: number }[] = [];
+		const n = toyXMax;
+		const step = Math.max(1, Math.ceil(n / 120));
+		for (let t = 1; t <= n; t += step) {
+			const half = 1.96 * Math.sqrt((d * (1 - d)) / t);
+			out.push({ t, lo: Math.max(0, d - half), hi: Math.min(1, d + half) });
+		}
+		if (out[out.length - 1]?.t !== n) {
+			const half = 1.96 * Math.sqrt((d * (1 - d)) / n);
+			out.push({ t: n, lo: Math.max(0, d - half), hi: Math.min(1, d + half) });
+		}
+		return out;
+	});
 	const WORDS = ['one kind of place', 'very mixed'];
 
 	const fmtPct = (v: number) => `${Math.round(v * 100)}%`;
@@ -1563,9 +1798,14 @@
 				{/each}
 			</div>
 			<div class="toy-play">
-				<button class="primary cursor-pointer rounded-[10px] border-0 bg-accent px-4 py-2.5 font-semibold text-bg active:translate-y-px" onclick={() => drawPair()}>
-					Sample two random venues
-				</button>
+				<div class="flex flex-wrap gap-2">
+					<button class="primary cursor-pointer rounded-[10px] border-0 bg-accent px-4 py-2.5 font-semibold text-bg active:translate-y-px" onclick={() => drawPair()}>
+						Sample two random venues
+					</button>
+					<button class="toy-many cursor-pointer rounded-[10px] border border-line-strong bg-panel-2 px-3.5 py-2.5 text-[0.85rem] text-ink-soft active:translate-y-px disabled:cursor-default disabled:opacity-40" onclick={() => drawMany(50)} disabled={toyStats.trials >= TOY_MAX_TRIALS}>
+						+50 pairs
+					</button>
+				</div>
 				{#if lastPair}
 					<div class="pair mt-3 flex flex-wrap items-center gap-2.5">
 						<span class="pair-chip rounded-full px-3 py-1 text-[0.8rem] font-bold text-bg" style="background: {famColor(lastPair.a)}">{famLabel(lastPair.a)}</span>
@@ -1584,6 +1824,78 @@
 				</p>
 			</div>
 		</div>
+
+		{#if toyLine.length}
+			{@const last = toyLine[toyLine.length - 1]}
+			<div class="toy-converge mt-3.5">
+				<div class="h-[170px] text-ink-muted sm:h-[190px]">
+					<LineChart
+						data={toyLine}
+						x="t"
+						y="share"
+						xDomain={[1, toyXMax]}
+						yDomain={[0, 1]}
+						padding={{ left: 30, bottom: 22, top: 12, right: 40 }}
+						grid={{ x: false, y: true }}
+						rule={false}
+						props={{
+							spline: { stroke: '#fde725', strokeWidth: 2 },
+							xAxis: { format: (v) => String(Math.round(Number(v))), tickMarks: false },
+							yAxis: { format: (v) => `${Math.round(Number(v) * 100)}%`, tickMarks: false, ticks: [0, 0.5, 1] }
+						}}
+					>
+						{#snippet belowMarks()}
+							<!-- where 95% of runs of this length land: the estimate should stay inside -->
+							<Area data={toyFunnel} x="t" y0="lo" y1="hi" fill="#fde725" fillOpacity={0.09} />
+							<AnnotationLine
+								y={toySimpson}
+								label="true index {toySimpson.toFixed(2)}"
+								labelPlacement="top-left"
+								labelXOffset={4}
+								labelYOffset={3}
+								props={{
+									line: { class: 'stroke-ink-soft [stroke-dasharray:4_3]', strokeWidth: 1.2 },
+									label: { class: 'fill-ink-soft text-[11px] font-semibold', stroke: '#0e121b', strokeWidth: 3 }
+								}}
+							/>
+						{/snippet}
+						{#snippet aboveMarks()}
+							<AnnotationPoint
+								x={last.t}
+								y={last.share}
+								r={3.5}
+								label={fmtPct(last.share)}
+								labelPlacement="right"
+								labelXOffset={5}
+								props={{
+									circle: { class: 'fill-accent stroke-bg pointer-events-none', strokeWidth: 1.5 },
+									label: { class: 'fill-accent text-[11px] font-bold tabular-nums', stroke: '#0e121b', strokeWidth: 3 }
+								}}
+							/>
+						{/snippet}
+						{#snippet tooltip({ context })}
+							{@const tipT = (context?.tooltip?.data as { t?: number } | undefined)?.t}
+							{@const tipShare = tipT ? toyHistory[toyKey]?.[tipT - 1] : undefined}
+							{@const tip = tipT && tipShare != null ? { t: tipT, share: tipShare } : undefined}
+							{#if tip}
+								<Tooltip.Root>
+									<div class="grid gap-0.5 text-[0.75rem]">
+										<strong class="text-ink">after {tip.t} pair{tip.t === 1 ? '' : 's'}</strong>
+										<span class="text-ink-muted">{fmtPct(tip.share)} came back different</span>
+										<span class="text-ink-dim">off the true {toySimpson.toFixed(2)} by {Math.abs(tip.share - toySimpson).toFixed(2)}</span>
+									</div>
+								</Tooltip.Root>
+							{/if}
+						{/snippet}
+					</LineChart>
+				</div>
+				<p class="hint mt-1 mb-0 text-[0.78rem] text-ink-dim">
+					The yellow line is the running share of different pairs; it settles onto the dashed
+					true index. The shaded funnel is where 95% of runs this long would land — each pair is
+					a coin flip weighted by the index, so the funnel narrows as √(pairs).
+				</p>
+			</div>
+		{/if}
 	</section>
 
 	<!-- ============================== lenses -->
@@ -1686,14 +1998,74 @@
 				y={(d) => d.metric ?? 0}
 				xDomain={[0, scatterMaxN]}
 				yDomain={scatterYDomain}
-				padding={{ left: 36, bottom: 28, top: 14, right: 14 }}
+				padding={{ left: 36, bottom: 40, top: 14, right: 14 }}
 				grid={{ x: false, y: true }}
 				highlight={{ lines: false, points: true, axis: 'none' }}
 				props={{
-					xAxis: { format: (v) => String(Math.round(Number(v))) },
+					xAxis: {
+						format: (v) => String(Math.round(Number(v))),
+						label: 'scored venues on the street →',
+						labelPlacement: 'end',
+						labelProps: { class: 'fill-ink-dim text-[11px]' }
+					},
 					yAxis: { format: (v) => Number(v).toFixed(1), tickMarks: false }
 				}}
 			>
+				{#snippet belowMarks({ context })}
+					<!-- annotations sit under the points so they never steal a click -->
+					{#if scatterTop10 != null}
+						<AnnotationRange
+							y={[scatterTop10, scatterYDomain[1]]}
+							pattern={{ size: 7, lines: { rotate: -45, color: '#fde725', opacity: 0.13, width: '1' } }}
+							label="top 10%"
+							labelPlacement="top-right"
+							labelXOffset={6}
+							labelYOffset={5}
+							props={{
+								rect: { class: 'pointer-events-none' },
+								label: { class: 'fill-accent text-[10px] font-bold uppercase tracking-[0.12em]', stroke: '#0e121b', strokeWidth: 3 }
+							}}
+						/>
+					{/if}
+					<AnnotationLine
+						y={scatterRef.y}
+						label={context.width < NARROW_PLOT ? scatterRef.short : scatterRef.label}
+						labelPlacement="top-right"
+						labelXOffset={REF_LABEL_INSET}
+						labelYOffset={3}
+						props={{
+							line: { class: 'stroke-ink-dim pointer-events-none [stroke-dasharray:4_3]', strokeWidth: 1 },
+							label: { class: 'fill-ink-muted text-[11px]', stroke: '#0e121b', strokeWidth: 3 }
+						}}
+					/>
+				{/snippet}
+				{#snippet aboveMarks({ context })}
+					{#each layoutNotes(context.xScale, context.yScale, context.width, context.height) as { note, text, ...pos } (note.id)}
+						<AnnotationPoint
+							x={note.x}
+							y={note.y}
+							r={note.kind === 'selected' ? 12 : 10}
+							label={text}
+							labelPlacement="smart"
+							labelX={pos.x}
+							labelY={pos.y}
+							labelGap={3}
+							fontSize={11}
+							link={{ class: note.kind === 'selected' ? 'stroke-[#ffd166]' : 'stroke-ink-soft', strokeWidth: 1 }}
+							props={{
+								circle: {
+									class: cn('pointer-events-none', note.kind === 'selected' ? 'stroke-[#ffd166]' : 'stroke-ink-soft'),
+									strokeWidth: 1.2
+								},
+								label: {
+									class: cn('text-[11px] font-semibold', note.kind === 'selected' ? 'fill-[#ffd166]' : 'fill-ink'),
+									stroke: '#0e121b',
+									strokeWidth: 3
+								}
+							}}
+						/>
+					{/each}
+				{/snippet}
 				{#snippet marks()}
 					<Points seriesKey="default" r={5}>
 						{#snippet children({ points })}
@@ -1727,12 +2099,43 @@
 					</Points>
 				{/snippet}
 				{#snippet tooltip({ context })}
-					{@const tip = context?.tooltip?.data as (PolyProps & { metric: number | null }) | undefined}
+					{@const tip = context?.tooltip?.data as ScatterPt | undefined}
 					{#if tip}
+						{@const strip = familyStrip(tip)}
+						{@const stripTotal = strip.reduce((s, [, c]) => s + c, 0)}
+						{@const rank = rankById.get(tip.id)}
+						{@const ref = scatterRef.y}
 						<Tooltip.Root>
-							<div class="scat-tip grid gap-0.5">
-								<strong class="text-ink">{tip.label ?? tip.name}</strong>
-								<span class="text-[0.75rem] text-ink-muted">{fmtMetric(tip.metric)} · {tip.n} venues · {tip.kinds} kinds</span>
+							<div class="scat-tip grid w-[220px] gap-1 text-[0.75rem]">
+								<div class="flex items-center gap-1.5">
+									<span class="h-2.5 w-2.5 flex-none rounded-full" style="background: {cScale(tip.metric ?? 0)}"></span>
+									<strong class="truncate text-[0.82rem] text-ink">{tip.label ?? tip.name}</strong>
+								</div>
+								<span class="truncate text-[0.68rem] text-ink-dim">{boroughLabel(tip.id) || tip.borough}</span>
+								<dl class="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+									<dt class="text-ink-dim">{metricName}</dt>
+									<dd class="m-0 text-right font-bold tabular-nums text-accent">{fmtMetric(tip.metric)}</dd>
+									<dt class="text-ink-dim">rank</dt>
+									<dd class="m-0 text-right tabular-nums text-ink-soft">#{rank ?? '—'} of {scoredSorted.length}</dd>
+									<dt class="text-ink-dim">venues · kinds</dt>
+									<dd class="m-0 text-right tabular-nums text-ink-soft">{tip.n} · {tip.kinds}</dd>
+									{#if (tip.length_m ?? 0) > 0}
+										<dt class="text-ink-dim">length</dt>
+										<dd class="m-0 text-right tabular-nums text-ink-soft">{fmtLength(tip.length_m)}</dd>
+									{/if}
+								</dl>
+								{#if stripTotal > 0}
+									<div class="mt-0.5 flex h-2 overflow-hidden rounded-[3px]" aria-hidden="true">
+										{#each strip as [f, c] (f)}
+											<span class="h-full" style="flex: {c} 0 0; background: {famColor(f)}"></span>
+										{/each}
+									</div>
+									<span class="text-[0.68rem] text-ink-dim">
+										{`mostly ${famLabel(strip[0][0])} (${fmtPct(strip[0][1] / stripTotal)})`}{tip.metric == null
+											? ''
+											: ` · ${tip.metric >= ref ? 'above' : 'below'} the ${metric === 'length' ? 'length expectation' : 'median'}`}
+									</span>
+								{/if}
 							</div>
 						</Tooltip.Root>
 					{/if}
@@ -1740,6 +2143,9 @@
 			</ScatterChart>
 		</div>
 		<p class="hint mt-1.5 mb-0 text-[0.78rem] text-ink-dim">
+			The dashed line is {metric === 'length' ? 'a street scoring exactly what its length predicts' : 'the median street'};
+			the hatched band is the top 10%. Ringed points call out the #1 street, the street with the
+			most venues{selected ? ' and your selection' : ''}.
 			Points use the same Viridis ramp as the map for the active metric — raw stays
 			log-scaled on the concentration (1 − Simpson = Σp²), the others stay linear with a
 			percentile clamp. Under raw Simpson the right side of the plot is crowded and still
@@ -1754,8 +2160,6 @@
 			? countsFor(selectedStreetBase).sort((a, b) => b[1] - a[1])
 			: []}
 		{@const total = counts.reduce((x, [, v]) => x + v, 0)}
-		{@const shown = counts.slice(0, fine ? 10 : 8)}
-		{@const restSum = counts.slice(fine ? 10 : 8).reduce((x, [, v]) => x + v, 0)}
 		{@const eff = Math.exp(shannonOf(counts))}
 		{@const sumSq = 1 - s.simpson}
 		{@const sample = byId.get(s.id)?.sample ?? []}
@@ -1898,27 +2302,122 @@
 				</div>
 
 				<h3 class="mt-4 mb-2 text-[0.72rem] uppercase tracking-[0.14em] text-ink-dim">The mix</h3>
-				<div class="bars grid gap-1.5">
-					{#each shown as [label, cnt] (label)}
-						{@const pct = cnt / Math.max(total, 1)}
-						<div class="bar-row grid grid-cols-[minmax(90px,120px)_1fr_30px] items-center gap-2.5 text-[0.8rem] sm:grid-cols-[minmax(110px,170px)_1fr_34px]">
-							<span class="bar-label">{famLabel(label)}</span>
-							<div class="bar-track h-3.5 overflow-hidden rounded-[4px] bg-panel-2">
-								<div class="bar h-full rounded-[4px]" style="width: {pct * 100}%; background: {famColor(famOf(label))}"></div>
-							</div>
-							<span class="bar-val text-right tabular-nums text-ink-muted">{cnt}</span>
-						</div>
-					{/each}
-					{#if restSum > 0}
-						<div class="bar-row grid grid-cols-[minmax(90px,120px)_1fr_30px] items-center gap-2.5 text-[0.8rem] sm:grid-cols-[minmax(110px,170px)_1fr_34px]">
-							<span class="bar-label">other kinds</span>
-							<div class="bar-track h-3.5 overflow-hidden rounded-[4px] bg-panel-2">
-								<div class="bar h-full rounded-[4px]" style="width: {(restSum / Math.max(total, 1)) * 100}%; background: #7a8290"></div>
-							</div>
-							<span class="bar-val text-right tabular-nums text-ink-muted">{restSum}</span>
-						</div>
-					{/if}
+				{@const mixRoot = mixHierarchy(counts, fine)}
+				{@const lead = counts[0]}
+				<p class="hint mt-0 mb-2 text-[0.78rem] text-ink-dim">
+					all {counts.length} {fine ? 'cuisines, grouped by family' : 'families'} · each tile's area is its share of
+					the {total} venues · hover or tap a tile
+				</p>
+				<div
+					class="mix-treemap h-[240px] text-ink-muted sm:h-[260px]"
+					role="img"
+					aria-label="Treemap of {counts.length} cuisines on {s.label ?? s.name}: {counts
+						.slice(0, 4)
+						.map(([l, c]) => `${famLabel(l)} ${c}`)
+						.join(', ')}{counts.length > 4 ? ', …' : ''}"
+				>
+					<Chart tooltipContext={{ mode: 'manual' }}>
+						{#snippet children({ context })}
+							<Svg>
+								<Treemap
+									hierarchy={mixRoot}
+									paddingInner={(node) => (node.depth === 0 ? 3 : 1.5)}
+								>
+									{#snippet children({ nodes })}
+										{#each nodes.filter((n) => !n.children) as tile (tile.data.name)}
+											{@const w = tile.x1 - tile.x0}
+											{@const h = tile.y1 - tile.y0}
+											{@const color = famColor(tile.data.fam)}
+											{@const ink = inkOn(color)}
+											{@const name = fitLabel(famLabel(tile.data.name), w - 10)}
+											{@const share = (tile.value ?? 0) / Math.max(total, 1)}
+											<Group
+												x={tile.x0}
+												y={tile.y0}
+												class="cursor-default"
+												onpointermove={(e: PointerEvent) => {
+													mixHover = tile.data.name;
+													context.tooltip.show(e, tile);
+												}}
+												onpointerdown={(e: PointerEvent) => {
+													mixHover = tile.data.name;
+													context.tooltip.show(e, tile);
+												}}
+												onpointerleave={() => {
+													mixHover = null;
+													context.tooltip.hide();
+												}}
+											>
+												<Rect
+													width={w}
+													height={h}
+													rx={3}
+													fill={color}
+													fillOpacity={mixHover && mixHover !== tile.data.name ? 0.55 : 1}
+													stroke={mixHover === tile.data.name ? '#f4f6fb' : 'none'}
+													strokeWidth={1.5}
+												/>
+												{#if name && h >= 18}
+													<Text
+														x={6}
+														y={5}
+														value={name}
+														verticalAnchor="start"
+														fill={ink}
+														class="pointer-events-none text-[11px] font-semibold"
+													/>
+													{#if h >= 34 && w >= 34}
+														<Text
+															x={6}
+															y={19}
+															value={w >= 64 ? `${tile.value} · ${fmtPct(share)}` : String(tile.value)}
+															verticalAnchor="start"
+															fill={ink}
+															fillOpacity={0.8}
+															class="pointer-events-none text-[11px] tabular-nums"
+														/>
+													{/if}
+												{/if}
+											</Group>
+										{/each}
+									{/snippet}
+								</Treemap>
+							</Svg>
+							<Tooltip.Root>
+								{#snippet children({ data })}
+									{@const t = data as MixTile}
+									{#if t?.data}
+										{@const share = (t.value ?? 0) / Math.max(total, 1)}
+										{@const sq = share ** 2}
+										<div class="grid w-[210px] gap-0.5 text-[0.75rem]">
+											<div class="flex items-center gap-1.5">
+												<span class="h-2.5 w-2.5 flex-none rounded-full" style="background: {famColor(t.data.fam)}"></span>
+												<strong class="text-ink">{famLabel(t.data.name)}</strong>
+											</div>
+											{#if fine && t.data.fam !== t.data.name}
+												<span class="text-[0.68rem] text-ink-dim">{famLabel(t.data.fam)} family</span>
+											{/if}
+											<span class="text-ink-soft">{t.value} of {total} venues · {fmtPct(share)}</span>
+											<span class="text-ink-dim">
+												share² = {sq.toFixed(3)} — {fmtPct(sq / Math.max(sumSq, 1e-9))} of the street's
+												Σp² ({sumSq.toFixed(3)}), the part that pulls the index down
+											</span>
+										</div>
+									{/if}
+								{/snippet}
+							</Tooltip.Root>
+						{/snippet}
+					</Chart>
 				</div>
+				{#if lead && counts.length > 1}
+					{@const leadShare = lead[1] / Math.max(total, 1)}
+					<p class="hint mt-1.5 mb-0 text-[0.78rem] text-ink-dim">
+						In a perfectly even mix all {counts.length} tiles would be the same size
+						({fmtPct(1 / counts.length)} each). <strong class="text-ink-soft">{famLabel(lead[0])}</strong>
+						takes {fmtPct(leadShare)} of the area but {fmtPct(leadShare ** 2 / Math.max(sumSq, 1e-9))} of
+						Σp² — squaring is why one dominant cuisine drags the index down.
+					</p>
+				{/if}
 
 				<h3 class="mt-4 mb-2 text-[0.72rem] uppercase tracking-[0.14em] text-ink-dim">A taste of the street</h3>
 				<p class="hint mt-0 mb-2 text-[0.78rem] text-ink-dim">
@@ -1990,18 +2489,22 @@
 						? 'Most unusually mixed streets'
 						: 'Most diverse streets'}
 		</h2>
+		<p class="hint mt-0 mb-2 flex items-center gap-1.5 text-[0.78rem] text-ink-dim">
+			<span class="relative inline-block h-2 w-7 overflow-hidden rounded-[4px] bg-[#5ec962]" aria-hidden="true"><span class="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-bg"></span></span>
+			tick =
+			{metric === 'length' ? 'exactly as expected for the length (1×)' : `the median street (${fmtMetric(areaMedian)})`}
+		</p>
 		<ol class="board m-0 grid list-none gap-1 p-0">
 			{#each leaderboard as p (p.id)}
 				{@const mv = p.metric ?? 0}
-				{@const barPct = metricDomain[1] > metricDomain[0]
-					? Math.max(0, Math.min(100, ((mv - metricDomain[0]) / (metricDomain[1] - metricDomain[0])) * 100))
-					: mv * 100}
+				{@const barPct = boardPct(mv)}
+				{@const refPct = boardPct(metric === 'length' ? 1 : areaMedian)}
 				<li>
 					<button class={cn('row flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] border border-transparent bg-transparent px-2.5 py-2 text-left text-inherit hover:bg-panel-3', selected === p.id && 'border-accent')} onclick={() => { selected = p.id; document.getElementById('detail-title')?.scrollIntoView({ behavior: 'smooth' }); }}>
 						<span class="rank w-5 text-[0.8rem] text-ink-dim">{leaderboard.indexOf(p) + 1}</span>
 						<span class="name w-[110px] flex-none overflow-hidden text-ellipsis whitespace-nowrap sm:w-[150px]">{p.label ?? p.name}</span>
 						<span class="borough hidden w-[110px] flex-none overflow-hidden text-ellipsis whitespace-nowrap text-[0.72rem] font-normal text-ink-dim sm:block">{boroughLabel(p.id) || p.borough}</span>
-						<span class="mini-track h-2 flex-1 overflow-hidden rounded-[4px] bg-panel-2"><span class="mini-bar block h-full" style="width: {barPct}%; background: {cScale(mv)}"></span></span>
+						<span class="mini-track relative h-2 flex-1 overflow-hidden rounded-[4px] bg-panel-2"><span class="mini-bar block h-full" style="width: {barPct}%; background: {cScale(mv)}"></span><span class="mini-ref absolute inset-y-0 w-0.5 -translate-x-1/2 bg-bg" style="left: {refPct}%" aria-hidden="true"></span></span>
 						<span class="d w-[68px] whitespace-nowrap text-right text-[0.82rem] font-bold tabular-nums text-accent">{fmtMetric(p.metric)}</span>
 					</button>
 				</li>
