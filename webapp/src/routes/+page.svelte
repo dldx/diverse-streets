@@ -3,7 +3,7 @@
 	import { asset } from '$app/paths';
 	import { cn } from '#lib/utils.js';
 	import { logDiversityT, RAW_DOMAIN } from '#lib/colorScale.js';
-	import { scaleSequential } from 'd3-scale';
+	import { scaleSqrt } from 'd3-scale';
 	import { interpolateViridis } from 'd3-scale-chromatic';
 	import {
 		AnnotationLine,
@@ -214,6 +214,15 @@
 	const familiesFine = $derived(index?.familiesFine ?? {});
 	/** which family a fine label rolls up into (family-level labels map to themselves) */
 	const famOf = (label: string) => familiesFine[label] ?? label;
+	/**
+	 * The web resolver's `unknown` fine label: the family is known but the
+	 * cuisine evidence was inconclusive. It pools venues from several families,
+	 * so it has no family of its own (`famOf` → `unknown`) and is never filtered
+	 * out by the family toggles — like missing data, it still counts in `n`.
+	 */
+	const UNCLEAR = 'unknown';
+	/** display name of a fine label (or family) */
+	const fineLabel = (l: string) => (l === UNCLEAR ? 'cuisine unclear' : famLabel(l));
 	const boroughs = $derived(index?.boroughs ?? []);
 	const stats = $derived(index?.stats ?? EMPTY_STATS);
 	const statsByBorough = $derived(index?.statsByBorough ?? {});
@@ -441,7 +450,9 @@
 
 	function countsFor(p: PolyProps): [string, number][] {
 		const mix = fine ? p.mix_fine : p.mix;
-		return Object.entries(mix).filter(([label]) => active.includes(famOf(label)));
+		return Object.entries(mix).filter(
+			([label]) => active.includes(famOf(label)) || (fine && label === UNCLEAR)
+		);
 	}
 	function recompute(p: PolyProps): PolyProps {
 		const counts = countsFor(p);
@@ -544,11 +555,111 @@
 	// length/density keep a linear (p95-clamped) d3 ramp; raw Simpson uses a
 	// log scale on the concentration (1 - Simpson = Σp²) so the most diverse
 	// streets get much more of the yellow end. Bar widths stay linear on
-	// `metricDomain`; only the colour is log-scaled.
-	const contScale = $derived(scaleSequential(interpolateViridis).domain(metricDomain));
-	const rawScale = (v: number) =>
-		interpolateViridis(logDiversityT(v, RAW_DOMAIN[0], RAW_DOMAIN[1]));
-	const cScale = (v: number) => (metric === 'raw' ? rawScale(v) : contScale(v));
+	// `metricDomain`; only the colour is log-scaled. `rampT` is the shared
+	// position on the ramp (0–1): the map colour, the legend histogram and its
+	// brush all read it, so a brushed range is exactly a range of colours.
+	function rampT(v: number): number {
+		if (metric === 'raw') return logDiversityT(v, RAW_DOMAIN[0], RAW_DOMAIN[1]);
+		const [d0, d1] = metricDomain;
+		if (!(d1 > d0)) return 0;
+		const t = (v - d0) / (d1 - d0);
+		return t < 0 ? 0 : t > 1 ? 1 : t;
+	}
+	/** inverse of `rampT` (for the legend's per-bin value labels) */
+	function rampValue(t: number): number {
+		if (metric === 'raw') {
+			const a = Math.log(1 - RAW_DOMAIN[0]);
+			const b = Math.log(1 - RAW_DOMAIN[1]);
+			return 1 - Math.exp(a - t * (a - b));
+		}
+		const [d0, d1] = metricDomain;
+		return d0 + t * (d1 - d0);
+	}
+	const cScale = (v: number) => interpolateViridis(rampT(v));
+
+	// ---- map legend: histogram over the colour ramp + a brush filter ---------
+	const LEGEND_BINS = 36;
+	/** ramp bin of a metric value; -1 = no colour (unscored / no value) */
+	function rampBin(v: number | null): number {
+		if (v == null) return -1;
+		return Math.min(LEGEND_BINS - 1, Math.floor(rampT(v) * LEGEND_BINS));
+	}
+	type LegendBin = { i: number; t0: number; t1: number; count: number; color: string };
+	const legendBins = $derived.by((): LegendBin[] => {
+		const bins = Array.from({ length: LEGEND_BINS }, (_, i) => ({
+			i,
+			t0: i / LEGEND_BINS,
+			t1: (i + 1) / LEGEND_BINS,
+			count: 0,
+			color: interpolateViridis((i + 0.5) / LEGEND_BINS)
+		}));
+		for (const p of scoredSorted) bins[rampBin(p.metric)].count++;
+		return bins;
+	});
+	const legendMaxCount = $derived(Math.max(1, ...legendBins.map((b) => b.count)));
+	// √ so a bin holding one or two streets is still visible next to a crowded one
+	const legendYScale = scaleSqrt();
+	/** brushed ramp range (0–1, snapped to bin edges); null = no filter */
+	let legendRange = $state<[number, number] | null>(null);
+	/** the brush as [first bin, last bin + 1]; null = everything shown */
+	const legendBinRange = $derived.by((): [number, number] | null => {
+		if (!legendRange) return null;
+		const lo = Math.round(legendRange[0] * LEGEND_BINS);
+		const hi = Math.round(legendRange[1] * LEGEND_BINS);
+		return lo <= 0 && hi >= LEGEND_BINS ? null : [lo, hi];
+	});
+	function inLegend(bin: number): boolean {
+		const r = legendBinRange;
+		return !r || (bin >= r[0] && bin < r[1]);
+	}
+	function setLegendBins(lo: number, hi: number) {
+		lo = Math.max(0, Math.min(LEGEND_BINS - 1, Math.round(lo)));
+		hi = Math.max(lo + 1, Math.min(LEGEND_BINS, Math.round(hi)));
+		legendRange = lo === 0 && hi === LEGEND_BINS ? null : [lo / LEGEND_BINS, hi / LEGEND_BINS];
+	}
+	// snap the brush to bin edges so every bar is either in or out
+	const snapBin = (v: unknown) => Math.round(Number(v) * LEGEND_BINS) / LEGEND_BINS;
+	function constrainLegend<S extends { x: unknown[] }>(sel: S): S {
+		const [a, b] = sel.x;
+		if (a == null || b == null) return sel;
+		let lo = snapBin(Math.min(Number(a), Number(b)));
+		let hi = snapBin(Math.max(Number(a), Number(b)));
+		if (hi - lo < 1 / LEGEND_BINS) {
+			if (hi < 1) hi = lo + 1 / LEGEND_BINS;
+			else lo = hi - 1 / LEGEND_BINS;
+		}
+		return { ...sel, x: [lo, hi] };
+	}
+	function onLegendBrush({ brush }: { brush: { active?: boolean; x: unknown[] } }) {
+		const [a, b] = brush.x;
+		if (!brush.active || a == null || b == null) {
+			legendRange = null;
+			return;
+		}
+		setLegendBins(Math.min(Number(a), Number(b)) * LEGEND_BINS, Math.max(Number(a), Number(b)) * LEGEND_BINS);
+	}
+	// a brushed range means "these colours": drop it when the colours move
+	// (metric switch, or a non-raw domain change from the lens or borough)
+	const rampKey = $derived(`${metric}:${metricDomain[0]}:${metricDomain[1]}`);
+	$effect(() => {
+		void rampKey;
+		legendRange = null;
+	});
+	const legendStreets = $derived(
+		legendBinRange ? scoredSorted.filter((p) => inLegend(rampBin(p.metric))) : scoredSorted
+	);
+	const LEGEND_METRIC_NAME: Record<Metric, string> = {
+		raw: 'Simpson',
+		length: 'length-adjusted',
+		density: 'kinds per 100 m',
+		rarity: 'rarity-weighted'
+	};
+	function legendBinTitle(b: LegendBin): string {
+		const lo = metricNum(rampValue(b.t0));
+		const hi = metricNum(rampValue(b.t1));
+		const range = b.i === 0 ? `up to ${hi}` : b.i === LEGEND_BINS - 1 ? `${lo} and up` : `${lo}–${hi}`;
+		return `${b.count} street${b.count === 1 ? '' : 's'} · ${LEGEND_METRIC_NAME[metric]} ${range}`;
+	}
 
 	// one visual record per street under the active lens + metric: the city map
 	// joins these to the loaded centre-lines by id
@@ -562,6 +673,8 @@
 		metric: number | null;
 		rankable: boolean;
 		color: string;
+		/** legend ramp bin (-1 = uncoloured); the legend brush filters on it */
+		bin: number;
 	};
 	const streetViz = $derived.by(() => {
 		const m = new Map<string, StreetViz>();
@@ -578,7 +691,8 @@
 				length_m: p.length_m ?? 0,
 				metric,
 				rankable,
-				color: rankable && metric != null ? cScale(metric) : '#242c3d'
+				color: rankable && metric != null ? cScale(metric) : '#242c3d',
+				bin: rankable ? rampBin(metric) : -1
 			});
 		}
 		return m;
@@ -592,7 +706,8 @@
 		length_m: 0,
 		metric: null,
 		rankable: false,
-		color: '#242c3d'
+		color: '#242c3d',
+		bin: -1
 	});
 
 	const leaderboard = $derived(scoredSorted.slice(0, 10));
@@ -615,10 +730,12 @@
 
 	// ------------------------------------------------- per-street map (MapLibre)
 	// Drawn from the exported line geometry + independents-only venue points.
-	// Independent of the global cuisine lens: the legend/markers always count
-	// every independent venue, coloured by family.
+	// The legend/markers always count every independent venue (the active-family
+	// filter doesn't apply) but follow the lens granularity: broad families, or
+	// in the specific lens every (web-verified) cuisine, shaded within its family.
 
-	let hiddenFamilies = $state<string[]>([]);
+	/** legend kinds hidden on the inset (family keys, or family/cuisine keys) */
+	let hiddenKinds = $state<string[]>([]);
 	let lastMapId = '';
 
 	const mapId = $derived(selectedStreet?.id ?? null);
@@ -674,7 +791,7 @@
 	const streetVenueFC = $derived.by((): FeatureCollection => {
 		const groups = new Map<string, Venue[]>();
 		for (const v of mapVenues) {
-			if (hiddenFamilies.includes(v.family ?? 'unknown')) continue;
+			if (hiddenKinds.includes(venueKind(v))) continue;
 			const key = `${v.lon.toFixed(5)}|${v.lat.toFixed(5)}`;
 			const arr = groups.get(key);
 			if (arr) arr.push(v);
@@ -697,6 +814,7 @@
 						name: v.name,
 						family: v.family ?? 'unknown',
 						specific: v.specific ?? '',
+						color: kindColor(venueKind(v)),
 						source: v.source ?? 'FHRS',
 						fsq: v.cuisine_source === 'fsq'
 					},
@@ -707,29 +825,123 @@
 		return { type: 'FeatureCollection', features };
 	});
 
-	const mapFamilies = $derived.by(() => {
+	/**
+	 * A venue's legend key: its family, or in the specific lens `family/label`
+	 * where `label` is the same fine label `mix_fine` counts (the cuisine, else
+	 * the family) and `family` is its `familiesFine` family — so the inset
+	 * groups and counts exactly like the mix treemap. `unknown` = no cuisine.
+	 */
+	function venueKind(v: { family: string | null; specific?: string | null }): string {
+		if (!v.family) return 'unknown';
+		if (!fine) return v.family;
+		const label = v.specific || v.family;
+		return `${famOf(label)}/${label}`;
+	}
+	const kindFamily = (k: string) => k.split('/')[0];
+	const kindLabel = (k: string) =>
+		k === 'unknown' ? 'no cuisine data' : fineLabel(k.slice(k.indexOf('/') + 1));
+	/** mix `hex` toward white (o > 0) or the page background (o < 0) */
+	function shade(hex: string, o: number): string {
+		const to = o > 0 ? [255, 255, 255] : [11, 14, 20];
+		const a = Math.abs(o);
+		return (
+			'#' +
+			[1, 3, 5]
+				.map((i, j) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - a) + to[j] * a))
+				.map((x) => x.toString(16).padStart(2, '0'))
+				.join('')
+		);
+	}
+	/**
+	 * One colour per cuisine on the selected street, keyed `family/cuisine`: the
+	 * family's biggest cuisine keeps the family colour, the rest alternate
+	 * lighter / darker shades of it. Shared by the inset, its legend, the venue
+	 * sample and the mix treemap so a cuisine is the same colour everywhere.
+	 */
+	const cuisineShades = $derived.by(() => {
+		const m = new Map<string, string>();
+		const counts = new Map<string, number>();
+		for (const [label, c] of Object.entries(selectedStreetBase?.mix_fine ?? {})) {
+			counts.set(`${famOf(label)}/${label}`, c);
+		}
+		const byFam = new Map<string, [string, number][]>();
+		for (const [k, c] of counts) {
+			const f = kindFamily(k);
+			if (!byFam.has(f)) byFam.set(f, []);
+			byFam.get(f)!.push([k.slice(f.length + 1), c]);
+		}
+		for (const [f, kids] of byFam) {
+			kids.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+			const half = Math.ceil((kids.length - 1) / 2);
+			const up = half ? Math.min(0.22, 0.5 / half) : 0;
+			const down = half ? Math.min(0.16, 0.36 / half) : 0;
+			kids.forEach(([label], i) => {
+				const o = i === 0 ? 0 : i % 2 ? Math.ceil(i / 2) * up : -Math.ceil(i / 2) * down;
+				m.set(`${f}/${label}`, shade(famColor(f), o));
+			});
+		}
+		return m;
+	});
+	function kindColor(k: string): string {
+		if (k === 'unknown') return '#7a8290';
+		return cuisineShades.get(k) ?? famColor(kindFamily(k));
+	}
+	/** a treemap tile's colour: its cuisine shade in the specific lens */
+	function tileColor(d: { name: string; fam: string }): string {
+		return fine ? kindColor(`${d.fam}/${d.name}`) : famColor(d.fam);
+	}
+
+	const mapKinds = $derived.by(() => {
 		const counts = new Map<string, number>();
 		for (const v of mapVenues) {
-			const f = v.family ?? 'unknown';
-			counts.set(f, (counts.get(f) ?? 0) + 1);
+			const k = venueKind(v);
+			counts.set(k, (counts.get(k) ?? 0) + 1);
 		}
+		// specific lens: keep each family's cuisines together, biggest family first
+		const famTotal = new Map<string, number>();
+		for (const [k, c] of counts) famTotal.set(kindFamily(k), (famTotal.get(kindFamily(k)) ?? 0) + c);
 		return [...counts.entries()]
-			.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-			.map(([f, count]) => ({ f, count }));
+			.sort((a, b) => {
+				if (fine) {
+					const fa = kindFamily(a[0]);
+					const fb = kindFamily(b[0]);
+					if (fa !== fb) return famTotal.get(fb)! - famTotal.get(fa)! || fa.localeCompare(fb);
+				}
+				return b[1] - a[1] || a[0].localeCompare(b[0]);
+			})
+			.map(([k, count]) => ({ k, count, fam: kindFamily(k) }));
+	});
+	/** the specific-lens legend: one group per family */
+	const mapKindGroups = $derived.by(() => {
+		const groups: { fam: string; kinds: typeof mapKinds }[] = [];
+		for (const item of mapKinds) {
+			const last = groups[groups.length - 1];
+			if (last && last.fam === item.fam) last.kinds.push(item);
+			else groups.push({ fam: item.fam, kinds: [item] });
+		}
+		return groups;
 	});
 
-	function resetMapFamilies() {
+	function resetMapKinds() {
 		if (legendClickTimer) {
 			clearTimeout(legendClickTimer);
 			legendClickTimer = null;
 		}
-		hiddenFamilies = [];
+		hiddenKinds = [];
 	}
 
-	function toggleMapFamily(f: string) {
-		hiddenFamilies = hiddenFamilies.includes(f)
-			? hiddenFamilies.filter((x) => x !== f)
-			: [...hiddenFamilies, f];
+	function toggleMapKind(k: string) {
+		hiddenKinds = hiddenKinds.includes(k)
+			? hiddenKinds.filter((x) => x !== k)
+			: [...hiddenKinds, k];
+	}
+	/** specific lens: show only one family's cuisines; again to show everything */
+	function soloMapGroup(fam: string) {
+		const solo = mapKinds.every((i) => (i.fam === fam) !== hiddenKinds.includes(i.k));
+		hiddenKinds = solo ? [] : mapKinds.filter((i) => i.fam !== fam).map((i) => i.k);
+	}
+	function isGroupSolo(fam: string): boolean {
+		return hiddenKinds.length > 0 && mapKinds.every((i) => (i.fam === fam) !== hiddenKinds.includes(i.k));
 	}
 
 	// The legend supports both single- and double-click on the same button: a
@@ -745,7 +957,7 @@
 		}
 		legendClickTimer = setTimeout(() => {
 			legendClickTimer = null;
-			toggleMapFamily(f);
+			toggleMapKind(f);
 		}, 220);
 	}
 	function onLegendDblClick(f: string) {
@@ -753,23 +965,28 @@
 			clearTimeout(legendClickTimer);
 			legendClickTimer = null;
 		}
-		soloMapFamily(f);
+		soloMapKind(f);
 	}
-	/** true when f is shown and every other family on the street is hidden */
-	function isSolo(f: string): boolean {
-		return !hiddenFamilies.includes(f) && mapFamilies.every((i) => i.f === f || hiddenFamilies.includes(i.f));
+	/** true when k is shown and every other kind on the street is hidden */
+	function isSolo(k: string): boolean {
+		return !hiddenKinds.includes(k) && mapKinds.every((i) => i.k === k || hiddenKinds.includes(i.k));
 	}
-	/** hide every family except f; if f is already soloed, restore all */
-	function soloMapFamily(f: string) {
-		hiddenFamilies = isSolo(f) ? [] : mapFamilies.filter((i) => i.f !== f).map((i) => i.f);
+	/** hide every kind except k; if k is already soloed, restore all */
+	function soloMapKind(k: string) {
+		hiddenKinds = isSolo(k) ? [] : mapKinds.filter((i) => i.k !== k).map((i) => i.k);
 	}
 
-	// reset the street-map legend dimming when the selection changes
+	// reset the street-map legend dimming when the selection or the lens
+	// granularity changes (the legend keys change with it)
+	let lastMapFine = false;
 	$effect(() => {
 		const id = mapId;
-		if (id !== lastMapId) {
+		const f = fine;
+		if (id !== lastMapId || f !== lastMapFine) {
 			lastMapId = id ?? '';
-			resetMapFamilies();
+			lastMapFine = f;
+			mixPick = null;
+			resetMapKinds();
 		}
 	});
 
@@ -897,16 +1114,25 @@
 			-1
 		];
 	}
-	function applyCityFilters(map: MlMap, tag: string) {
+	// The legend brush (`bins` = [first, last + 1]) keeps only those ramp bins
+	// coloured; brushed-out ranked streets drop to the dim layer.
+	function applyCityFilters(map: MlMap, tag: string, bins: [number, number] | null) {
 		const b = tag === 'all' ? null : boroughFilter(tag);
 		const set = (id: string, base: any) => {
 			if (!map.getLayer(id)) return;
 			map.setFilter(id, b ? ['all', base, b] : base);
 		};
+		const inBins = bins
+			? ['all', ['>=', ['get', 'bin'], bins[0]], ['<', ['get', 'bin'], bins[1]]]
+			: null;
+		const ranked = inBins ? ['all', ['get', 'rankable'], inBins] : ['get', 'rankable'];
+		const dim = inBins
+			? ['any', ['!', ['get', 'rankable']], ['!', inBins]]
+			: ['!', ['get', 'rankable']];
 		set('streets-vec-dim', ['==', ['get', 'rankable'], 0]);
-		set('streets-dim', ['!', ['get', 'rankable']]);
-		set('streets-casing', ['get', 'rankable']);
-		set('streets-ranked', ['get', 'rankable']);
+		set('streets-dim', dim);
+		set('streets-casing', ranked);
+		set('streets-ranked', ranked);
 	}
 
 	// every loaded centre-line, joined to the active lens/metric colours by id.
@@ -1085,7 +1311,9 @@
 					filter: ['!', ['get', 'rankable']],
 					layout: { 'line-cap': 'round', 'line-join': 'round' },
 					paint: {
-						'line-color': ['get', 'color'] as any,
+						// constant (not the feature colour) so ranked streets the
+						// legend brush leaves out drop to the same grey
+						'line-color': '#242c3d',
 						'line-width': DIM_WIDTH,
 						'line-opacity': 0.28
 					}
@@ -1149,6 +1377,8 @@
 					map.on('mousemove', layerId, (e) => {
 						const f = e.features?.[0];
 						if (!f) return;
+						// a ranked street on the dim layer was brushed out by the legend
+						if (layerId === 'streets-dim' && f.properties?.rankable === true) return;
 						const p = cityTipProps(f.properties?.id as string | undefined);
 						if (!p) return;
 						map.getCanvas().style.cursor = 'pointer';
@@ -1162,12 +1392,14 @@
 						popup.remove();
 					});
 					map.on('click', layerId, (e) => {
-						const id = e.features?.[0]?.properties?.id as string | undefined;
+						const f = e.features?.[0];
+						if (layerId === 'streets-dim' && f?.properties?.rankable === true) return;
+						const id = f?.properties?.id as string | undefined;
 						if (id) selected = id;
 					});
 				}
 
-				applyCityFilters(map, boroughTag);
+				applyCityFilters(map, boroughTag, legendBinRange);
 				cityMapReady = true;
 			});
 		})();
@@ -1195,13 +1427,16 @@
 		if (!map || !ready) return;
 		(map.getSource('selected') as GeoJSONSource | undefined)?.setData(fc);
 	});
-	// borough filter: keep the tile context + overlay layers to the active borough
+	// borough filter + legend brush: keep the tile context + overlay layers to the
+	// active borough, and only the brushed colours on the ranked layers. This is
+	// a filter change only (no setData), so it can follow the brush live.
 	$effect(() => {
 		const tag = boroughTag;
+		const bins = legendBinRange;
 		const ready = cityMapReady;
 		const map = cityMap;
 		if (!map || !ready) return;
-		applyCityFilters(map, tag);
+		applyCityFilters(map, tag, bins);
 	});
 
 	// ---- per-street inset map ------------------------------------------------
@@ -1211,13 +1446,6 @@
 	let streetPopup: MlPopup | null = null;
 	let lastStreetFit: string | null = null;
 
-	// family colour match expression for the venue circles
-	const familyColorExpr = [
-		'match',
-		['get', 'family'],
-		...Object.entries(FAMILY_COLORS).flatMap(([k, color]) => [k, color]),
-		'#7a8290'
-	] as any;
 
 	function boundsOfStreet(): [[number, number], [number, number]] | null {
 		let minLon = Infinity;
@@ -1293,7 +1521,7 @@
 					type: 'circle',
 					source: 'street-venues',
 					paint: {
-						'circle-color': familyColorExpr,
+						'circle-color': ['get', 'color'] as any,
 						'circle-radius': 4,
 						'circle-stroke-color': '#0b0e14',
 						'circle-stroke-width': 0.9
@@ -1567,6 +1795,43 @@
 		return text.length <= max ? text : `${text.slice(0, Math.max(1, max - 1))}…`;
 	}
 	let mixHover = $state<string | null>(null);
+	/**
+	 * Treemap tile picked to list its venues, as an inset legend key (the
+	 * family, or `family/label` in the specific lens — the same key `venueKind`
+	 * gives a venue). Picking also shows only that kind on the street map.
+	 */
+	let mixPick = $state<string | null>(null);
+	const tileKey = (d: { name: string; fam: string }) => (fine ? `${d.fam}/${d.name}` : d.name);
+	function pickTile(key: string) {
+		if (mixPick === key) {
+			clearPick();
+			return;
+		}
+		mixPick = key;
+		hiddenKinds = mapKinds.filter((i) => i.k !== key).map((i) => i.k);
+	}
+	function clearPick() {
+		mixPick = null;
+		resetMapKinds();
+	}
+	/** every venue of the picked kind on the street (the full list, not the sample) */
+	const pickVenues = $derived(
+		mixPick
+			? mapVenues
+					.filter((v) => venueKind(v) === mixPick)
+					.sort((a, b) => a.name.localeCompare(b.name))
+			: []
+	);
+	// a family toggle can remove the picked tile: drop the pick with it
+	let lastActiveKey = '';
+	$effect(() => {
+		const k = active.join('|');
+		if (k === lastActiveKey) return;
+		lastActiveKey = k;
+		untrack(() => {
+			if (mixPick) clearPick();
+		});
+	});
 
 	type Toy = { key: string; name: string; blurb: string; counts: Record<string, number> };
 	const toys: Toy[] = [
@@ -1954,17 +2219,97 @@
 			<h2 id="map-title" class="mt-0 mb-2.5 text-[1.05rem]">The map</h2>
 			<p class="hint mt-1.5 mb-0 text-[0.78rem] text-ink-dim">tap a street for its full breakdown{active.length < families.length ? ' · scores reflect your active cuisines' : ''}</p>
 		</div>
-		<div class="legend mb-2 flex items-center gap-2.5" aria-hidden="true">
-			<span class="word text-[0.72rem] italic text-ink-dim">
-				{metric === 'length' ? 'below length' : metric === 'density' ? 'few kinds' : metric === 'rarity' ? 'common mix' : 'one kind of place'}
-			</span>
+		<div class="legend mb-2 max-w-[460px]" role="group" aria-label="Colour legend and street filter">
+			<!-- histogram of scored streets over the colour ramp; drag to filter -->
 			<div
-				class="ramp h-2.5 max-w-[380px] flex-1 rounded-[5px]"
-				style="background: linear-gradient(to right, #440154, #3b528b, #21918c, #5ec962, #fde725)"
-			></div>
-			<span class="word text-[0.72rem] italic text-ink-dim">
-				{metric === 'length' ? 'above length' : metric === 'density' ? 'many kinds' : metric === 'rarity' ? 'rare mix' : 'very mixed'}
-			</span>
+				class={cn(
+					'legend-hist relative h-[46px] rounded-md',
+					'has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-accent',
+					'[&_.lc-brush-context]:cursor-crosshair'
+				)}
+				ondblclickcapture={() => (legendRange = null)}
+			>
+				<Chart
+					xDomain={[0, 1]}
+					yDomain={[0, legendMaxCount]}
+					yScale={legendYScale}
+					padding={{ top: 2, bottom: 8 }}
+					brush={{
+						axis: 'x',
+						x: legendRange ?? [null, null],
+						handleSize: 14,
+						minExtent: { x: 1 / LEGEND_BINS },
+						constrain: constrainLegend,
+						onChange: onLegendBrush,
+						onBrushEnd: onLegendBrush,
+						classes: {
+							range: 'border-x-2 border-accent bg-transparent',
+							handle: 'bg-transparent'
+						}
+					}}
+				>
+					{#snippet children({ context })}
+						<Svg>
+							{#each legendBins as b (b.i)}
+								{@const on = inLegend(b.i)}
+								{@const x0 = context.xScale(b.t0)}
+								{@const w = Math.max(1, context.xScale(b.t1) - x0 - 1)}
+								{@const y = b.count ? Math.min(context.yScale(b.count), context.height - 1.5) : context.height}
+								<g opacity={on ? 1 : 0.22}>
+									<title>{legendBinTitle(b)}</title>
+									<rect x={x0 + 0.5} y={y} width={w} height={context.height - y} fill={b.color} />
+									<!-- the ramp itself, as a continuous strip under the bars -->
+									<rect x={x0} y={context.height + 3} width={context.xScale(b.t1) - x0 + 0.5} height={5} fill={b.color} />
+								</g>
+							{/each}
+						</Svg>
+					{/snippet}
+				</Chart>
+				<!-- keyboard / screen-reader access to the same range -->
+				<input
+					type="range"
+					class="sr-only"
+					min="0"
+					max={LEGEND_BINS - 1}
+					step="1"
+					value={legendBinRange?.[0] ?? 0}
+					aria-label="Lowest colour shown on the map"
+					aria-valuetext={legendBinTitle(legendBins[legendBinRange?.[0] ?? 0])}
+					oninput={(e) => setLegendBins(+e.currentTarget.value, legendBinRange?.[1] ?? LEGEND_BINS)}
+				/>
+				<input
+					type="range"
+					class="sr-only"
+					min="1"
+					max={LEGEND_BINS}
+					step="1"
+					value={legendBinRange?.[1] ?? LEGEND_BINS}
+					aria-label="Highest colour shown on the map"
+					aria-valuetext={legendBinTitle(legendBins[(legendBinRange?.[1] ?? LEGEND_BINS) - 1])}
+					oninput={(e) => setLegendBins(legendBinRange?.[0] ?? 0, +e.currentTarget.value)}
+				/>
+			</div>
+			<div class="mt-0.5 flex justify-between gap-2.5">
+				<span class="word text-[0.72rem] italic text-ink-dim">
+					{metric === 'length' ? 'below length' : metric === 'density' ? 'few kinds' : metric === 'rarity' ? 'common mix' : 'one kind of place'}
+				</span>
+				<span class="word text-[0.72rem] italic text-ink-dim">
+					{metric === 'length' ? 'above length' : metric === 'density' ? 'many kinds' : metric === 'rarity' ? 'rare mix' : 'very mixed'}
+				</span>
+			</div>
+			<p class="legend-readout mt-1 mb-0 min-h-[1.3em] text-[0.78rem] text-ink-dim" aria-live="polite">
+				{#if legendBinRange}
+					{#if legendStreets.length}
+						<span class="text-ink-soft">{LEGEND_METRIC_NAME[metric]} {metricNum(legendStreets[legendStreets.length - 1].metric)}–{fmtMetric(legendStreets[0].metric)}</span>
+						· {legendStreets.length} of {scoredSorted.length} scored streets
+					{:else}
+						no scored streets in this colour range
+					{/if}
+					· <button type="button" class="legend-clear cursor-pointer border-0 bg-transparent p-0 text-accent underline underline-offset-2" onclick={() => (legendRange = null)}>show all</button>
+				{:else}
+					drag across the bars to filter the map
+				{/if}
+			</p>
 		</div>
 		<div class="map relative h-[58vh] min-h-[320px] max-h-[640px] cursor-pointer overflow-hidden rounded-xl bg-map sm:h-[62vh] sm:min-h-[380px]" role="img" aria-label="Map of streets coloured by cuisine diversity" data-preview-id={previewId ?? ''}>
 			<div bind:this={cityMapEl} class="map-canvas h-full w-full"></div>
@@ -1973,7 +2318,7 @@
 			{/if}
 		</div>
 		<p class="hint mt-1.5 mb-0 text-[0.78rem] text-ink-dim">
-			Dimmed streets have fewer than {MIN_N} venues or are shorter than {Math.round(MIN_LENGTH_M)} m — too small a sample or too short a street to score honestly. In <strong>raw</strong> mode the colour ramp is log-scaled on the concentration (1 − Simpson = Σp²), so the most diverse streets get more of the yellow end; length-adjusted, density and rarity stay linear (with a percentile clamp).
+			The legend is a histogram of the scored streets along the colour ramp (bar height ∝ √ count): drag across it to keep only that slice of the range — streets outside it turn grey here and fade in the scatter below (click outside the selection or “show all” to clear). Dimmed streets have fewer than {MIN_N} venues or are shorter than {Math.round(MIN_LENGTH_M)} m — too small a sample or too short a street to score honestly. In <strong>raw</strong> mode the colour ramp is log-scaled on the concentration (1 − Simpson = Σp²), so the most diverse streets get more of the yellow end; length-adjusted, density and rarity stay linear (with a percentile clamp).
 		</p>
 	</section>
 
@@ -2071,17 +2416,21 @@
 						{#snippet children({ points })}
 							{#each points as pt (pt.data.id)}
 								{@const sel = pt.data.id === selected}
+								<!-- linked to the map-legend brush: brushed-out streets fade -->
+								{@const out = !sel && !inLegend(rampBin(pt.data.metric))}
 								<!-- route through selectStreet (not bare `selected =`): it loads
 								     the street's geometry and scrolls the detail card into view -->
 								<circle
-									class="scat-pt cursor-pointer transition-[r,stroke-width] duration-[120ms] hover:[r:7]"
+									class="scat-pt cursor-pointer transition-[r,stroke-width,fill-opacity] duration-[120ms] hover:[r:7]"
 									cx={pt.x}
 									cy={pt.y}
-									r={sel ? 8 : 5}
+									r={sel ? 8 : out ? 3.5 : 5}
 									fill={cScale(pt.data.metric ?? 0)}
-									fill-opacity={sel ? 1 : 0.9}
+									fill-opacity={sel ? 1 : out ? 0.16 : 0.9}
 									stroke={sel ? '#ffd166' : '#0b0e14'}
+									stroke-opacity={out ? 0.3 : 1}
 									stroke-width={sel ? 2 : 0.8}
+									data-legend-out={out ? '' : undefined}
 									role="button"
 									aria-label="{pt.data.label ?? pt.data.name}: {pt.data.n} venues, {fmtMetric(pt.data.metric)}"
 									data-street-id={pt.data.id}
@@ -2143,6 +2492,9 @@
 			</ScatterChart>
 		</div>
 		<p class="hint mt-1.5 mb-0 text-[0.78rem] text-ink-dim">
+			{#if legendBinRange}
+				<strong class="text-ink-soft">{legendStreets.length} of {scoredSorted.length} streets</strong> fall inside the colour range brushed on the map legend; the rest are faded.
+			{/if}
 			The dashed line is {metric === 'length' ? 'a street scoring exactly what its length predicts' : 'the median street'};
 			the hatched band is the top 10%. Ringed points call out the #1 street, the street with the
 			most venues{selected ? ' and your selection' : ''}.
@@ -2217,37 +2569,67 @@
 					<p class="hint mt-1.5 mb-0 text-[0.78rem] text-ink-dim">No OSM line or venue points available for this street.</p>
 				{/if}
 
-				{#if mapFamilies.length}
+				{#snippet kindChip(item: { k: string; count: number })}
+					<button
+						class={cn(
+							'chip cursor-pointer rounded-full border border-line-strong bg-panel-2 text-ink-soft',
+							fine ? 'px-2 py-1 text-[0.74rem]' : 'px-3 py-1.5 text-[0.78rem]',
+							hiddenKinds.includes(item.k) && 'opacity-35 line-through'
+						)}
+						onclick={() => onLegendClick(item.k)}
+						ondblclick={() => onLegendDblClick(item.k)}
+						aria-pressed={!hiddenKinds.includes(item.k)}
+					>
+						<span
+							class="fam-dot mr-[5px] inline-block h-[9px] w-[9px] rounded-full align-middle"
+							style="background: {kindColor(item.k)}"
+						></span>
+						{kindLabel(item.k)} · {item.count}
+					</button>
+				{/snippet}
+				{#if mapKinds.length}
 					<div
-						class="street-legend mt-2.5 flex flex-wrap gap-1.5"
+						class={cn('street-legend mt-2.5 flex flex-wrap', fine ? 'gap-x-3 gap-y-1.5' : 'gap-1.5')}
 						role="group"
-						aria-label="filter venues by cuisine family"
-						data-hidden-families={hiddenFamilies.join('|')}
+						aria-label={fine ? 'filter venues by cuisine' : 'filter venues by cuisine family'}
+						data-hidden-kinds={hiddenKinds.join('|')}
 					>
 						<button
-							class={cn('chip cursor-pointer rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft', hiddenFamilies.length === 0 && 'border-accent text-accent')}
-							onclick={() => resetMapFamilies()}
+							class={cn('chip cursor-pointer rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft', fine && 'px-2 py-1 text-[0.74rem]', hiddenKinds.length === 0 && 'border-accent text-accent')}
+							onclick={() => resetMapKinds()}
 						>
 							all
 						</button>
-						{#each mapFamilies as item (item.f)}
-							<button
-								class={cn('chip cursor-pointer rounded-full border border-line-strong bg-panel-2 px-3 py-1.5 text-[0.78rem] text-ink-soft', hiddenFamilies.includes(item.f) && 'opacity-35 line-through')}
-								onclick={() => onLegendClick(item.f)}
-								ondblclick={() => onLegendDblClick(item.f)}
-								aria-pressed={!hiddenFamilies.includes(item.f)}
-							>
-								<span
-									class="fam-dot mr-[5px] inline-block h-[9px] w-[9px] rounded-full align-middle"
-									style="background: {item.f === 'unknown' ? '#7a8290' : famColor(item.f)}"
-								></span>
-								{item.f === 'unknown' ? 'unknown' : famLabel(item.f)} · {item.count}
-							</button>
-						{/each}
+						{#if fine}
+							<!-- specific lens: every cuisine, grouped under its family -->
+							{#each mapKindGroups as g (g.fam)}
+								<div class="kind-group inline-flex flex-wrap items-center gap-1.5">
+									<button
+										type="button"
+										class={cn(
+											'kind-fam cursor-pointer border-0 bg-transparent p-0 text-[0.66rem] uppercase tracking-[0.1em] text-ink-dim hover:text-ink-soft',
+											isGroupSolo(g.fam) && 'text-accent'
+										)}
+										title="show only {g.fam === 'unknown' ? 'venues without a known cuisine' : famLabel(g.fam)}"
+										onclick={() => soloMapGroup(g.fam)}
+									>
+										{g.fam === 'unknown' ? 'unknown' : famLabel(g.fam)}
+									</button>
+									{#each g.kinds as item (item.k)}
+										{@render kindChip(item)}
+									{/each}
+								</div>
+							{/each}
+						{:else}
+							{#each mapKinds as item (item.k)}
+								{@render kindChip(item)}
+							{/each}
+						{/if}
 					</div>
 				{/if}
 				<p class="hint mt-1.5 mb-0 text-[0.78rem] text-ink-dim">
-					Click a cuisine to hide/show it; double-click to show only that cuisine. Every
+					Click a {fine ? 'cuisine' : 'family'} to hide/show it; double-click to show only that
+					one{fine ? '; click a family name to show just that family. Cuisines share their family’s hue, in lighter and darker shades' : ''}. Every
 					independent venue on the street (chains excluded, matching the index). FHRS
 					geocodes are postcode centroids, so coincident dots are nudged apart for display.
 				</p>
@@ -2306,14 +2688,14 @@
 				{@const lead = counts[0]}
 				<p class="hint mt-0 mb-2 text-[0.78rem] text-ink-dim">
 					all {counts.length} {fine ? 'cuisines, grouped by family' : 'families'} · each tile's area is its share of
-					the {total} venues · hover or tap a tile
+					the {total} venues · hover for details · click a tile to list its venues below
 				</p>
 				<div
 					class="mix-treemap h-[240px] text-ink-muted sm:h-[260px]"
-					role="img"
+					role="group"
 					aria-label="Treemap of {counts.length} cuisines on {s.label ?? s.name}: {counts
 						.slice(0, 4)
-						.map(([l, c]) => `${famLabel(l)} ${c}`)
+						.map(([l, c]) => `${fineLabel(l)} ${c}`)
 						.join(', ')}{counts.length > 4 ? ', …' : ''}"
 				>
 					<Chart tooltipContext={{ mode: 'manual' }}>
@@ -2327,14 +2709,28 @@
 										{#each nodes.filter((n) => !n.children) as tile (tile.data.name)}
 											{@const w = tile.x1 - tile.x0}
 											{@const h = tile.y1 - tile.y0}
-											{@const color = famColor(tile.data.fam)}
+											{@const color = tileColor(tile.data)}
 											{@const ink = inkOn(color)}
-											{@const name = fitLabel(famLabel(tile.data.name), w - 10)}
+											{@const name = fitLabel(fineLabel(tile.data.name), w - 10)}
 											{@const share = (tile.value ?? 0) / Math.max(total, 1)}
+											{@const key = tileKey(tile.data)}
+											{@const picked = mixPick === key}
 											<Group
 												x={tile.x0}
 												y={tile.y0}
-												class="cursor-default"
+												class="mix-tile cursor-pointer outline-none"
+												role="button"
+												tabindex={0}
+												aria-pressed={picked}
+												aria-label="{fineLabel(tile.data.name)}: {tile.value} of {total} venues — {picked ? 'show the sample again' : 'list these venues'}"
+												data-tile-key={key}
+												onclick={() => pickTile(key)}
+												onkeydown={(e: KeyboardEvent) => {
+													if (e.key === 'Enter' || e.key === ' ') {
+														e.preventDefault();
+														pickTile(key);
+													}
+												}}
 												onpointermove={(e: PointerEvent) => {
 													mixHover = tile.data.name;
 													context.tooltip.show(e, tile);
@@ -2353,9 +2749,18 @@
 													height={h}
 													rx={3}
 													fill={color}
-													fillOpacity={mixHover && mixHover !== tile.data.name ? 0.55 : 1}
-													stroke={mixHover === tile.data.name ? '#f4f6fb' : 'none'}
-													strokeWidth={1.5}
+													fillOpacity={mixPick
+														? picked
+															? 1
+															: mixHover === tile.data.name
+																? 0.7
+																: 0.35
+														: mixHover && mixHover !== tile.data.name
+															? 0.55
+															: 1}
+													stroke={picked ? '#fde725' : mixHover === tile.data.name ? '#f4f6fb' : 'none'}
+													strokeWidth={picked ? 2.5 : 1.5}
+													class="[.mix-tile:focus-visible_&]:stroke-accent [.mix-tile:focus-visible_&]:[stroke-width:2.5]"
 												/>
 												{#if name && h >= 18}
 													<Text
@@ -2391,8 +2796,8 @@
 										{@const sq = share ** 2}
 										<div class="grid w-[210px] gap-0.5 text-[0.75rem]">
 											<div class="flex items-center gap-1.5">
-												<span class="h-2.5 w-2.5 flex-none rounded-full" style="background: {famColor(t.data.fam)}"></span>
-												<strong class="text-ink">{famLabel(t.data.name)}</strong>
+												<span class="h-2.5 w-2.5 flex-none rounded-full" style="background: {tileColor(t.data)}"></span>
+												<strong class="text-ink">{fineLabel(t.data.name)}</strong>
 											</div>
 											{#if fine && t.data.fam !== t.data.name}
 												<span class="text-[0.68rem] text-ink-dim">{famLabel(t.data.fam)} family</span>
@@ -2413,22 +2818,31 @@
 					{@const leadShare = lead[1] / Math.max(total, 1)}
 					<p class="hint mt-1.5 mb-0 text-[0.78rem] text-ink-dim">
 						In a perfectly even mix all {counts.length} tiles would be the same size
-						({fmtPct(1 / counts.length)} each). <strong class="text-ink-soft">{famLabel(lead[0])}</strong>
+						({fmtPct(1 / counts.length)} each). <strong class="text-ink-soft">{fineLabel(lead[0])}</strong>
 						takes {fmtPct(leadShare)} of the area but {fmtPct(leadShare ** 2 / Math.max(sumSq, 1e-9))} of
 						Σp² — squaring is why one dominant cuisine drags the index down.
 					</p>
 				{/if}
 
 				<h3 class="mt-4 mb-2 text-[0.72rem] uppercase tracking-[0.14em] text-ink-dim">A taste of the street</h3>
-				<p class="hint mt-0 mb-2 text-[0.78rem] text-ink-dim">
-					{sample.length} of {s.n} venues, picked to show the range
-				</p>
+				{#if mixPick}
+					<p class="hint venues-picked mt-0 mb-2 text-[0.78rem] text-ink-dim" aria-live="polite">
+						<span class="mr-1 inline-block h-2.5 w-2.5 rounded-full align-middle" style="background: {kindColor(mixPick)}"></span>
+						<strong class="text-ink-soft">{pickVenues.length === 1 ? `the only ${kindLabel(mixPick)} venue` : `all ${pickVenues.length} ${kindLabel(mixPick)} venues`}</strong>
+						on {s.label ?? s.name}{geoLoading ? ' (loading…)' : ''} — also the only dots on the street map ·
+						<button type="button" class="venues-back cursor-pointer border-0 bg-transparent p-0 text-accent underline underline-offset-2" onclick={clearPick}>back to the sample</button>
+					</p>
+				{:else}
+					<p class="hint mt-0 mb-2 text-[0.78rem] text-ink-dim">
+						{sample.length} of {s.n} venues, picked to show the range · click a tile above to list every venue of one {fine ? 'cuisine' : 'family'}
+					</p>
+				{/if}
 				<ul class="venues m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-x-3.5 gap-y-1.5 p-0">
-					{#each sample as v, i (`${v.name}#${i}`)}
+					{#each mixPick ? pickVenues : sample as v, i (`${v.name}#${i}`)}
 						<li class="flex items-baseline gap-2 rounded-lg bg-panel-2 px-2 py-[5px] text-[0.82rem]">
-							<span class="dot h-2.5 w-2.5 flex-none self-center rounded-full" style="background: {famColor(v.family)}"></span>
+							<span class="dot h-2.5 w-2.5 flex-none self-center rounded-full" style="background: {kindColor(venueKind(v))}"></span>
 							<span class="vname flex-1 overflow-hidden text-ellipsis whitespace-nowrap">{v.name}</span>
-							<span class="vfam flex-none text-[0.7rem] uppercase tracking-[0.06em] text-ink-dim">{famLabel(v.specific || v.family)}</span>
+							<span class="vfam flex-none text-[0.7rem] uppercase tracking-[0.06em] text-ink-dim">{fineLabel(v.specific || v.family || '')}</span>
 							{#if v.cuisine_source === 'fsq'}
 								<span class="vsrc flex-none rounded-[4px] border border-[#1e3a4a] px-1 py-px text-[0.58rem] font-bold tracking-[0.08em] text-accent-2" title="Cuisine inferred from Foursquare OS Places">FSQ</span>
 							{/if}

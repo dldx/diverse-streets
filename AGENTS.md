@@ -198,6 +198,15 @@ Full stage-by-stage map: [`openwiki/methods/full-pipeline.md`](openwiki/methods/
   (`combine_boroughs.py`) but **per-borough** in `results/{tag}_streets.csv`;
   a brand that spans boroughs can therefore show fewer chain rows in a
   per-borough file than in `results/london_venues.csv`.
+- **`familiesFine` (cuisine → family) is canonical, not first-seen**:
+  `export_viz.canonical_families()` uses the taxonomy
+  (`analyze.specific_families()`) and falls back to the majority real family;
+  the resolver placeholder `unknown` never votes and is never a key. Web edits
+  with `family="unknown"` and a known cuisine get that cuisine's family when
+  applied (`normalise_edit_cuisine`); `specific="unknown"` stays as the neutral
+  "cuisine unclear" fine label (the webapp always counts it). ~3% of venues
+  legitimately carry a family other than their cuisine's (an Italian café is
+  `cafe_dessert`/`italian`).
 - `.gitignore` must ignore **`/data/` (root only)** — a bare `data/` pattern
   also matches `webapp/src/lib/data/` and would silently un-track the payload.
 - `--min-length-m` (default **200 m**) feeds the ranking filter written into the
@@ -389,13 +398,18 @@ map** (OpenFreeMap `styles/dark` vector basemap; a GeoJSON `streets` source
 tinted per feature from the active lens/metric → `streets-fill` + `streets-line`;
 a separate yellow `selected` overlay; hover popup + click-to-select via MapLibre
 events; pan/zoom, fit to `index.bbox`, basemap POI layers hidden, attribution
-shown) → per-street detail card with a **per-street MapLibre inset** (one
+shown; the legend is a brushable histogram of the scored streets along the
+colour ramp — dragging keeps only that colour slice on the map and fades the
+rest in the scatter) → per-street detail card with a **per-street MapLibre inset** (one
 MapLibre instance fitted to the OSM line + every independent venue; dark casing
 + `#fde725` line; family-coloured circle layer with unknown `#7a8290`;
 postcode-centroid coincident venues fanned on a deterministic ~8e-5° ring;
-popup tooltip; local family legend; `scrollZoom` off, no rotation, attribution
+popup tooltip; local legend that follows the lens — families, or in the specific
+lens every cuisine grouped by family with per-cuisine shades shared with the
+treemap; `scrollZoom` off, no rotation, attribution
 off) followed by plain-English score, an all-cuisines **mix treemap** (nested by
-family in the specific lens; tooltips give share and share²), venue sample,
+family in the specific lens; tooltips give share and share²; clicking a tile
+lists every venue of that kind and solos it on the inset), venue sample,
 formula → scatter (layerchart `ScatterChart`, metric vs venue count, annotated
 with a median line, a top-10% band and callouts on the #1 / busiest / selected
 street) → **combined London leaderboard** (median tick) → method & caveats. The
@@ -543,8 +557,8 @@ The full Zones 1–3 build supersedes the five-borough figures above
   re-run with `--skip-existing`.
 - **Rarity-weighted top:** Upper Street 22.7 (65), then Portobello Road 21.7
   and Chalk Farm Road 21.6 since the 2026-12-13/14 cuisine edits (Chalk Farm
-  Road led before them); family-lens: Totterdown Street 10.44 (8) and
-  Stoney Street 10.44 (14), a near-tie — effective cuisine count with city-wide rarity weights
+  Road led before them); family-lens: Stoney Street 10.463 (14) and
+  Totterdown Street 10.462 (8), a near-tie — effective cuisine count with city-wide rarity weights
   (fine 120 labels, cap at ≤10 venues); nearly length-neutral (r = 0.12).
   See `openwiki/methods/rarity-weighted-diversity.md`.
 

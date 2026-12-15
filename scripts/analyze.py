@@ -218,6 +218,23 @@ NAME_HINTS = [
 ]
 
 
+def specific_families() -> dict[str, str]:
+    """The taxonomy's family for every specific label it can emit.
+
+    Built from the same tables ``cuisine_of`` / ``name_cuisine`` classify with,
+    so each specific maps to exactly one family (OSM tag table first, then the
+    name hints). Labels that only arrive from FSQ or the web-search edits are
+    not covered here; ``export_viz.canonical_families`` falls back to the
+    majority family in the data for those.
+    """
+    out: dict[str, str] = {}
+    for token, fam in FAMILY_MAP.items():
+        out.setdefault(SPECIFIC_MAP.get(token, token), fam)
+    for _pattern, fam, spec in NAME_HINTS:
+        out.setdefault(spec, fam)
+    return out
+
+
 def cuisine_of(raw: str | None) -> tuple[str, str] | None:
     """Map a raw OSM cuisine tag to (family, specific)."""
     if not raw:

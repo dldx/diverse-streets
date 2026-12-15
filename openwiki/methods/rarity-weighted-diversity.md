@@ -153,7 +153,11 @@ uniform five-rare-cuisine mix below.
   philosophy) — they just carry no rarity signal. Origin: `specific="unknown"`
   is written by the web-verification resolver when the evidence stays
   inconclusive, and `family="unknown"` by a resolver row that returns a
-  specific without a family. Under the previous behaviour those labels were
+  specific without a family. Since 2026-12-15 `apply_cuisine_edits` gives the
+  latter the specific's canonical family (`normalise_edit_cuisine`), so the
+  family level no longer has an `unknown` label; `specific="unknown"` is kept
+  on purpose (blanking it would turn ~130 venues into family-named fine labels
+  with their own, partly capped, rarity — tried and reverted). Under the previous behaviour those labels were
   scored as ordinary (ultra-rare) labels: 16 web-resolved venues with
   `specific="unknown"` earned 9.9857 bits (ŵ ≈ 1.93, tied with `afghan`,
   rank 40/120) and one `family="unknown"` venue (Circus, Endell Street) sat
@@ -213,7 +217,11 @@ These figures predate the 2026-12-13/14 web-search cuisine batches. With all
 1,765 verified edits applied, the fine lens is led by Upper Street 22.682
 (65), then Portobello Road 21.706 and Chalk Farm Road 21.578. The family lens
 is a near-tie: Totterdown Street 10.438 (8) and Stoney Street 10.436 (14) (see
-[cuisine edits refresh](/results/cuisine-edits-pipeline.md)).
+[cuisine edits refresh](/results/cuisine-edits-pipeline.md)). Since the
+2026-12-15 `familiesFine` fix, the 28 edits with `family="unknown"` and a known
+specific take that specific's family (family `meanBits` 3.2648 → 3.2543; fine
+map unchanged), so the family lens flips to Stoney Street 10.463 (14) ahead of
+Totterdown Street 10.462 (8); fine figures are unchanged.
 
 ## Implementation map
 

@@ -308,8 +308,30 @@ def _truthy(value) -> bool:
     return bool(value) if not pd.isna(value) else False
 
 
+def normalise_edit_cuisine(
+        family: str, specific: str,
+        canonical_family: dict[str, str] | None) -> tuple[str, str]:
+    """Resolve the resolver's literal ``family="unknown"`` in one edit.
+
+    A row that names a cuisine but no family (``family="unknown"``, known
+    ``specific``) takes that specific's canonical family; with no canonical
+    family it is kept as-is. ``specific="unknown"`` (cuisine evidence
+    inconclusive) is deliberately kept: it is the neutral fine label the rarity
+    metric pins to ``meanBits`` (blanking it would turn each such venue into a
+    family-named fine label with its own, often capped, rarity).
+    """
+    unknown = export_viz.UNKNOWN_LABEL
+    spec_key = _cuisine_key(specific)
+    if (_cuisine_key(family) == unknown and spec_key and spec_key != unknown
+            and canonical_family):
+        family = canonical_family.get(spec_key, family)
+    return family, specific
+
+
 def apply_cuisine_edits(
-        df: pd.DataFrame, edits: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
+        df: pd.DataFrame, edits: pd.DataFrame,
+        canonical_family: dict[str, str] | None = None,
+) -> tuple[pd.DataFrame, dict]:
     """Apply verified web-search cuisine edits to a venues frame.
 
     Edits are matched by ``(fsq_place_id, name.casefold())`` first, then by
@@ -321,7 +343,9 @@ def apply_cuisine_edits(
 
     Provenance is written to ``web_prev_family`` / ``web_prev_specific`` /
     ``web_conf`` / ``web_needs_review`` / ``web_src`` and ``cuisine_source``
-    becomes ``"web"``. Chain rows are never edited.
+    becomes ``"web"``. Chain rows are never edited. The new values pass
+    through ``normalise_edit_cuisine`` first (``canonical_family`` maps a
+    specific to its family; see ``export_viz.canonical_families``).
     """
     df = df.copy()
     for col, default in WEB_AUDIT_COLUMNS.items():
@@ -386,6 +410,8 @@ def apply_cuisine_edits(
             new_family_raw).strip()
         new_specific = "" if _cuisine_key(new_specific_raw) == "" else str(
             new_specific_raw).strip()
+        new_family, new_specific = normalise_edit_cuisine(
+            new_family, new_specific, canonical_family)
         new_family_key = _cuisine_key(new_family)
         new_specific_key = _cuisine_key(new_specific)
         needs_review = _truthy(edit.get("needs_review"))
@@ -1309,12 +1335,17 @@ def main() -> None:
         # boroughs are combined. The real union flags are recomputed below.
         probe = analyze.flag_chains(pd.concat(frames, ignore_index=True))
         chain_mask = probe["chain"].fillna(False).to_numpy()
+        # canonical specific -> family from the unedited venues, used to give
+        # an edit that names a cuisine but no family (literal "unknown") one
+        canonical_family = export_viz.canonical_families(
+            probe[probe["family"].notna()])
         offset = 0
         for i, (tag, frame) in enumerate(zip(tags, frames)):
             frame = frame.copy()
             frame["chain"] = chain_mask[offset:offset + len(frame)]
             offset += len(frame)
-            frame, edit_summary = apply_cuisine_edits(frame, cuisine_edits)
+            frame, edit_summary = apply_cuisine_edits(
+                frame, cuisine_edits, canonical_family)
             frames[i] = frame
             for key in CUISINE_EDIT_SUMMARY_KEYS:
                 edit_totals[key] += edit_summary[key]

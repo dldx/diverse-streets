@@ -17,6 +17,40 @@ import pandas as pd
 from shapely.geometry import LineString, Polygon
 from shapely.ops import linemerge, orient, polygonize, unary_union
 
+import analyze
+
+# Literal placeholder the web-search resolver writes for "no conclusive answer";
+# it is missing information, never a family or cuisine of its own.
+UNKNOWN_LABEL = "unknown"
+
+
+def canonical_families(known: pd.DataFrame) -> dict[str, str]:
+    """One family per specific label: the ``familiesFine`` map.
+
+    A specific can carry different families on different venues (the web
+    edits record e.g. an Italian café as ``cafe_dessert``/``italian``), so
+    taking the first pair seen made the map arbitrary (``dim sum`` came out
+    as ``unknown``, ``tea`` as ``indian_south_asian``). The taxonomy's family
+    wins when it knows the label (``analyze.specific_families``); otherwise
+    the most common real family among the venues carrying it (ties broken
+    alphabetically). The literal ``unknown`` placeholder never votes and is
+    never a key.
+    """
+    taxonomy = analyze.specific_families()
+    rows = known[known["specific"].notna() & known["family"].notna()]
+    rows = rows[(rows["specific"] != UNKNOWN_LABEL)
+                & (rows["family"] != UNKNOWN_LABEL)]
+    votes: dict[str, Counter] = {}
+    for spec, fam in rows[["specific", "family"]].itertuples(index=False):
+        votes.setdefault(spec, Counter())[fam] += 1
+    out: dict[str, str] = {}
+    for spec in sorted(votes):
+        if spec in taxonomy:
+            out[spec] = taxonomy[spec]
+        else:
+            out[spec] = sorted(votes[spec].items(), key=lambda kv: (-kv[1], kv[0]))[0][0]
+    return out
+
 BBOX = (51.5560, -0.1160, 51.5730, -0.0980)  # overridden by --bbox
 TAG = "finsbury_park"  # overridden by --tag
 AREA_NAME = "Finsbury Park"
@@ -74,13 +108,7 @@ def stats_from_df(df: pd.DataFrame,
     known = known.copy()
     known["label"] = known["specific"].fillna(known["family"])
     # specific -> family lookup for the webapp (to colour/filter fine labels)
-    families_fine: dict[str, str] = {}
-    for spec, fam in (
-        known[known["specific"].notna()][["specific", "family"]]
-        .drop_duplicates()
-        .itertuples(index=False)
-    ):
-        families_fine.setdefault(spec, fam)
+    families_fine = canonical_families(known)
 
     # per-street venue sample: round-robin across cuisine families so a small
     # list showcases the street's variety, then fill the rest alphabetically
